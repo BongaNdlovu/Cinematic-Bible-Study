@@ -2,6 +2,7 @@
   const { SITTINGS, EVENT_CAP, ROW_CAP, PROBES, ALL_TIME_FROM, ACTIVITY_COUNT_FROM, client, isMod, byId, sinceIso, activityCut, escapeHtml, downloadCsv, events, surveys, profiles, uniqueBy, funnelRows, quizRows, timeAndDepthRows, learnerRows, graduateRows, barList, sub, note, panel, targetTile, tile, funnelHtml, reachHtml, quizHtml, onboardHtml, quotes, paintStatus, fetchAll, withSignal, GATE_SIGN_IN, GATE_SECOND_STEP, needsSecondStep, reportStatus, loadRange, ownActivity, setBuilding, getCache, setCache, setDays, setHideMine, getCountFrom, setCountFrom } = window.DashboardData;
   const { csvEscape, num, pct, duration, plural, countBy, day, scoreOf, quarterBounds } = window.InsightsFormat;
   let loadGen = 0;
+  let loadFailed = false;
   let gradQuery = '';
 
   function graduatesHtml(rows) {
@@ -274,17 +275,45 @@
     });
   }
 
+  function clearAccessState() {
+    closeReport();
+    reportStatus('');
+    loadGen++;
+    loadFailed = false;
+    if (loadAbort) {
+      try { loadAbort.abort(); } catch (e) {}
+      loadAbort = null;
+    }
+    if (loadSlowTimer) {
+      clearTimeout(loadSlowTimer);
+      loadSlowTimer = 0;
+    }
+    setCache({ events: [], surveys: [], profiles: [], progress: [], graduates: null, participation: null, capped: [] });
+    const grid = byId('insights-grid');
+    if (grid) {
+      if (grid.removeAttribute) grid.removeAttribute('aria-busy');
+      grid.innerHTML = '';
+    }
+    const status = byId('insights-status');
+    if (status) {
+      status.textContent = '';
+      if (status.classList) status.classList.remove('is-warn');
+    }
+  }
+
   function load() {
     const c = client();
     const gate = byId('insights-gate');
     const app = byId('insights-app');
     if (!c || !isMod()) {
+      clearAccessState();
       if (app) app.hidden = true;
       if (!gate) return;
       gate.hidden = false;
       return explainGate(c, gate);
     }
     gateGen++;
+    loadFailed = false;
     if (gate) gate.hidden = true;
     if (app) app.hidden = false;
 
@@ -351,6 +380,7 @@
       ]);
     }).then(function (rows) {
       if (gen !== loadGen) return;
+      loadFailed = false;
       if (loadSlowTimer) { clearTimeout(loadSlowTimer); loadSlowTimer = 0; }
       if (loadAbort === ctrl) loadAbort = null;
       setCache({ events: rows[0], surveys: rows[1], profiles: rows[2], progress: rows[3], graduates: rows[4], participation: rows[5], capped: capped, loadedAt: new Date() });
@@ -358,6 +388,7 @@
       render();
     }).catch(function (err) {
       if (gen !== loadGen) return;
+      loadFailed = true;
       if (loadSlowTimer) { clearTimeout(loadSlowTimer); loadSlowTimer = 0; }
       if (loadAbort === ctrl) loadAbort = null;
       /* Abort here means a newer load superseded this one; its gen check above
@@ -388,7 +419,7 @@
     reportGen++;
     setBuilding(false);
     const pages = byId('sid-pages');
-    document.body.classList.remove('sid-open');
+    if (document.body && document.body.classList) document.body.classList.remove('sid-open');
     if (pages) pages.innerHTML = '';
   }
 
@@ -419,7 +450,7 @@
       const pages = byId('sid-pages');
       if (!pages) return;
       pages.innerHTML = window.SidReport.render(figures);
-      document.body.classList.add('sid-open');
+      if (document.body && document.body.classList) document.body.classList.add('sid-open');
       window.scrollTo(0, 0);
       reportStatus('');
     }).catch(function () {
@@ -465,7 +496,7 @@
       setHideMine(!!mine.checked);
       mine.addEventListener('change', function () {
         setHideMine(!!mine.checked);
-        render();
+        if (!loadFailed) render();
       });
     }
     const again = byId('insights-refresh');
@@ -492,7 +523,7 @@
     setCountFrom: function (iso) { setCountFrom(String(iso || ACTIVITY_COUNT_FROM)); },
     loadRange: loadRange,
     setHideMine: function (v) { setHideMine(!!v); },
-    setCache: function (c) { setCache(c); },
+    setCache: function (c) { loadFailed = false; setCache(c); },
     getCache: function () { return getCache(); },
     quarterBounds: quarterBounds,
     buildReport: buildReport

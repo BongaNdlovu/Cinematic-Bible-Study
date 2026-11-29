@@ -41,21 +41,26 @@
     return new Date(Date.now() - days * 86400000).toISOString();
   }
 
+  function ts(iso) {
+    return iso ? Date.parse(String(iso)) : NaN;
+  }
+
   function inRange(iso) {
     const cut = sinceIso();
     if (!cut) return true;
-    return String(iso || '') >= cut;
+    const t = ts(iso);
+    return Number.isFinite(t) && t >= ts(cut);
   }
 
   function activityCut() {
     const cut = sinceIso();
-    const isRangeLater = !!cut && cut > countFrom;
+    const isRangeLater = !!cut && ts(cut) > ts(countFrom);
     return isRangeLater ? cut : countFrom;
   }
 
   function isCountFromApplied() {
     const cut = sinceIso();
-    return !cut || cut < countFrom;
+    return !cut || ts(cut) < ts(countFrom);
   }
 
   function escapeHtml(value) { return window.SiteCore.escapeHtml(value); }
@@ -104,8 +109,11 @@
   }
 
   function keepActivity(rows) {
-    const cut = activityCut();
-    return keep(rows).filter(function (r) { return String(r.created_at || '') >= cut; });
+    const cutMs = ts(activityCut());
+    return keep(rows).filter(function (r) {
+      const t = ts(r && r.created_at);
+      return Number.isFinite(t) && (Number.isNaN(cutMs) || t >= cutMs);
+    });
   }
 
   function events() {
@@ -181,7 +189,11 @@
       const curD = first[key].detail || {};
       if (d.attempt === 1 && curD.attempt !== 1) first[key] = e;
       else if (curD.attempt === 1 && d.attempt !== 1) return;
-      else if (String(e.created_at) < String(first[key].created_at)) first[key] = e;
+      else {
+        const t = ts(e.created_at);
+        const curT = ts(first[key].created_at);
+        if (Number.isFinite(t) && (Number.isNaN(curT) || t < curT)) first[key] = e;
+      }
     });
 
     const byQ = {};
@@ -317,7 +329,9 @@
     const downloads = Object.create(null);
     (cache.events || []).forEach(function (e) {
       if (!e.user_id || e.event !== 'feature_use' || !e.detail || e.detail.feature !== 'cert_download') return;
-      if (!downloads[e.user_id] || String(e.created_at) < String(downloads[e.user_id])) downloads[e.user_id] = e.created_at;
+      const t = ts(e.created_at);
+      const prevT = ts(downloads[e.user_id]);
+      if (!downloads[e.user_id] || (Number.isFinite(t) && (Number.isNaN(prevT) || t < prevT))) downloads[e.user_id] = e.created_at;
     });
     return progressRows().filter(function (r) {
       return finishedCount(r.journey) >= SITTINGS;
@@ -333,7 +347,14 @@
         downloaded_at: downloads[r.user_id] || '',
         last_active: r.updated_at || ''
       };
-    }).sort(function (a, b) { return String(b.last_active).localeCompare(String(a.last_active)); });
+    }).sort(function (a, b) {
+      const bt = ts(b.last_active);
+      const at = ts(a.last_active);
+      if (Number.isFinite(bt) && Number.isFinite(at)) return bt - at;
+      if (Number.isFinite(bt)) return 1;
+      if (Number.isFinite(at)) return -1;
+      return String(b.last_active).localeCompare(String(a.last_active));
+    });
   }
 
   function barList(pairs, opts) {
@@ -541,7 +562,7 @@
   function loadRange(fromIso, toIso) {
     const c = client();
     const capped = [];
-    const isFromBeforeCount = fromIso < countFrom;
+    const isFromBeforeCount = ts(fromIso) < ts(countFrom);
     const activityFrom = isFromBeforeCount ? countFrom : fromIso;
     function between(q) {
       return q.gte('created_at', fromIso).lt('created_at', toIso);
