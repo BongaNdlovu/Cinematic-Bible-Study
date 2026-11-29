@@ -3,16 +3,62 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const LINK = /^(\s*)<link rel="stylesheet" href="(css\/[^"?]+\.css)(?:\?[^"]*)?">\s*$/;
-const SKIP_URL = /^(data:|#|\/|https?:)/i;
+const SKIP_URL = /^(data:|#|%23|\/|https?:)/i;
+
+function findClosingQuote(css, start, quote) {
+  for (let i = start; i < css.length; i += 1) {
+    if (css[i] === "\\") { i += 1; continue; }
+    if (css[i] === quote) return i;
+  }
+  return -1;
+}
+
+function parseCssUrl(css, openParen) {
+  let i = openParen + 1;
+  while (i < css.length && /\s/.test(css[i])) i += 1;
+  const quote = css[i] === '"' || css[i] === "'" ? css[i] : "";
+  if (quote) {
+    const end = findClosingQuote(css, i + 1, quote);
+    if (end < 0) return null;
+    let close = end + 1;
+    while (close < css.length && /\s/.test(css[close])) close += 1;
+    if (css[close] !== ")") return null;
+    return { quote, target: css.slice(i + 1, end), end: close + 1 };
+  }
+  let depth = 1;
+  let j = i;
+  for (; j < css.length && depth > 0; j += 1) {
+    if (css[j] === "\\") { j += 1; continue; }
+    if (css[j] === "(") depth += 1;
+    else if (css[j] === ")") depth -= 1;
+  }
+  if (depth !== 0) return null;
+  return { quote: "", target: css.slice(i, j - 1).trim(), end: j };
+}
 
 export function absoluteUrls(css, fromRel) {
   const dir = path.posix.dirname(fromRel);
-  return css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, (whole, quote, target) => {
-    if (SKIP_URL.test(target)) return whole;
-    const resolved = path.posix.normalize(path.posix.join(dir, target));
-    if (resolved.startsWith("..")) return whole;
-    return "url(" + quote + "/" + resolved + quote + ")";
-  });
+  let out = "";
+  let cursor = 0;
+  const opener = /(?<![a-zA-Z0-9_-])url\(/gi;
+  let match;
+  while ((match = opener.exec(css)) !== null) {
+    const parsed = parseCssUrl(css, match.index + 3);
+    if (!parsed) continue;
+    out += css.slice(cursor, match.index);
+    const target = parsed.target.trim();
+    if (!target || SKIP_URL.test(target)) {
+      out += css.slice(match.index, parsed.end);
+    } else {
+      const resolved = path.posix.normalize(path.posix.join(dir, target));
+      out += resolved.startsWith("..")
+        ? css.slice(match.index, parsed.end)
+        : "url(" + parsed.quote + "/" + resolved + parsed.quote + ")";
+    }
+    cursor = parsed.end;
+    opener.lastIndex = parsed.end;
+  }
+  return out + css.slice(cursor);
 }
 
 export function linkRuns(lines) {

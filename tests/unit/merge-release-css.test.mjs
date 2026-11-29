@@ -3,7 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { absoluteUrls, linkRuns, mergePage } from "../../tools/merge-release-css.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 function stageWith(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "merge-css-"));
@@ -78,4 +82,70 @@ test("the deploy merges stylesheets before minifying and hashing them", () => {
   const minify = script.indexOf("minify-release-css.mjs");
   const hash = script.indexOf("hash-release-assets.mjs");
   assert.ok(merge > 0 && merge < minify && minify < hash);
+});
+
+test("double-quoted, single-quoted, and unquoted urls keep data URIs and %23 fragments intact", () => {
+  const css = [
+    '.dq{background:url("../../assets/a.jpg")}',
+    ".sq{background:url('../b.png')}",
+    ".uq{background:url( ../c.png )}",
+    '.svg-dq{background-image:url("data:image/svg+xml,%3Csvg%3E%3Crect filter=\'url(%23n)\'/%3E%3C/svg%3E")}',
+    ".svg-sq{background-image:url('data:image/svg+xml,%3Csvg%3E%3Crect filter=\"url(%23n)\"/%3E%3C/svg%3E')}",
+    ".svg-uq{background-image:url(data:image/svg+xml,<svg><rect filter=url(%23n)/></svg>)}",
+    '.frag{filter:url(%23n);mask:url("%23m");clip-path:url(\'%23c\')}'
+  ].join("\n");
+  const out = absoluteUrls(css, "css/core/site.css");
+  assert.match(out, /url\("\/assets\/a\.jpg"\)/);
+  assert.match(out, /url\('\/css\/b\.png'\)/);
+  assert.match(out, /url\(\/css\/c\.png\)/);
+  assert.ok(out.includes("filter='url(%23n)'"));
+  assert.ok(out.includes('filter="url(%23n)"'));
+  assert.ok(out.includes("filter=url(%23n)"));
+  assert.ok(out.includes('filter:url(%23n);mask:url("%23m");clip-path:url(\'%23c\')'));
+  assert.doesNotMatch(out, /\/css\/.*%23/);
+});
+
+test("real css/core/site.css and css/pages/study/book-reader.css keep SVG filters uncorrupted", () => {
+  const siteCss = fs.readFileSync(path.join(ROOT, "css/core/site.css"), "utf8");
+  const siteOut = absoluteUrls(siteCss, "css/core/site.css");
+  assert.ok(siteOut.includes('url("/assets/site/hall-bg.jpg")'));
+  assert.ok(siteOut.includes("filter='url(%23n)'"));
+  assert.doesNotMatch(siteOut, /\/css\/.*%23/);
+
+  const readerCss = fs.readFileSync(path.join(ROOT, "css/pages/study/book-reader.css"), "utf8");
+  const readerOut = absoluteUrls(readerCss, "css/pages/study/book-reader.css");
+  assert.strictEqual(readerOut, readerCss);
+  assert.ok(readerOut.includes("filter='url(%23f)'"));
+
+  const allCss = fs.readdirSync(path.join(ROOT, "css"), { recursive: true })
+    .map((n) => String(n).replace(/\\/g, "/"))
+    .filter((n) => n.endsWith(".css"));
+  for (const rel of allCss) {
+    const body = fs.readFileSync(path.join(ROOT, "css", rel), "utf8");
+    const rewritten = absoluteUrls(body, "css/" + rel);
+    assert.doesNotMatch(rewritten, /\/css\/.*%23/, rel + " must not corrupt %23 fragments");
+  }
+});
+
+test("real site pages merge and pass release CSS minification without corrupting SVG filters", (t) => {
+  const stage = fs.mkdtempSync(path.join(os.tmpdir(), "merge-release-real-"));
+  t.after(() => fs.rmSync(stage, { recursive: true, force: true }));
+  fs.cpSync(path.join(ROOT, "css"), path.join(stage, "css"), { recursive: true });
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"));
+  for (const page of pages) {
+    fs.copyFileSync(path.join(ROOT, page), path.join(stage, page));
+    mergePage(stage, page);
+  }
+  const run = spawnSync(
+    process.execPath,
+    [path.join(ROOT, "tools/minify-release-css.mjs"), stage],
+    { encoding: "utf8" }
+  );
+  assert.strictEqual(run.status, 0, run.stderr);
+  const bundles = fs.readdirSync(path.join(stage, "css/bundles"));
+  assert.ok(bundles.length > 0, "at least one page bundle was produced");
+  for (const bundle of bundles) {
+    const body = fs.readFileSync(path.join(stage, "css/bundles", bundle), "utf8");
+    assert.doesNotMatch(body, /\/css\/.*%23/, bundle + " must not contain rewritten %23 fragments");
+  }
 });
