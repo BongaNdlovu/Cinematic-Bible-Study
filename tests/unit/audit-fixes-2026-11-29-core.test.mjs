@@ -716,8 +716,12 @@ test('Bugs #1, #4, #5, #43: SQL migrations 001, 002, 011, 029, 030 invariants an
     assert.equal(r.correctNote, ref010.correctNote, `${k} correctNote`);
     const q = liveSheets[r.sitting]?.quizzes?.[r.qIdx];
     assert.ok(q, `Missing ${k} in sheets-data.js`);
-    assert.deepEqual(r.diagnostics, plain(q.diagnostics).map((d, i) => (i === r.correctIdx ? '' : d)), `${k} diagnostics`);
-    assert.equal(r.explanation, q.explanation, `${k} explanation`);
+    assert.equal('diagnostics' in q || 'explanation' in q || 'correct' in q, false, `${k} sheets-data.js still ships a key field`);
+    assert.equal(r.diagnostics.length, q.options.length, `${k} diagnostics align with options`);
+    r.diagnostics.forEach((d, i) => {
+      if (i === r.correctIdx) assert.equal(d, '', `${k} correct slot must be blank`);
+      else assert.match(d, /^Misconception: \S/, `${k} wrong slot ${i} needs a misconception note`);
+    });
     assert.ok(r.explanation.length > 0, `${k} empty explanation`);
   }
 

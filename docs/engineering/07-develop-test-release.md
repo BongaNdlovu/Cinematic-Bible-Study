@@ -1,6 +1,6 @@
 # 7. Develop, test, release
 
-**Last verified:** 22 November 2026
+**Last verified:** 29 November 2026 (deploy step 6, Rolling back, Database changes), 22 November 2026
 
 ## Running the site locally
 
@@ -140,16 +140,17 @@ On a push to `master` only, after **test** passes:
 3. **Refuses to deploy** if any private or dev-only file is still in the bundle, or if `_headers`, `_routes.json` or the minified three.js files are missing.
 4. Merges each unbroken run of two or more plain local stylesheet links on a page into `css/bundles/<page>-<n>.css` (`tools/merge-release-css.mjs`, since 19 November 2026), then minifies CSS (`tools/minify-release-css.mjs`). Relative `url()`s become site paths; the order of rules is kept; the original files stay for pages that still link them alone.
 5. Fingerprints asset names and rewrites their references (`tools/hash-release-assets.mjs`).
-6. Runs `npx wrangler pages deploy .pages-deploy --project-name=cinematic-bible-study-daniel --branch=main` **from the repo root**, so Wrangler also compiles `functions/` from the root.
+6. Runs `npx wrangler pages deploy .pages-deploy --project-name=cinematic-bible-study-daniel --branch=main` **from the repo root**, so Wrangler also compiles `functions/` from the root. Since 29 November 2026 a non-zero Wrangler exit code stops the script with an error, so `npm run deploy:pages` no longer reports success after a failed upload (audit item 19). The copy step also skips the local `videos/` folder.
 
 ### Rolling back
 
-`npm run rollback`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set, restores the previous successful production deployment through the Cloudflare API. The Cloudflare dashboard can do the same.
+`npm run rollback`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set, restores the previous successful production deployment through the Cloudflare API. The Cloudflare dashboard can do the same. Since 29 November 2026 it lists `/deployments?env=production` and picks the deployment before the one now live (`canonical_deployment.id`), so a second rollback goes one step further back instead of repeating the first (audit item 19).
 
 ## Database changes
 
 - Migrations are SQL files in `db/migrations/`, numbered in the order to run them (since 16 November 2026). They are run **by hand** in the Supabase SQL editor. Nothing applies them automatically. `db/migrations/README.md` lists the order and its evidence; which have run in production is not checked there yet.
 - Run a migration **before** deploying the client that depends on it. For example, the answer check fails closed until `verify_quiz_answer` exists.
+- **29 November 2026 order:** run `029-audit-fixes-2026-11.sql`, then deploy, then run `030-drop-edge-rate-limit-bypass.sql`. Reason: from this release the sittings no longer ship the per-option notes or explanations, so wrong-answer feedback is blank until 029 has seeded them, and 030 refuses the old edge reports, so the new middleware must be live first. Do not re-run `011-pending-migrations.sql` on a live database without checking what it replaces.
 - Never rename `save_exhibit_progress(bigint, jsonb)`. A breaking change ships as a new function, together with the client that uses it.
 - Backups: the project is on the Supabase Free plan, which has no automatic backups (per `docs/archive/2026-09-10-ARCHITECTURE.md`, 26 September 2026). So the repo makes its own. See [Database backups](#database-backups).
 
