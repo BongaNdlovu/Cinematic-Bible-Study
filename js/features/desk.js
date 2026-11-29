@@ -454,6 +454,7 @@
 
   function openThread(id) {
     if (!isId(id) || !userId()) return;
+    if (replyForm) replyForm.reset();
     threadId = id;
     threadRows = [];
     threadState = "loading";
@@ -466,6 +467,7 @@
     threadId = "";
     threadRows = [];
     threadState = "";
+    if (replyForm) replyForm.reset();
   }
 
   function backToList() {
@@ -550,6 +552,7 @@
       unlock(id, held);
       disarmConfirms();
       setStatus("That could not be saved.");
+      paintNotices();
       return;
     }
     db.rpc("exhibit_notice_receipt_set", { p_notice: id, p_read: !!read, p_hidden: !!hidden })
@@ -559,6 +562,7 @@
         if (!res || res.error) {
           disarmConfirms();
           setStatus(plainError(res && res.error));
+          paintNotices();
           return;
         }
         receipts[id] = { read: !!read, hidden: !!hidden };
@@ -569,6 +573,7 @@
         if (!still(gen, uid)) return;
         disarmConfirms();
         setStatus("That could not be saved.");
+        paintNotices();
       });
   }
 
@@ -583,6 +588,7 @@
       unlock("retract:" + id, held);
       disarmConfirms();
       setStatus("That could not be saved.");
+      paintNotices();
       return;
     }
     db.from("exhibit_notices").delete().eq("id", id).then(function (res) {
@@ -591,6 +597,7 @@
       if (!res || res.error) {
         disarmConfirms();
         setStatus(plainError(res && res.error));
+        paintNotices();
         return;
       }
       notices = notices.filter(function (row) { return row.id !== id; });
@@ -601,6 +608,7 @@
       if (!still(gen, uid)) return;
       disarmConfirms();
       setStatus("That could not be saved.");
+      paintNotices();
     });
   }
 
@@ -615,6 +623,7 @@
       unlock("help:" + id, held);
       disarmConfirms();
       setStatus("That could not be saved.");
+      paintInbox();
       return;
     }
     db.from("exhibit_help_notes").delete().eq("id", id).then(function (res) {
@@ -623,6 +632,7 @@
       if (!res || res.error) {
         disarmConfirms();
         setStatus(plainError(res && res.error));
+        paintInbox();
         return;
       }
       threads = threads.filter(function (row) { return row.id !== id; });
@@ -634,6 +644,7 @@
       if (!still(gen, uid)) return;
       disarmConfirms();
       setStatus("That could not be saved.");
+      paintInbox();
     });
   }
 
@@ -757,7 +768,7 @@
         setStatus(plainError(res && res.error));
         return;
       }
-      replyForm.reset();
+      if (threadId === id && replyForm) replyForm.reset();
       setStatus("Reply sent.");
       if (threadId === id) loadThread(gen, uid, id);
       loadInbox(gen, uid);

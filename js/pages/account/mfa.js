@@ -59,9 +59,19 @@
     return gen === generation && signedIn();
   }
 
-  function beginChallenge(db, id) {
+  function clearChallengeState() {
+    factorId = "";
+    challengeId = "";
+    showSecret("");
+    const field = node("account-mfa-code");
+    if (field) field.value = "";
+  }
+
+  function beginChallenge(db, id, gen) {
+    if (gen != null && !still(gen)) return Promise.resolve();
     factorId = id;
     return db.auth.mfa.challenge({ factorId: id }).then(function (res) {
+      if (gen != null && !still(gen)) return;
       if (!res || res.error || !res.data || !res.data.id) {
         say("The authenticator challenge could not be started.");
         return;
@@ -76,15 +86,14 @@
   }
 
   function showEnrolled() {
-    factorId = "";
-    challengeId = "";
-    showSecret("");
+    clearChallengeState();
     showForm(false);
     showStart(false);
     say("An authenticator app is on for this account.");
   }
 
   function showOffer() {
+    clearChallengeState();
     showForm(false);
     showStart(true);
     say("Add an authenticator app to this account.");
@@ -104,9 +113,19 @@
     const gen = generation + 1;
     generation = gen;
     showRoot(false);
-    if (!root || !db || !signedIn()) return;
+    if (!root || !db || !signedIn()) {
+      clearChallengeState();
+      showForm(false);
+      showStart(false);
+      say("");
+      return;
+    }
     allowed(db).then(function (ok) {
-      if (!ok || !still(gen)) return;
+      if (!still(gen)) return;
+      if (!ok) {
+        clearChallengeState();
+        return;
+      }
       showRoot(true);
       return check(db, gen);
     });
@@ -122,17 +141,25 @@
       if (level.data.nextLevel === "aal2" && level.data.currentLevel !== "aal2") {
         return db.auth.mfa.listFactors().then(function (listed) {
           if (!still(gen)) return;
-          const ready = verifiedTotp(listed && listed.data);
+          if (!listed || listed.error || !listed.data) {
+            say("The authenticator check could not be read.");
+            return;
+          }
+          const ready = verifiedTotp(listed.data);
           if (!ready.length) {
             showOffer();
             return;
           }
-          return beginChallenge(db, ready[0].id);
+          return beginChallenge(db, ready[0].id, gen);
         });
       }
       return db.auth.mfa.listFactors().then(function (listed) {
         if (!still(gen)) return;
-        if (verifiedTotp(listed && listed.data).length) showEnrolled();
+        if (!listed || listed.error || !listed.data) {
+          say("The authenticator check could not be read.");
+          return;
+        }
+        if (verifiedTotp(listed.data).length) showEnrolled();
         else showOffer();
       });
     }).catch(function () {
@@ -144,23 +171,28 @@
     const db = client();
     if (!db || busy) return;
     busy = true;
+    const gen = generation;
     db.auth.mfa.listFactors().then(function (listed) {
-      const pending = pendingTotp(listed && listed.data);
+      if (!still(gen)) return;
+      if (!listed || listed.error) throw new Error("listFactors");
+      const pending = pendingTotp(listed.data);
       return pending.reduce(function (chain, row) {
         return chain.then(function () { return db.auth.mfa.unenroll({ factorId: row.id }); });
       }, Promise.resolve());
     }).then(function () {
+      if (!still(gen)) return;
       return db.auth.mfa.enroll({ factorType: "totp", friendlyName: "Shelf authenticator" });
     }).then(function (res) {
+      if (!still(gen)) return;
       if (!res || res.error || !res.data || !res.data.id || !res.data.totp) {
         say("The authenticator could not be started.");
         return;
       }
       factorId = res.data.id;
       showSecret("Enter this secret in your authenticator app: " + String(res.data.totp.secret || ""));
-      return beginChallenge(db, factorId);
+      return beginChallenge(db, factorId, gen);
     }).catch(function () {
-      say("The authenticator could not be started.");
+      if (still(gen)) say("The authenticator could not be started.");
     }).then(function () {
       busy = false;
     });

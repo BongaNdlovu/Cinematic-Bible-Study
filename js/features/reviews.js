@@ -7,9 +7,6 @@
   let submitBusy = false;
   let flagBusy = false;
 
-
-
-
   function authClient() { return window.SiteCore.authClient(); }
 
   function currentUser() { return window.SiteCore.currentUser(); }
@@ -29,9 +26,6 @@
     return first.indexOf("@") < 0 ? first.slice(0, 40) : "";
   }
 
-
-
-
   function canEditReview(row) {
     if (!row || !signedIn()) return false;
     if (isModerator()) return true;
@@ -39,16 +33,28 @@
     return !!(u && row.user_id && row.user_id === u.id);
   }
 
+  function ensureQueueStatusEl() {
+    let el = document.getElementById("witness-queue-status");
+    if (el) return el;
+    const queue = document.getElementById("witness-queue");
+    if (!queue) return null;
+    const list = document.getElementById("witness-queue-list");
+    el = document.createElement("p");
+    el.id = "witness-queue-status";
+    el.className = "witness-queue-empty";
+    el.setAttribute("role", "alert");
+    if (list) queue.insertBefore(el, list);
+    else queue.appendChild(el);
+    return el;
+  }
+
   function setStatus(message, kind, elId) {
-    const el = document.getElementById(elId || "witness-status");
+    const el = elId === "witness-queue-status" ? ensureQueueStatusEl() : document.getElementById(elId || "witness-status");
     if (!el) return;
     el.hidden = !message;
     el.textContent = message || "";
     el.dataset.kind = kind || "";
   }
-
-
-
 
   const EMPTY_REVIEWS = "No notes yet. Sign in after a sitting if you want to leave the first one.";
   const LOAD_REVIEWS_FAIL = "Could not load reviews.";
@@ -169,17 +175,8 @@
   }
 
   function queueStatus(message) {
-    let el = document.getElementById("witness-queue-status");
-    if (!el) {
-      const queue = document.getElementById("witness-queue");
-      const list = document.getElementById("witness-queue-list");
-      el = document.createElement("p");
-      el.id = "witness-queue-status";
-      el.className = "witness-queue-empty";
-      el.setAttribute("role", "alert");
-      if (queue && list) queue.insertBefore(el, list);
-      else if (queue) queue.appendChild(el);
-    }
+    const el = ensureQueueStatusEl();
+    if (!el) return;
     el.hidden = !message;
     el.textContent = message || "";
   }
@@ -306,7 +303,7 @@
 
     save.addEventListener("click", function () {
       save.disabled = true;
-      updateReview(row.id, textarea.value, hiddenRating.value).then(function (ok) {
+      updateReview(row.id, textarea.value, hiddenRating.value, "witness-queue-status").then(function (ok) {
         save.disabled = false;
         if (ok) loadQueue();
       });
@@ -470,14 +467,21 @@
     if (signedIn()) loadOwnReview();
   }
 
+  function hasSurveyRetry() {
+    const u = currentUser();
+    return !!(surveyRetry && signedIn() && u && surveyRetry.userId === String(u.id));
+  }
+
   function loadOwnReview() {
     const panel = document.getElementById("witness-own-review");
     const newCard = document.getElementById("witness-new-card");
     if (!panel) return Promise.resolve();
     if (!signedIn() || !authClient()) {
+      surveyRetry = null;
       panel.hidden = true;
       if (newCard) newCard.hidden = false;
       ownReviewId = null;
+      syncFormGate();
       return Promise.resolve();
     }
     return authClient().from(TABLE)
@@ -489,9 +493,10 @@
       .then(function (res) {
         if (res && res.error) throw res.error;
         ownReviewAttempts = 0;
+        const retrying = hasSurveyRetry();
         const formStatus = document.getElementById("witness-status");
         const isOwnCheckNotice = !!(formStatus && (formStatus.textContent || "").startsWith("Your note could not be checked"));
-        if (isOwnCheckNotice) setStatus("");
+        if (isOwnCheckNotice && !retrying) setStatus("");
         const row = res && res.data;
         if (!row || !canEditReview(row)) {
           panel.hidden = true;
@@ -500,8 +505,8 @@
           return;
         }
         ownReviewId = row.id;
-        panel.hidden = false;
-        if (newCard) newCard.hidden = true;
+        panel.hidden = retrying;
+        if (newCard) newCard.hidden = !retrying;
         const statusEl = document.getElementById("witness-own-status");
         if (statusEl) {
           if (row.rejected) {
@@ -516,15 +521,13 @@
         if (body) body.value = row.body || "";
         const nameField = document.getElementById("witness-edit-name");
         if (nameField) nameField.value = row.display_name || "";
-        mountStarPicker(
-          document.getElementById("witness-edit-stars"),
-          document.getElementById("witness-edit-rating"),
-          row.rating || 5
-        );
+        mountStarPicker(document.getElementById("witness-edit-stars"), document.getElementById("witness-edit-rating"), row.rating || 5);
       }).catch(function (err) {
+        const retrying = hasSurveyRetry();
         panel.hidden = true;
-        if (newCard) newCard.hidden = true;
+        if (newCard) newCard.hidden = !retrying;
         ownReviewId = null;
+        if (retrying) return;
         const kind = window.SiteNet && typeof window.SiteNet.classify === "function"
           ? window.SiteNet.classify(err)
           : "client";
@@ -620,14 +623,11 @@
         surveyRetry = null;
         setStatus("Saved. It will appear after approval.", "ok");
         const input = document.getElementById("witness-body");
-        if (input) input.value = "";
+        if (input) { input.readOnly = false; input.value = ""; }
         const ratingInput = document.getElementById("witness-rating");
-        mountStarPicker(
-          document.getElementById("witness-stars"),
-          ratingInput,
-          5
-        );
+        mountStarPicker(document.getElementById("witness-stars"), ratingInput, 5);
       }
+      syncFormGate();
       loadQueue();
       loadOwnReview();
       return { ok: true, survey: sent };
@@ -732,8 +732,11 @@
     const hint = document.getElementById("witness-signin-hint");
     const submit = document.getElementById("witness-submit");
     const inSession = signedIn();
+    const retrying = hasSurveyRetry();
     if (hint) hint.hidden = inSession;
-    if (submit) submit.textContent = inSession ? "Leave a note" : "Sign in to leave a note";
+    if (submit) submit.textContent = !inSession ? "Sign in to leave a note" : (retrying ? "Send survey again" : "Leave a note");
+    const bodyInput = document.getElementById("witness-body");
+    if (bodyInput) bodyInput.readOnly = retrying;
     const name = document.getElementById("witness-name");
     if (name && name.dataset.touched !== "1") name.value = inSession ? (name.value || reviewerName()) : "";
     if (name && !name.dataset.bound) {

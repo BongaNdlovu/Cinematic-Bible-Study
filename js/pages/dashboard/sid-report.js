@@ -64,10 +64,18 @@
     return e.user_id || e.anon_id || e.session_id || ('row:' + i);
   }
 
+  function ts(iso) {
+    return iso ? Date.parse(String(iso)) : NaN;
+  }
+
   function within(from, to) {
+    const start = ts(from);
+    const end = ts(to);
     return function (row) {
-      const at = String((row && (row.created_at || row.issued_at)) || '');
-      return at >= from && at < to;
+      const at = ts(row && (row.created_at || row.issued_at));
+      if (!Number.isFinite(at)) return false;
+      const afterStart = !from ? true : (Number.isFinite(start) && at >= start);
+      return afterStart && Number.isFinite(end) && at < end;
     };
   }
 
@@ -94,7 +102,11 @@
       const heldFirst = (held.detail || {}).attempt === 1;
       if (d.attempt === 1 && !heldFirst) first[key] = e;
       else if (heldFirst && d.attempt !== 1) return;
-      else if (String(e.created_at) < String(held.created_at)) first[key] = e;
+      else {
+        const t = ts(e.created_at);
+        const ht = ts(held.created_at);
+        if (Number.isFinite(t) && (Number.isNaN(ht) || t < ht)) first[key] = e;
+      }
     });
     return Object.keys(first).map(function (k) { return first[k]; });
   }
@@ -102,27 +114,40 @@
   function quizFigures(events) {
     const firsts = firstAnswers(events.filter(function (e) { return e.event === 'quiz_answer'; }));
     const bySitting = [];
-    for (let i = 0; i < SITTINGS; i++) bySitting.push({ sitting: i, name: NAMES[i], answers: 0, correct: 0 });
+    const sittingActors = [];
+    for (let i = 0; i < SITTINGS; i++) {
+      bySitting.push({ sitting: i, name: NAMES[i], answers: 0, correct: 0, actors: 0 });
+      sittingActors.push(new Set());
+    }
+    const quizActors = new Set();
     const byQuestion = Object.create(null);
-    firsts.forEach(function (e) {
+    firsts.forEach(function (e, i) {
       const s = sittingOf(e);
       const d = e.detail || {};
       if (!bySitting[s]) return;
+      const actor = actorOf(e, i);
       const right = !!d.correct;
+      quizActors.add(actor);
+      sittingActors[s].add(actor);
       bySitting[s].answers += 1;
       if (right) bySitting[s].correct += 1;
       const id = s + ':' + d.q;
-      if (!byQuestion[id]) byQuestion[id] = { sitting: s, name: NAMES[s], question: Number(d.q) + 1, answers: 0, correct: 0 };
+      if (!byQuestion[id]) byQuestion[id] = { sitting: s, name: NAMES[s], question: Number(d.q) + 1, answers: 0, correct: 0, _actors: new Set() };
       byQuestion[id].answers += 1;
+      byQuestion[id]._actors.add(actor);
       if (right) byQuestion[id].correct += 1;
     });
-    const hardest = Object.keys(byQuestion).map(function (k) { return byQuestion[k]; })
-      .filter(function (q) { return reportable(q.answers); })
+    for (let i = 0; i < SITTINGS; i++) bySitting[i].actors = sittingActors[i].size;
+    const hardest = Object.keys(byQuestion).map(function (k) {
+      const q = byQuestion[k];
+      return { sitting: q.sitting, name: q.name, question: q.question, answers: q.answers, correct: q.correct, actors: q._actors.size };
+    })
+      .filter(function (q) { return reportable(q.actors) && reportable(q.answers); })
       .sort(function (a, b) { return a.correct / a.answers - b.correct / b.answers || b.answers - a.answers; })
       .slice(0, 5);
     const answers = bySitting.reduce(function (s, r) { return s + r.answers; }, 0);
     const correct = bySitting.reduce(function (s, r) { return s + r.correct; }, 0);
-    return { bySitting: bySitting, hardest: hardest, answers: answers, correct: correct };
+    return { bySitting: bySitting, hardest: hardest, answers: answers, correct: correct, actors: quizActors.size };
   }
 
   function funnelFigures(events) {
@@ -131,12 +156,14 @@
       const at = function (name) { return function (e) { return e.event === name && sittingOf(e) === i; }; };
       let seconds = 0;
       let timed = 0;
-      events.forEach(function (e) {
+      const timedActors = new Set();
+      events.forEach(function (e, idx) {
         if (e.event !== 'sitting_complete' || sittingOf(e) !== i) return;
         const sec = Number((e.detail || {}).seconds);
         if (!Number.isFinite(sec) || sec < 0) return;
         seconds += sec;
         timed += 1;
+        timedActors.add(actorOf(e, idx));
       });
       rows.push({
         sitting: i,
@@ -144,7 +171,8 @@
         started: uniqueActors(events, at('sitting_start')),
         completed: uniqueActors(events, at('sitting_complete')),
         seconds: seconds,
-        timed: timed
+        timed: timed,
+        timedActors: timedActors.size
       });
     }
     return rows;
@@ -172,27 +200,33 @@
   function ratings(surveys, test) {
     let total = 0;
     let n = 0;
-    surveys.forEach(function (s) {
+    const actors = new Set();
+    surveys.forEach(function (s, i) {
       if (!test(s)) return;
       const v = scoreOf(s);
       if (v == null) return;
       total += v;
       n += 1;
+      actors.add(actorOf(s, i));
     });
-    return { total: total, n: n };
+    return { total: total, n: n, actors: actors.size };
   }
 
   function featureFigures(events) {
     const map = Object.create(null);
-    events.forEach(function (e) {
+    events.forEach(function (e, i) {
       let label = '';
       if (e.event === 'feature_use') label = FEATURES[(e.detail || {}).feature] || '';
       else if (e.event === 'path_step' && (e.detail || {}).step === 'map') label = 'Map of History';
       else if (e.event === 'path_step' && (e.detail || {}).step === 'gallery') label = '3D Symbols gallery';
-      if (label) map[label] = (map[label] || 0) + 1;
+      if (!label) return;
+      if (!map[label]) map[label] = { n: 0, actors: new Set() };
+      map[label].n += 1;
+      map[label].actors.add(actorOf(e, i));
     });
-    return Object.keys(map).map(function (k) { return { label: k, n: map[k] }; })
-      .sort(function (a, b) { return b.n - a.n; });
+    return Object.keys(map).map(function (k) {
+      return { label: k, n: map[k].n, actors: map[k].actors.size };
+    }).sort(function (a, b) { return b.n - a.n; });
   }
 
   function highlights(funnel, quiz) {
@@ -206,7 +240,7 @@
       if (!drop || lost > drop.lost) drop = { lost: lost, from: funnel[i - 1].name, to: funnel[i].name };
     }
     if (drop && drop.lost > 0) out.push('The largest fall in readers is between ' + drop.from + ' and ' + drop.to + ' (' + Math.round(drop.lost * 100) + '% fewer starts).');
-    const scored = quiz.bySitting.filter(function (r) { return reportable(r.answers); });
+    const scored = quiz.bySitting.filter(function (r) { return reportable(r.actors) && reportable(r.answers); });
     if (scored.length >= 2) {
       const sorted = scored.slice().sort(function (a, b) { return a.correct / a.answers - b.correct / b.answers; });
       const low = sorted[0];
@@ -222,7 +256,7 @@
     const to = String(o.to || '');
     const exclude = typeof o.exclude === 'function' ? o.exclude : function () { return false; };
     const countFrom = String(o.countFrom || '');
-    const isCountFromApplied = !!countFrom && from < countFrom;
+    const isCountFromApplied = !!countFrom && (!from || ts(from) < ts(countFrom));
     const activityFrom = isCountFromApplied ? countFrom : from;
     const pickFrom = function (start) {
       const inside = within(start, to);
@@ -250,7 +284,7 @@
     if (isCountFromApplied) {
       notes.push('Study activity, ratings and quiz figures count from ' + day(countFrom) + ', when the cookie banner began asking readers for analytics consent. Earlier records were made without that consent and include test visits, so they are left out.');
     }
-    if (o.guestCutoff && activityFrom < String(o.guestCutoff)) {
+    if (o.guestCutoff && (!activityFrom || ts(activityFrom) < ts(o.guestCutoff))) {
       notes.push('Activity by guests (readers not signed in) is kept for 90 days, so guest activity before ' + day(o.guestCutoff) + ' has already been deleted and is missing from this report.');
     }
     return {
@@ -264,6 +298,7 @@
         readers: uniqueActors(events, starts),
         welcome: profiles.filter(function (p) { return FIRST_READ.indexOf(p.found_via) >= 0 || USES.indexOf(p.study_mode) >= 0; }).length,
         invites: events.filter(function (e) { return e.event === 'invite_shared'; }).length,
+        inviteActors: uniqueActors(events, function (e) { return e.event === 'invite_shared'; }),
         referrals: uniqueActors(events, function (e) { return e.event === 'referral_signup'; })
       },
       completion: {
@@ -327,10 +362,25 @@
       '</div>';
   }
 
+  function gatedCount(n, actors) {
+    const v = Number(n) || 0;
+    if (v <= 0) return '0';
+    if (!reportable(actors)) return v < MIN ? UNDER : TOO_FEW;
+    return count(v);
+  }
+
+  function ratingTile(r, label) {
+    const ok = reportable(r.actors) && reportable(r.n);
+    const val = ok ? mean(r.total, r.n, 1) + ' / 5' : TOO_FEW;
+    const sub = !r.n ? '0 ratings' : (ok ? count(r.n) + ' ratings' : (r.n < MIN ? UNDER + ' ratings' : TOO_FEW));
+    return tile(val, label + ' (' + sub + ')');
+  }
+
   function render(f) {
     const period = day(f.from) + ' to ' + day(new Date(new Date(f.to).getTime() - 86400000).toISOString());
     const watermark = f.sample ? '<p class="sid-sample">Sample data: these are not real figures.</p>' : '';
     const maxStart = f.funnel.reduce(function (m, r) { return Math.max(m, r.started); }, 0);
+    const quizOk = reportable(f.quiz.actors) && reportable(f.quiz.answers);
     const cover = '<section class="sid-page sid-cover">' + watermark +
       '<p class="sid-kicker">Reader impact report</p>' +
       '<h1>The Shelf of Daniel</h1>' +
@@ -345,10 +395,10 @@
       '<div class="sid-tiles">' +
       tile(count(f.reach.readers), 'people started a sitting') +
       tile(count(f.reach.welcome), 'signed-in readers answered the welcome questions') +
-      tile(count(f.completion.sittings), 'sittings completed') +
+      tile(gatedCount(f.completion.sittings, f.completion.anySitting), 'sittings completed') +
       tile(count(f.completion.course), 'finished the final sitting (Daniel 10–12)') +
       tile(f.completion.certificates == null ? 'not available' : count(f.completion.certificates), 'readers given a numbered certificate') +
-      tile(share(f.quiz.correct, f.quiz.answers), 'quiz answers right first time') +
+      tile(quizOk ? share(f.quiz.correct, f.quiz.answers) : TOO_FEW, 'quiz answers right first time') +
       '</div>' +
       participationHtml(f.participation) +
       (f.highlights.length ? '<h3>What stands out</h3><ul class="sid-list">' + f.highlights.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ul>' : '') +
@@ -357,11 +407,11 @@
     const engagement = page(3, 'Reach and completion', watermark +
       '<table class="sid-table sid-funnel"><thead><tr><th>Sitting</th><th>Started</th><th></th><th>Completed</th><th>Completion</th><th>Active time</th></tr></thead><tbody>' +
       f.funnel.map(function (r) {
-        const avg = reportable(r.timed) ? mean(r.seconds / 60, r.timed) + ' min' : TOO_FEW;
+        const avg = reportable(r.timedActors) && reportable(r.timed) ? mean(r.seconds / 60, r.timed) + ' min' : TOO_FEW;
         return '<tr><th>' + esc(r.name) + '</th><td>' + esc(count(r.started)) + '</td><td class="sid-bar-cell">' + bar(r.started, maxStart) + '</td><td>' + esc(count(r.completed)) + '</td><td>' + esc(share(r.completed, r.started)) + '</td><td>' + esc(avg) + '</td></tr>';
       }).join('') + '</tbody></table>' +
       '<div class="sid-tiles sid-tiles-small">' +
-      tile(count(f.reach.invites), 'invitations shared') +
+      tile(gatedCount(f.reach.invites, f.reach.inviteActors), 'invitations shared') +
       tile(count(f.reach.referrals), 'accounts made from an invitation') +
       tile(count(f.completion.anySitting), 'people completed at least one sitting') +
       '</div>');
@@ -370,9 +420,10 @@
       '<p class="sid-lead">Each sitting ends with questions. These are first answers only, from signed-in readers.</p>' +
       '<table class="sid-table"><thead><tr><th>Sitting</th><th>Answers</th><th></th><th>Right first time</th></tr></thead><tbody>' +
       f.quiz.bySitting.map(function (r) {
-        const ok = reportable(r.answers);
+        const ok = reportable(r.actors) && reportable(r.answers);
         const pctRight = ok ? Math.round((r.correct / r.answers) * 100) : 0;
-        return '<tr><th>' + esc(r.name) + '</th><td>' + esc(count(r.answers)) + '</td><td class="sid-bar-cell">' + fill(pctRight, ok) + '</td><td>' + esc(share(r.correct, r.answers)) + '</td></tr>';
+        const barOk = ok && reportable(r.correct);
+        return '<tr><th>' + esc(r.name) + '</th><td>' + esc(gatedCount(r.answers, r.actors)) + '</td><td class="sid-bar-cell">' + fill(pctRight, barOk) + '</td><td>' + esc(ok ? share(r.correct, r.answers) : TOO_FEW) + '</td></tr>';
       }).join('') + '</tbody></table>' +
       '<h3>Questions readers find hardest</h3>' +
       (f.quiz.hardest.length
@@ -382,18 +433,19 @@
           }).join('') + '</tbody></table>'
         : '<p class="sid-note">No question had enough answers to report.</p>'));
 
-    const pulse = f.feedback.pulse;
-    const overall = f.feedback.overall;
     const readers = page(5, 'Readers and feedback', watermark +
       '<div class="sid-columns"><div><h3>Reading Daniel for the first time?</h3>' + distribution(f.readers.firstRead) + '</div>' +
       '<div><h3>How readers plan to use the study</h3>' + distribution(f.readers.uses) + '</div></div>' +
       '<div class="sid-tiles sid-tiles-small">' +
-      tile(pulse.n >= MIN ? mean(pulse.total, pulse.n, 1) + ' / 5' : TOO_FEW, 'average rating after a sitting (' + count(pulse.n) + ' ratings)') +
-      tile(overall.n >= MIN ? mean(overall.total, overall.n, 1) + ' / 5' : TOO_FEW, 'average rating given with readers’ notes (' + count(overall.n) + ' ratings)') +
+      ratingTile(f.feedback.pulse, 'average rating after a sitting') +
+      ratingTile(f.feedback.overall, 'average rating given with readers’ notes') +
       '</div>' +
       '<h3>Study tools used</h3>' +
       (f.features.length
-        ? '<table class="sid-table"><tbody>' + f.features.map(function (r) { return '<tr><th>' + esc(r.label) + '</th><td>' + esc(count(r.n)) + ' uses</td></tr>'; }).join('') + '</tbody></table>'
+        ? '<table class="sid-table"><tbody>' + f.features.map(function (r) {
+          const shown = reportable(r.actors) ? count(r.n) + ' uses' : (r.n < MIN ? UNDER + ' uses' : TOO_FEW);
+          return '<tr><th>' + esc(r.label) + '</th><td>' + esc(shown) + '</td></tr>';
+        }).join('') + '</tbody></table>'
         : '<p class="sid-note">No tool use recorded in this period.</p>'));
 
     const method = page(6, 'How these figures are counted', watermark +

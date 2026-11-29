@@ -614,13 +614,17 @@
 
   function saveTerms() {
     if (!acceptNow()) return;
-    const focusSignIn = function () {
+    const afterAccept = function () {
+      if (signedIn()) {
+        finishReturn();
+        return;
+      }
       const signIn = el("account-signin");
       if (signIn && el("account-signin-box") && !el("account-signin-box").hidden) signIn.focus();
     };
     const panel = document.querySelector(".acct-panel");
-    if (window.Cinema && panel) window.Cinema.swap(paint, panel).then(focusSignIn);
-    else { paint(); focusSignIn(); }
+    if (window.Cinema && panel) window.Cinema.swap(paint, panel).then(afterAccept);
+    else { paint(); afterAccept(); }
   }
 
   function finishAuthResult(res) {
@@ -673,6 +677,7 @@
       window.ProgressSync.syncNow();
     }
     setNote("account-settings-note", copy.saved);
+    renderHub();
   }
 
   function secondStepPending() {
@@ -732,6 +737,9 @@
     });
     window.addEventListener("ba-study-synced", function () {
       refreshHub();
+    });
+    window.addEventListener("pageshow", function () {
+      if (busy) setBusy(false);
     });
   }
 
