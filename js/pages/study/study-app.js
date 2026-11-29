@@ -1,29 +1,23 @@
-import { diagramCite, makeCiteResolver } from '/js/pages/study/diagrams/cite.js';
-import { bodyChain } from '/js/pages/study/diagrams/chain.js';
-import { bodyComparison } from '/js/pages/study/diagrams/comparison.js';
-import { bodyTable } from '/js/pages/study/diagrams/table.js';
-import { bodyFlow, flowContinuation, wireFlow } from '/js/pages/study/diagrams/flow.js';
-import { bodyTimeline, wireTimeline } from '/js/pages/study/diagrams/timeline.js';
-import { FULLSCREEN_KINDS, fullscreenControlHtml, releaseFigureFullscreen, releaseFullscreenLeftovers, wireDiagramFullscreen } from '/js/pages/study/diagrams/fullscreen.js';
-import { bodyStory, wireStory } from '/js/pages/study/story.js';
 import { pausePomodoro, resetPomodoro, resizeWeatherCanvas, setPomodoroDuration, setWeatherPreset, startPomodoro, startWeatherAnimation, stopWeatherAnimation, tickPomodoro, togglePomodoroDrawer, updateAutoWeather, updateTimerDisplay, weatherRunning, weatherShouldRun } from '/js/pages/study/focus-timer.js';
 import { AudioCheckpoints, AudioReader, renderLessonMedia } from '/js/pages/study/read-along.js';
 import { adjustFontSize, applyFontSize, applyTheme, currentThemeIdx, cycleTheme, fontAuto, fontSizes, setCurrentFontIdx, setCurrentThemeIdx, setFontAuto, themes } from '/js/pages/study/reading-settings.js';
-import { closeCitePanel, decorateCitations, escapeStudy, onCitePanelKey, referenceIndex, renderSheetVerify, resolveCiteLabel, revealReference, syncCiteClose } from '/js/pages/study/references.js';
+import { renderSheetVerify } from '/js/pages/study/references.js';
 import { celebrationFor, placeCheckpointPlates, renderQuiz, resetQuizQuestion, revealUnfinished, showSittingCelebration, sittingLabel, verifiedQuiz } from '/js/pages/study/quiz.js';
 import { buildHorizonCards, currentEpochIndex, setEpochInfo, syncHorizonLocks } from '/js/pages/study/horizon.js';
-import { S2_STATIONS, S7_STATIONS, applySittingMap, collapseSittingInsets, enterSittingPhase, expandSittingMap, lessonMapPack, playStation, refreshRailLabel, renderSheetMapPanel, resetSittingPath, restoreSheetStage, selectEmpire, setSittingYearOverride } from '/js/pages/study/sitting-map.js';
-import { activateGuideTarget, finishIntroGuide, hideSittingGuide, layoutEndSpotlight, maybeShowEndGuide, setEndCardShownForSheet, showIntroGuide, sittingGuideMode, syncAdvanceButtons } from '/js/pages/study/sitting-guide.js';
+import { applySittingMap, expandSittingMap, renderSheetMapPanel, resetSittingPath, restoreSheetStage, selectEmpire, setSittingYearOverride } from '/js/pages/study/sitting-map.js';
+import { hideSittingGuide, layoutEndSpotlight, maybeShowEndGuide, setEndCardShownForSheet, showIntroGuide, sittingGuideMode, syncAdvanceButtons } from '/js/pages/study/sitting-guide.js';
 import { renderChristologyPlaque, renderLessonConnectBar, shareSitting } from '/js/pages/study/lesson-connect.js';
 import { renderToc, toggleTocDrawer } from '/js/pages/study/toc.js';
 import { wireStrongsTooltips } from '/js/pages/study/strongs.js';
 import { renderFacilitatorStrip, renderStudyGuide } from '/js/pages/study/study-guide.js';
-import { rememberSheetUrl, writeScrollPlace } from '/js/pages/study/scroll-place.js';
-import { bookOpened, mountSheetBook, placeReader, plainText, scrollHold } from '/js/pages/study/sheet-book.js';
+import { rememberSheetUrl } from '/js/pages/study/scroll-place.js';
+import { bookOpened, mountSheetBook, placeReader, plainText } from '/js/pages/study/sheet-book.js';
 import { closeArtifactModal, closeInfographic, openArtifactModal, openInfographic, renderSheetInstruments } from '/js/pages/study/instruments.js';
 import { journeyState, spineEmpireForSheet, updateSpine } from '/js/pages/study/spine.js';
 import { setReadMeterTime } from '/js/pages/study/read-meter.js';
 import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertificateCta } from '/js/pages/study/study-modules.js';
+import { releaseSheetFigures, renderSheetDiagrams } from '/js/pages/study/sheet-diagrams.js';
+import { wireStudyDialogs, wireStudyGlobalEvents, wireStudyInstruments, wireStudyNotesAndMedia } from '/js/pages/study/study-controls.js';
 
     // Sequential sittings: access is owned by BAJourney.canAccessSheet.
 
@@ -207,231 +201,6 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
       fontResizeTimer = setTimeout(applyFontSize, 180);
     });
 
-    /* Mindmap: the steps around a centre node. js/pages/study/mindmap.js renders into
-       this host and owns the frame loop, observers and listeners, so it is
-       destroyed with the figure. */
-    export function bodyMindmap(spec) {
-      return '<div class="mm" data-mm-host></div>';
-    }
-
-    export function replayControlFor(figure) {
-      for (let node = figure ? figure.nextElementSibling : null; node; node = node.nextElementSibling) {
-        if (node.matches('figure.chain')) return null;
-        if (node.matches('[data-chain-replay]')) return node;
-      }
-      return null;
-    }
-
-    export function wireFigure(state) {
-      // Shared shell: caption, collapse control, entrance animation, replay.
-      // `figure` carries data-chain itself, so it is passed in rather than
-      // queried for — querySelector only searches descendants.
-      const figure = state.figure;
-      const panel = figure.querySelector('.chain-body');
-      const toggle = figure.querySelector('.chain-toggle');
-      const replay = state.replay || replayControlFor(figure);
-      if (!figure || !panel || !toggle || !replay) return;
-
-      const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-      const raf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : (cb) => setTimeout(cb, 16);
-      const caf = window.cancelAnimationFrame ? window.cancelAnimationFrame.bind(window) : window.clearTimeout;
-      let frame = 0;
-      let started = false;
-
-      const play = () => {
-        if (reduce && reduce.matches) { figure.classList.add('is-visible'); return; }
-        figure.classList.remove('is-visible');
-        caf(frame);
-        // Double rAF guarantees a style flush without forcing a sync layout.
-        frame = raf(() => { frame = raf(() => figure.classList.add('is-visible')); });
-      };
-      const start = () => { if (started) return; started = true; play(); };
-      const setOpen = (open) => {
-        toggle.setAttribute('aria-expanded', String(open));
-        toggle.setAttribute('aria-label', open ? 'Collapse diagram' : 'Expand diagram');
-        panel.hidden = !open;
-      };
-
-      if (figure.getBoundingClientRect().top < window.innerHeight * 0.9) start();
-      else if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((entries) => {
-          if (entries[0].isIntersecting) { io.disconnect(); start(); }
-        }, { rootMargin: '0px 0px -15% 0px', threshold: 0 });
-        io.observe(figure);
-      } else start();
-
-      toggle.addEventListener('click', () => {
-        // A host that owns the collapse control itself — a flow, whose scene
-        // reader lives inside the panel, so wireStory() has already wired that
-        // button — keeps this shell for the entrance animation only: expanding
-        // the panel replays the rail.
-        if (state.ownsToggle === true) {
-          if (toggle.getAttribute('aria-expanded') === 'true') play();
-          return;
-        }
-        const open = toggle.getAttribute('aria-expanded') !== 'false';
-        setOpen(!open);
-        if (!open) { started = true; play(); }
-      });
-      replay.addEventListener('click', () => { setOpen(true); started = true; play(); });
-    }
-
-    export function releaseSheetFigures(root) {
-      if (!root) return;
-      root.querySelectorAll('figure').forEach((figure) => {
-        releaseFigureFullscreen(figure);
-        if (figure.__mm && typeof figure.__mm.destroy === 'function') figure.__mm.destroy();
-        figure.__mm = null;
-        if (typeof figure.__storyRelease === 'function') figure.__storyRelease();
-        figure.__storyRelease = null;
-      });
-      releaseFullscreenLeftovers();
-    }
-
-    export function renderSheetDiagrams(data) {
-      document.querySelectorAll('body > .story-read').forEach((node) => {
-        // Unhook the reader before it leaves the page: its key listener is
-        // attached to the document, not to the node.
-        if (typeof node.disarmStoryReader === 'function') node.disarmStoryReader();
-        node.remove();
-      });
-      document.documentElement.classList.remove('story-read-open');
-      /* A sitting switch rewrites #sheet-article's innerHTML, which detaches any
-         figure that was full screen before its own exit() could run. The lock
-         lives on <html>, not on the figure, so it is the one thing that would
-         survive the rewrite with nothing left on screen to release it. */
-      document.documentElement.classList.remove('dfx-open');
-      releaseFullscreenLeftovers();
-      const sheet = data || {};
-      // Sittings mid-migration may still carry the single-diagram field.
-      const specs = sheet.diagrams || (sheet.diagram ? { legacy: sheet.diagram } : {});
-      const article = document.getElementById('sheet-article');
-      if (!article) return;
-      const sheetIndex = Number(article.getAttribute('data-sheet-index'));
-      const refs = referenceIndex(isNaN(sheetIndex) ? 0 : sheetIndex);
-      const canResolve = makeCiteResolver(refs);
-      article.querySelectorAll('figure[data-diagram]').forEach((figure) => {
-        // The mindmap owns a rAF loop, a ResizeObserver, an IntersectionObserver
-        // and a block-scoped key listener. A sitting switch rebuilds the article,
-        // so the previous mount is torn down before the figure is rewritten.
-        releaseFigureFullscreen(figure);
-        if (figure.__mm && typeof figure.__mm.destroy === 'function') figure.__mm.destroy();
-        figure.__mm = null;
-        if (typeof figure.__storyRelease === 'function') figure.__storyRelease();
-        figure.__storyRelease = null;
-        const id = figure.getAttribute('data-diagram');
-        const spec = specs[id];
-        if (!spec) return;
-        const steps = Array.isArray(spec.steps) ? spec.steps : [];
-        const rows = Array.isArray(spec.rows) ? spec.rows : [];
-        const kind = spec.kind || 'chain';
-        const needs = kind === 'table' ? rows : steps;
-        if (needs.length < 2) return;
-
-        const isStory = kind === 'chain' || kind === 'steps';
-        let storyStart = 0;
-        if (isStory && kind === 'chain') {
-          const mid = steps.findIndex((step) => step.centre);
-          if (mid >= 0) storyStart = mid;
-        }
-
-        let body = '';
-        if (isStory) body = bodyStory(spec, steps, canResolve, storyStart, id);
-        else if (kind === 'comparison') body = bodyComparison(spec, steps, canResolve);
-        else if (kind === 'table') body = bodyTable(spec, rows);
-        else if (kind === 'flow') body = bodyFlow(spec, steps, canResolve, id, flowContinuation(figure, specs, kind));
-        else if (kind === 'mindmap') body = bodyMindmap(spec, steps, canResolve);
-        else if (kind === 'timeline') body = bodyTimeline(spec, steps, canResolve);
-        else body = bodyChain(spec, steps, true, canResolve);
-
-        // The plain-text artwork stays in the DOM, hidden, so it survives for
-        // search and copy without duplicating what the cards announce.
-        const asciiEl = figure.querySelector('.chain-ascii');
-        const ascii = asciiEl ? asciiEl.textContent : '';
-
-        figure.classList.add('chain');
-        figure.setAttribute('data-chain', '');
-        figure.innerHTML =
-          (FULLSCREEN_KINDS.has(kind) ? fullscreenControlHtml() : '') +
-          '<button class="chain-toggle" type="button" aria-expanded="true" aria-controls="' + id + '-body" aria-label="Collapse diagram">' +
-            '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l5 5 5-5"/></svg>' +
-          '</button>' +
-          (spec.title ? '<figcaption class="chain-title-cap">' + escapeStudy(spec.title) + '</figcaption>' : '') +
-          (ascii ? '<pre class="chain-ascii" aria-hidden="true">' + escapeStudy(ascii) + '</pre>' : '') +
-          '<div class="chain-body" id="' + id + '-body">' + body + '</div>' +
-          (spec.note ? '<p class="chain-note">' + escapeStudy(spec.note) + '</p>' : '');
-
-        if (isStory) {
-          figure.classList.add('is-story');
-          wireStory(figure);
-        } else {
-          const replay = document.createElement('button');
-          replay.type = 'button';
-          replay.className = 'chain-replay';
-          replay.setAttribute('data-chain-replay', '');
-          replay.textContent = 'Replay animation';
-          figure.parentNode.insertBefore(replay, figure.nextSibling);
-          if (kind === 'flow') {
-            // A flow keeps its stack visible and reuses the story reader as its
-            // scene layer: wireStory() wires the panel and the reader (the panel
-            // it opens contains it), the shared shell supplies the entrance
-            // animation and the Replay control, and wireFlow() opens a step's
-            // scene. The carousel those cards belong to stays hidden.
-            wireStory(figure);
-            wireFigure({ figure: figure, replay: replay, ownsToggle: true });
-            wireFlow(figure);
-          } else {
-            wireFigure({ figure: figure, replay: replay });
-            // The timeline's axis, legend and panel are one selection; the wiring
-            // is its own, and the shell's full-screen layer is added after it.
-            if (kind === 'timeline') wireTimeline(figure);
-            if (FULLSCREEN_KINDS.has(kind)) wireDiagramFullscreen(figure, kind);
-          }
-        }
-        // The mindmap mounts after the shell exists: it reuses the figure's own
-        // Replay control, and its host must already be in the document so the
-        // ResizeObserver and IntersectionObserver have something to measure.
-        if (kind === 'mindmap' && window.MindMap && typeof window.MindMap.create === 'function') {
-          const mmHost = figure.querySelector('.mm');
-          if (mmHost) figure.__mm = window.MindMap.create(mmHost, spec, { cite: diagramCite, canResolve: canResolve });
-        }
-        if (refs.length) decorateCitations(figure, refs);
-      });
-    }
-
-    /* Both layers add and remove the class that makes the list a panel. The
-       document's class changes are observed, so the Close control always
-       follows it. */
-    if (typeof MutationObserver === 'function') {
-      new MutationObserver(() => syncCiteClose())
-        .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    }
-
-    /* Capture phase, so the panel answers Escape before any layer below it: the
-       diagram's own handler is also capture-phase and is registered later, so it
-       runs after this one and sees the class already cleared. */
-    document.addEventListener('keydown', onCitePanelKey, true);
-
-    document.addEventListener('click', (e) => {
-      const cite = e.target.closest && e.target.closest('.cite-ref');
-      if (cite) {
-        e.preventDefault();
-        revealReference(cite.getAttribute('data-cite'));
-        return;
-      }
-      const chainCite = e.target.closest && e.target.closest('.chain-cite');
-      if (chainCite) {
-        e.preventDefault();
-        resolveCiteLabel(chainCite.getAttribute('data-cite-src'));
-        return;
-      }
-      const citeClose = e.target.closest && e.target.closest('[data-cite-close]');
-      if (citeClose) {
-        e.preventDefault();
-        closeCitePanel();
-      }
-    });
-
     export function canAccessSheet(index) {
       if (window.BAJourney && typeof window.BAJourney.previewAllContent === 'function' && window.BAJourney.previewAllContent()) return true;
       if (window.BAJourney && typeof window.BAJourney.canAccessSheet === 'function') {
@@ -463,29 +232,6 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
         showIntroGuide(currentSheetIndex);
       }
     };
-
-    document.addEventListener('click', (e) => {
-      const termBtn = e.target.closest('.term-gloss');
-      if (e.target.closest('[data-term-close]')) {
-        const pop = e.target.closest('.term-popover');
-        if (pop) pop.remove();
-        return;
-      }
-      if (e.target.closest('[data-term-index]')) {
-        const id = e.target.closest('[data-term-index]').getAttribute('data-term-index');
-        document.querySelectorAll('.term-popover, .strongs-popover').forEach(p => p.remove());
-        if (window.GlossaryIndex) window.GlossaryIndex.openIndex(id);
-        return;
-      }
-      if (termBtn && window.GlossaryIndex) {
-        e.stopPropagation();
-        window.GlossaryIndex.showPopover(termBtn);
-        return;
-      }
-      if (!e.target.closest('.strongs-popover') && !e.target.closest('.strongs-gloss') && !e.target.closest('.term-popover') && !e.target.closest('.term-gloss')) {
-        document.querySelectorAll('.strongs-popover, .term-popover').forEach(p => p.remove());
-      }
-    });
 
     export function playSheetEnter() {
       const main = document.querySelector('.sitting-main');
@@ -817,40 +563,7 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
       }
     }
 
-    document.addEventListener('bookreader:continue', () => enterSittingPhase('tasks'));
-    document.addEventListener('bookreader:held', () => {
-      showToast('Answer this checkpoint before you turn the page.');
-    });
-
-    document.addEventListener('scroll', () => {
-      if (sittingGuideMode !== 'end') return;
-      const data = sheetsData[currentSheetIndex];
-      const spotId = (data && data.guide && data.guide.end && data.guide.end.spotlight) || 'next-sheet-btn';
-      const target = document.getElementById(spotId);
-      if (target && !target.hidden) layoutEndSpotlight(target);
-    }, { passive: true });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' && (e.metaKey || e.ctrlKey)) {
-        if (currentSheetIndex < sheetsData.length - 1) navigateSheet(1);
-      } else if (e.key === 'ArrowLeft' && (e.metaKey || e.ctrlKey)) {
-        if (currentSheetIndex > 0) navigateSheet(-1);
-      } else if (e.key === 'Escape') {
-        const guide = document.getElementById('sitting-guide');
-        if (guide && !guide.hidden) {
-          if (sittingGuideMode === 'intro') finishIntroGuide();
-          else hideSittingGuide();
-          return;
-        }
-        const drawer = document.getElementById('toc-drawer');
-        if (!drawer.classList.contains('-translate-x-full')) toggleTocDrawer();
-        const dock = document.getElementById('pomo-dock');
-        if (!dock.classList.contains('pointer-events-none')) togglePomodoroDrawer();
-        const modal = document.getElementById('artifact-modal');
-        if (!modal.classList.contains('pointer-events-none')) closeArtifactModal();
-        collapseSittingInsets();
-      }
-    });
+    wireStudyGlobalEvents({ getSheet: () => currentSheetIndex, navigateSheet, showToast });
 
     export const LEGACY_ID_MAP = {
       assembled: 0, lion: 1,
@@ -904,70 +617,9 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
       return currentSheetIndex;
     }
 
-    document.querySelectorAll('.artifact-thumb').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const img = document.getElementById('artifact-modal-img');
-        if (img && btn.dataset.src) img.src = btn.dataset.src;
-        document.querySelectorAll('.artifact-thumb').forEach((b) => b.classList.remove('ring-2', 'ring-amber-400'));
-        btn.classList.add('ring-2', 'ring-amber-400');
-      });
-    });
-
     window.addEventListener('DOMContentLoaded', () => {
-      const guidePrimary = document.getElementById('sitting-guide-primary');
-      const guideSkip = document.getElementById('sitting-guide-skip');
-      if (guidePrimary) {
-        guidePrimary.addEventListener('click', () => {
-          if (sittingGuideMode === 'end') activateGuideTarget();
-          else finishIntroGuide();
-        });
-      }
-      if (guideSkip) guideSkip.addEventListener('click', finishIntroGuide);
-      const accessOpen = document.getElementById('access-open-btn');
-      const accessPanel = document.getElementById('access-panel');
-      const accessClose = document.getElementById('access-close');
-      const accessEnable = document.getElementById('access-enable-preview');
-      if (accessOpen && accessPanel) {
-        accessOpen.addEventListener('click', () => { accessPanel.hidden = false; });
-      }
-      if (accessClose && accessPanel) {
-        accessClose.addEventListener('click', () => { accessPanel.hidden = true; });
-      }
-      if (accessEnable) {
-        accessEnable.addEventListener('click', () => {
-          const local = window.BAJourney && typeof window.BAJourney.isLocalDevHost === 'function' && window.BAJourney.isLocalDevHost();
-          const admin = window.ScrollAuth && typeof window.ScrollAuth.isAdmin === 'function' && window.ScrollAuth.isAdmin();
-          if (!local && !admin) {
-            if (window.BAJourney && typeof window.BAJourney.announceLock === 'function') {
-              window.BAJourney.announceLock('preview', 0);
-            }
-            return;
-          }
-          if (window.BAJourney && typeof window.BAJourney.enablePreview === 'function') {
-            window.BAJourney.enablePreview();
-          }
-          const u = new URL(location.href);
-          u.searchParams.set('preview', 'full');
-          location.href = u.toString();
-        });
-      }
-      const certBtn = document.getElementById('btn-download-certificate');
-      if (certBtn) certBtn.addEventListener('click', openCertificateIfReady);
-      const openPlate = document.getElementById('btn-infographic-open');
-      const openFull = document.getElementById('btn-infographic-fullscreen');
-      const closePlate = document.getElementById('infographic-modal-close');
-      const plateModal = document.getElementById('infographic-modal');
-      if (openPlate) openPlate.addEventListener('click', openInfographic);
-      if (openFull) openFull.addEventListener('click', openInfographic);
-      if (closePlate) closePlate.addEventListener('click', closeInfographic);
-      if (plateModal) {
-        plateModal.addEventListener('click', (ev) => {
-          if (ev.target === plateModal) closeInfographic();
-        });
-      }
-      document.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Escape') closeInfographic();
-      });
+      const api = { getSheet: () => currentSheetIndex, showInstrument, showToast };
+      wireStudyDialogs();
       syncCertificateCta();
       applyFontSize();
       applyTheme(currentThemeIdx, true);
@@ -983,39 +635,9 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
           if (target && !target.hidden) layoutEndSpotlight(target);
         }
       });
-      document.querySelectorAll('.instrument-tabs button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const panel = document.getElementById('panel-' + btn.dataset.instrument);
-          if (window.Cinema && panel) window.Cinema.swap(() => showInstrument(btn.dataset.instrument), panel);
-          else showInstrument(btn.dataset.instrument);
-        });
-      });
-      if (window.BAScripture) window.BAScripture.mount(document.getElementById('scripture-root'));
-      window.addEventListener('ba-scripture-station', (ev) => {
-        const station = ev.detail && ev.detail.station;
-        if (!station) return;
-        if (currentSheetIndex === 2) {
-          const st = S2_STATIONS.find((s) => s.id === station);
-          if (st) playStation('s2', st).then(() => refreshRailLabel('s2', S2_STATIONS));
-        } else if (currentSheetIndex === 7) {
-          const st = S7_STATIONS.find((s) => s.id === station);
-          if (st) playStation('s7', st).then(() => refreshRailLabel('s7', S7_STATIONS));
-        }
-      });
+      wireStudyInstruments(api);
       selectEmpire('babylon');
       buildHorizonCards();
-      document.querySelectorAll('#sitting-path-steps [data-path]').forEach((btn) => {
-        btn.addEventListener('click', () => enterSittingPhase(btn.dataset.path));
-      });
-      const btnFocusMap = document.getElementById('btn-focus-live-map');
-      if (btnFocusMap) {
-        btnFocusMap.addEventListener('click', () => {
-          if (window.Insights) window.Insights.track('path_step', currentSheetIndex, { step: 'map' });
-          const pack = lessonMapPack(currentSheetIndex);
-          const y = (pack && pack.year) || 'y605';
-          window.location.href = `map.html?year=${encodeURIComponent(y)}&from=lesson&sheet=${currentSheetIndex}`;
-        });
-      }
 
       let bootSheet = null;
       const bootStudy = () => {
@@ -1027,125 +649,7 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
         !(typeof window.ScrollAuth.getUser === 'function' && window.ScrollAuth.getUser());
       if (authWaits) window.ScrollAuth.ready().then(bootStudy, bootStudy);
       else bootStudy();
-      let scrollSaveTimer = null;
-      window.addEventListener('scroll', () => {
-        if (scrollHold) return;
-        if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
-        scrollSaveTimer = setTimeout(() => {
-          writeScrollPlace(currentSheetIndex, window.scrollY || 0);
-        }, 120);
-      }, { passive: true });
-      window.addEventListener('pagehide', () => {
-        if (scrollHold) return;
-        writeScrollPlace(currentSheetIndex, window.scrollY || 0);
-      });
-      const notes = document.getElementById('sheet-notes');
-      if (notes) {
-        notes.addEventListener('input', () => {
-          try { localStorage.setItem('baNote-' + currentSheetIndex, notes.value); } catch (e) {}
-          if (window.StudySync) window.StudySync.recordNote(currentSheetIndex, notes.value);
-        });
-      }
-      window.addEventListener('ba-study-synced', () => {
-        const notesEl = document.getElementById('sheet-notes');
-        if (notesEl && document.activeElement !== notesEl) {
-          try { notesEl.value = localStorage.getItem('baNote-' + currentSheetIndex) || ''; } catch (e) {}
-        }
-      });
-      const btnBm = document.getElementById('btn-bookmark-sheet');
-      if (btnBm) btnBm.addEventListener('click', () => {
-        try {
-          const list = JSON.parse(localStorage.getItem('baStudyBookmarks') || '[]');
-          if (!list.includes(currentSheetIndex)) list.push(currentSheetIndex);
-          localStorage.setItem('baStudyBookmarks', JSON.stringify(list));
-          if (window.StudySync) window.StudySync.recordBookmarks(list);
-          showToast('Sheet bookmarked' + (window.StudySync ? ' and synced to your account' : ' on this device'));
-        } catch (e) {}
-      });
-      const btnNotes = document.getElementById('btn-toggle-notes');
-      if (btnNotes && notes) btnNotes.addEventListener('click', () => { notes.hidden = !notes.hidden; });
-      const gloss = document.getElementById('glossary-panel');
-      const btnGloss = document.getElementById('btn-toggle-glossary');
-      if (btnGloss && gloss) {
-        btnGloss.addEventListener('click', () => {
-          gloss.hidden = !gloss.hidden;
-          btnGloss.setAttribute('aria-expanded', gloss.hidden ? 'false' : 'true');
-          if (!gloss.hidden && window.GlossaryIndex) {
-            window.GlossaryIndex.renderIndex(gloss, { kind: 'all', q: '' });
-          }
-        });
-      }
-      const btnStudy = document.getElementById('btn-jump-study-path');
-      if (btnStudy) {
-        btnStudy.addEventListener('click', () => {
-          const path = document.getElementById('sheet-study-path');
-          if (path && !path.hidden) path.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-      const btnVerify = document.getElementById('btn-jump-verify');
-      if (btnVerify) {
-        btnVerify.addEventListener('click', () => {
-          const box = document.getElementById('sheet-verify');
-          if (box && !box.hidden) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-      if (new URLSearchParams(window.location.search).get('project') === '1') {
-        document.body.classList.add('projection-mode');
-      }
-      const btnProgHeader = document.getElementById('btn-progress-header');
-      if (btnProgHeader) {
-        btnProgHeader.addEventListener('click', () => {
-          if (window.StudyCompetency && typeof window.StudyCompetency.renderCompetencyRecordModal === 'function') {
-            window.StudyCompetency.renderCompetencyRecordModal();
-          }
-        });
-      }
-      const btnCodexProg = document.getElementById('btn-codex-progress');
-      if (btnCodexProg) {
-        btnCodexProg.addEventListener('click', () => {
-          if (window.StudyCompetency && typeof window.StudyCompetency.renderCompetencyRecordModal === 'function') {
-            window.StudyCompetency.renderCompetencyRecordModal();
-          }
-        });
-      }
-      const btnPrintHeader = document.getElementById('btn-print-header');
-      if (btnPrintHeader) {
-        btnPrintHeader.addEventListener('click', () => {
-          if (window.Insights) window.Insights.track('feature_use', currentSheetIndex, { feature: 'print' });
-          window.print();
-        });
-      }
-      const verifyHost = document.getElementById('sheet-verify');
-      if (verifyHost && !verifyHost.dataset.tracked) {
-        verifyHost.dataset.tracked = 'true';
-        verifyHost.addEventListener('click', (e) => {
-          const link = e.target.closest('.sheet-verify-open');
-          if (link && window.Insights) window.Insights.track('feature_use', currentSheetIndex, { feature: 'verify' });
-        });
-      }
-      const audioPlayer = document.getElementById('lesson-audio-player');
-      if (audioPlayer && !audioPlayer.dataset.tracked) {
-        audioPlayer.dataset.tracked = 'true';
-        audioPlayer.addEventListener('play', () => {
-          AudioCheckpoints.played();
-          AudioReader.run();
-          if (window.Insights) window.Insights.track('feature_use', currentSheetIndex, { feature: 'audio' });
-        });
-        audioPlayer.addEventListener('timeupdate', () => {
-          AudioReader.sync(audioPlayer.currentTime);
-        });
-        audioPlayer.addEventListener('ended', () => AudioCheckpoints.hide());
-        AudioCheckpoints.wire();
-      }
-      ['lesson-infographic-download', 'infographic-modal-download'].forEach((id) => {
-        const link = document.getElementById(id);
-        if (link && !link.dataset.tracked) {
-          link.dataset.tracked = 'true';
-          link.addEventListener('click', () => {
-            if (window.Insights) window.Insights.track('feature_use', currentSheetIndex, { feature: 'infographic_download' });
-          });
-        }
-      });
+      wireStudyNotesAndMedia(api);
       const btnToggleTeach = document.getElementById('btn-toggle-teach');
       if (btnToggleTeach) {
         let teachFallback = false;

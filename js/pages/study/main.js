@@ -31,6 +31,8 @@ import '/js/pages/study/card-min.js';
 import '/js/content/glossary-enrichment.js';
 import '/js/content/sheet-glossary.js';
 import '/js/pages/study/book-reader-helpers.js';
+import '/js/pages/study/book-reader-dom.js';
+import '/js/pages/study/book-reader-chrome.js';
 import '/js/pages/study/book-reader.js';
 import '/js/pages/study/mindmap-layout.js';
 import '/js/pages/study/mindmap-render.js';

@@ -344,6 +344,8 @@ test("Bug #6, #32, #44: book-reader.js fullscreens documentElement, skips .stron
     Map, Math, Number, String, Array, Date, parseInt, isNaN, Promise
   };
   vm.createContext(ctx);
+  vm.runInContext(read("js/pages/study/book-reader-dom.js"), ctx);
+  vm.runInContext(read("js/pages/study/book-reader-chrome.js"), ctx);
   vm.runInContext(src, ctx);
   try {
     assert.equal(win.BookReader.mount(article, { sheetIndex: 0, title: "T", kicker: "K" }), true);

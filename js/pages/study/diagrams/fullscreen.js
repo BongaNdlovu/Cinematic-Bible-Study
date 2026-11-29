@@ -1,5 +1,5 @@
 import { citePanelOpen, closeCitePanel, escapeStudy, syncCiteClose } from '/js/pages/study/references.js';
-import { replayControlFor } from '/js/pages/study/study-app.js';
+import { replayControlFor } from '/js/pages/study/sheet-diagrams.js';
 
     /* Full screen for table, comparison and timeline: one shell puts `position:
        fixed; inset: 0` on the block, with no reparenting and no second render

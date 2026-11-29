@@ -1,5 +1,11 @@
 (function () {
-  const { TITLE_MAX, BODY_MAX, isId, clippedLine, clippedBlock, formatWhen, plainError, cleanNotice, cleanThread, cleanMessage } = window.DeskRows;
+  const {
+    TITLE_MAX, BODY_MAX, isId, clippedLine, clippedBlock, plainError,
+    cleanNotice, cleanThread, cleanMessage,
+    node, clear, line, paintCount, confirmOr, disarmConfirms: disarmRootConfirms,
+    readLocalReceipts, writeLocalReceipts, paintCard, paintThreadView, paintInboxList,
+    buildPublishSection, buildDeskShell
+  } = window.DeskRows;
   const LOCAL_KEY = "baDeskReceipts";
   const TABS = ["notices", "inbox", "write"];
   let generation = 0;
@@ -17,32 +23,11 @@
   const tabButtons = Object.create(null);
   const tabPanes = Object.create(null);
   const tabCounts = Object.create(null);
-  let root = null;
-  let panel = null;
-  let launcher = null;
-  let countNode = null;
-  let listNode = null;
-  let statusNode = null;
-  let helpForm = null;
-  let publishForm = null;
-  let publishSection = null;
-  let writePane = null;
-  let inboxGuest = null;
-  let inboxListView = null;
-  let inboxHeading = null;
-  let inboxList = null;
-  let threadView = null;
-  let threadBack = null;
-  let threadTitle = null;
-  let threadMeta = null;
-  let threadList = null;
-  let threadClear = null;
-  let replyForm = null;
-  let guestLine = null;
-  let syncLine = null;
-  let replySend = null;
-  let helpSend = null;
-  let publishSend = null;
+  let root = null, panel = null, launcher = null, countNode = null, listNode = null, statusNode = null;
+  let helpForm = null, publishForm = null, publishSection = null, writePane = null;
+  let inboxGuest = null, inboxListView = null, inboxHeading = null, inboxList = null;
+  let threadView = null, threadBack = null, threadTitle = null, threadMeta = null, threadList = null, threadClear = null;
+  let replyForm = null, guestLine = null, syncLine = null, replySend = null, helpSend = null, publishSend = null;
 
   function setSendBusy(key, on) {
     const btn = key === "help-send" ? helpSend : key === "reply" ? replySend : key === "notice-send" ? publishSend : null;
@@ -75,29 +60,6 @@
     return gen === generation && uid === userId();
   }
 
-  function node(tag, className) {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    return el;
-  }
-
-  function clear(el) {
-    if (!el) return;
-    while (el.firstChild) el.removeChild(el.firstChild);
-  }
-
-  function line(parent, className, text) {
-    const el = node("p", className);
-    el.textContent = text;
-    parent.appendChild(el);
-    return el;
-  }
-
-
-
-
-
-
   function setStatus(message) {
     if (!statusNode) return;
     statusNode.textContent = message || "";
@@ -118,33 +80,9 @@
     setSendBusy(key, false);
   }
 
-  function readLocal() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}");
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return Object.create(null);
-      return raw;
-    } catch (e) {
-      return Object.create(null);
-    }
-  }
+  function readLocal() { return readLocalReceipts(LOCAL_KEY); }
 
-  function writeLocal(next) {
-    const slim = Object.create(null);
-    const ids = [];
-    notices.forEach(function (row) { if (isId(row.id)) ids.push(row.id); });
-    Object.keys(next).forEach(function (id) {
-      if (ids.indexOf(id) < 0 && isId(id)) ids.push(id);
-    });
-    ids.slice(0, 80).forEach(function (id) {
-      const row = next[id];
-      if (!isId(id) || !row) return;
-      slim[id] = { read: !!row.read, hidden: !!row.hidden };
-    });
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(slim)); } catch (e) {}
-  }
-
-
-
+  function writeLocal(next) { writeLocalReceipts(LOCAL_KEY, notices, next); }
 
   function findThread(id) {
     for (let i = 0; i < threads.length; i += 1) {
@@ -178,12 +116,6 @@
     return count;
   }
 
-  function paintCount(el, count) {
-    if (!el) return;
-    el.hidden = count === 0;
-    el.textContent = count > 9 ? "9+" : String(count);
-  }
-
   function paintBadge() {
     if (!countNode || !launcher) return;
     const notes = unreadCount();
@@ -211,27 +143,6 @@
     return btn;
   }
 
-  function paintCard(row) {
-    const state = receipts[row.id] || { read: false, hidden: false };
-    const card = node("article", state.read ? "desk-card" : "desk-card is-unread");
-    const title = node("h4");
-    title.textContent = row.title;
-    card.appendChild(title);
-    const when = node("time", "desk-when");
-    when.dateTime = row.created_at;
-    when.textContent = formatWhen(row.created_at);
-    card.appendChild(when);
-    const body = node("p", "desk-body");
-    body.textContent = row.body;
-    card.appendChild(body);
-    const actions = node("div", "desk-actions");
-    actions.appendChild(actionButton(state.read ? "Mark unread" : "Mark read", state.read ? "unread" : "read", row.id));
-    actions.appendChild(actionButton("Remove", "hide", row.id));
-    if (isOperator()) actions.appendChild(actionButton("Remove for everyone", "retract", row.id));
-    card.appendChild(actions);
-    return card;
-  }
-
   function paintNotices() {
     if (!listNode) return;
     clear(listNode);
@@ -239,7 +150,11 @@
     if (!rows.length) {
       line(listNode, "desk-empty", "No notes from us yet.");
     } else {
-      rows.forEach(function (row) { listNode.appendChild(paintCard(row)); });
+      const operator = isOperator();
+      rows.forEach(function (row) {
+        const state = receipts[row.id] || { read: false, hidden: false };
+        listNode.appendChild(paintCard(row, state, operator, actionButton));
+      });
     }
     paintBadge();
     paintRole();
@@ -251,78 +166,34 @@
     if (syncLine) syncLine.hidden = signed;
     if (helpForm) helpForm.hidden = !signed;
     const operator = isOperator();
-    if (operator && !publishSection && writePane) writePane.appendChild(buildPublish());
+    if (operator && !publishSection && writePane) {
+      const built = buildPublishSection(submitNotice);
+      publishSection = built.publishSection;
+      publishForm = built.publishForm;
+      publishSend = built.publishSend;
+      writePane.appendChild(publishSection);
+    }
     if (!operator && publishSection) {
       publishSection.remove();
       publishSection = null;
       publishForm = null;
+      publishSend = null;
     }
-  }
-
-  function paintThreadCard(row, operator) {
-    const card = node("button", row.unread ? "desk-thread is-unread" : "desk-thread");
-    card.type = "button";
-    card.setAttribute("data-desk", "thread");
-    card.setAttribute("data-id", row.id);
-    const top = node("span", "desk-thread-top");
-    const title = node("span", "desk-thread-title");
-    title.textContent = row.subject;
-    top.appendChild(title);
-    if (row.unread) {
-      const fresh = node("span", "desk-new");
-      fresh.textContent = "New";
-      top.appendChild(fresh);
-    }
-    card.appendChild(top);
-    const meta = node("span", "desk-when");
-    const parts = [];
-    if (operator) parts.push(row.sender_email || "No confirmed address");
-    parts.push(formatWhen(row.last_at));
-    if (row.replies) parts.push(row.replies === 1 ? "1 reply" : row.replies + " replies");
-    meta.textContent = parts.join(" · ");
-    card.appendChild(meta);
-    const preview = node("span", "desk-preview");
-    preview.textContent = row.body;
-    card.appendChild(preview);
-    return card;
-  }
-
-  function paintMessage(row, operator) {
-    const mine = operator ? row.from_operator : !row.from_operator;
-    const item = node("article", mine ? "desk-msg is-mine" : "desk-msg");
-    const who = node("p", "desk-when");
-    const name = mine ? "You" : (operator ? "Reader" : "The Shelf of Daniel");
-    who.textContent = name + " · " + formatWhen(row.created_at, true);
-    item.appendChild(who);
-    const body = node("p", "desk-body");
-    body.textContent = row.body;
-    item.appendChild(body);
-    return item;
   }
 
   function paintThread() {
-    const row = findThread(threadId);
-    const operator = isOperator();
-    threadTitle.textContent = row ? row.subject : "Conversation";
-    threadMeta.textContent = row && operator ? (row.sender_email || "No confirmed address") : "";
-    threadMeta.hidden = !threadMeta.textContent;
-    threadClear.hidden = !operator;
-    threadClear.setAttribute("data-id", threadId);
-    threadClear.removeAttribute("data-confirm");
-    threadClear.textContent = "Clear for both sides";
-    threadClear.disabled = !!inflight[lockKeyFor("drop-help", threadId)];
-    clear(threadList);
-    if (threadState === "loading") {
-      line(threadList, "desk-empty", "Opening…");
-    } else if (threadState === "gone") {
-      line(threadList, "desk-empty", "This conversation is no longer available.");
-    } else if (threadState === "error") {
-      line(threadList, "desk-empty", "This conversation could not be opened.");
-      threadList.appendChild(actionButton("Try again", "retry-thread", threadId));
-    } else {
-      threadRows.forEach(function (msg) { threadList.appendChild(paintMessage(msg, operator)); });
-    }
-    replyForm.hidden = threadState !== "";
+    paintThreadView(
+      { threadTitle, threadMeta, threadClear, threadList, replyForm },
+      {
+        row: findThread(threadId),
+        operator: isOperator(),
+        threadId,
+        threadState,
+        threadRows,
+        clearDisabled: !!inflight[lockKeyFor("drop-help", threadId)]
+      },
+      actionButton
+    );
   }
 
   function paintInbox() {
@@ -333,19 +204,8 @@
     inboxGuest.hidden = signed;
     inboxListView.hidden = !signed || showThread;
     threadView.hidden = !showThread;
-    if (showThread) {
-      paintThread();
-    } else {
-      inboxHeading.textContent = operator ? "From readers" : "Your notes and replies";
-      clear(inboxList);
-      if (!threads.length) {
-        line(inboxList, "desk-empty", operator
-          ? "No notes waiting."
-          : "Nothing yet. Notes you send to us, and our replies, appear here.");
-      } else {
-        threads.forEach(function (row) { inboxList.appendChild(paintThreadCard(row, operator)); });
-      }
-    }
+    if (showThread) paintThread();
+    else paintInboxList({ inboxHeading, inboxList }, threads, operator);
     paintBadge();
   }
 
@@ -648,23 +508,7 @@
     });
   }
 
-  function confirmOr(btn, prompt) {
-    if (btn.getAttribute("data-confirm") === "yes") return true;
-    btn.setAttribute("data-confirm", "yes");
-    btn.setAttribute("data-label", btn.textContent);
-    btn.textContent = prompt;
-    return false;
-  }
-
-  function disarmConfirms() {
-    if (!root) return;
-    root.querySelectorAll('[data-confirm="yes"]').forEach(function (btn) {
-      btn.removeAttribute("data-confirm");
-      const label = btn.getAttribute("data-label");
-      if (label) btn.textContent = label;
-      btn.removeAttribute("data-label");
-    });
-  }
+  function disarmConfirms() { disarmRootConfirms(root); }
 
   function onPanelClick(event) {
     const btn = event.target && event.target.closest ? event.target.closest("[data-desk]") : null;
@@ -878,208 +722,38 @@
     else openDesk();
   }
 
-  function field(form, tag, name, label, max) {
-    const wrap = node("label", "desk-field");
-    const span = node("span");
-    span.textContent = label;
-    const input = document.createElement(tag);
-    input.name = name;
-    input.maxLength = max;
-    input.required = true;
-    if (tag === "textarea") input.rows = 4;
-    wrap.appendChild(span);
-    wrap.appendChild(input);
-    form.appendChild(wrap);
-    return input;
-  }
-
-  function buildTab(tabs, name, label) {
-    const btn = node("button", "desk-tab");
-    btn.type = "button";
-    btn.id = "desk-tab-" + name;
-    btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-controls", "desk-pane-" + name);
-    btn.setAttribute("data-desk", "tab");
-    btn.setAttribute("data-tab", name);
-    const text = node("span");
-    text.textContent = label;
-    btn.appendChild(text);
-    if (name !== "write") {
-      const count = node("span", "desk-count");
-      count.hidden = true;
-      btn.appendChild(count);
-      tabCounts[name] = count;
-    }
-    tabs.appendChild(btn);
-    tabButtons[name] = btn;
-  }
-
-  function buildPane(name) {
-    const pane = node("div", "desk-pane");
-    pane.id = "desk-pane-" + name;
-    pane.setAttribute("role", "tabpanel");
-    pane.setAttribute("aria-labelledby", "desk-tab-" + name);
-    tabPanes[name] = pane;
-    return pane;
-  }
-
-  function buildNotices() {
-    const pane = buildPane("notices");
-    const notes = node("section", "desk-section");
-    const heading = node("h3");
-    heading.textContent = "From The Shelf of Daniel";
-    notes.appendChild(heading);
-    syncLine = line(notes, "desk-note", "Sign in to keep read and removed notes with your account.");
-    listNode = node("div");
-    notes.appendChild(listNode);
-    pane.appendChild(notes);
-    return pane;
-  }
-
-  function buildInbox() {
-    const pane = buildPane("inbox");
-    inboxGuest = line(pane, "desk-note desk-section", "Sign in to see the notes you sent and our replies.");
-    inboxListView = node("section", "desk-section");
-    inboxHeading = node("h3");
-    inboxListView.appendChild(inboxHeading);
-    inboxList = node("div", "desk-threads");
-    inboxListView.appendChild(inboxList);
-    pane.appendChild(inboxListView);
-
-    threadView = node("section", "desk-section");
-    threadView.hidden = true;
-    threadBack = node("button", "desk-text");
-    threadBack.type = "button";
-    threadBack.setAttribute("data-desk", "back");
-    threadBack.textContent = "← All messages";
-    threadView.appendChild(threadBack);
-    threadTitle = node("h3", "desk-thread-head");
-    threadView.appendChild(threadTitle);
-    threadMeta = line(threadView, "desk-note", "");
-    threadList = node("div", "desk-msgs");
-    threadView.appendChild(threadList);
-    replyForm = node("form", "desk-reply");
-    field(replyForm, "textarea", "body", "Reply", BODY_MAX);
-    const send = node("button", "desk-send");
-    send.type = "submit";
-    send.textContent = "Send reply";
-    replyForm.appendChild(send);
-    replySend = send;
-    replyForm.addEventListener("submit", submitReply);
-    threadView.appendChild(replyForm);
-    const actions = node("div", "desk-actions");
-    threadClear = actionButton("Clear for both sides", "drop-help", "");
-    actions.appendChild(threadClear);
-    threadView.appendChild(actions);
-    pane.appendChild(threadView);
-    return pane;
-  }
-
-  function buildHelp() {
-    const section = node("section", "desk-section");
-    const heading = node("h3");
-    heading.textContent = "Write to us";
-    section.appendChild(heading);
-    guestLine = line(section, "desk-note", "Sign in to send a note. Replies come back to your inbox, and we see only your confirmed address.");
-    helpForm = node("form");
-    field(helpForm, "input", "subject", "Subject", TITLE_MAX);
-    field(helpForm, "textarea", "body", "Message", BODY_MAX);
-    const send = node("button", "desk-send");
-    send.type = "submit";
-    send.textContent = "Send to us";
-    helpForm.appendChild(send);
-    helpSend = send;
-    helpForm.addEventListener("submit", submitHelp);
-    section.appendChild(helpForm);
-    return section;
-  }
-
-  function buildPublish() {
-    publishSection = node("section", "desk-section desk-admin");
-    const heading = node("h3");
-    heading.textContent = "Publish to every reader";
-    publishSection.appendChild(heading);
-    publishForm = node("form");
-    field(publishForm, "input", "title", "Title", TITLE_MAX);
-    field(publishForm, "textarea", "body", "Message", BODY_MAX);
-    const send = node("button", "desk-send");
-    send.type = "submit";
-    send.textContent = "Publish";
-    publishForm.appendChild(send);
-    publishSend = send;
-    publishForm.addEventListener("submit", submitNotice);
-    publishSection.appendChild(publishForm);
-    return publishSection;
-  }
-
-  function buildWrite() {
-    writePane = buildPane("write");
-    writePane.appendChild(buildHelp());
-    return writePane;
-  }
-
   function build() {
-    root = node("div", "desk-root");
-    launcher = node("button", "desk-launcher");
-    launcher.type = "button";
-    launcher.setAttribute("aria-haspopup", "dialog");
-    launcher.setAttribute("aria-controls", "desk-panel");
-    launcher.setAttribute("aria-expanded", "false");
-    launcher.setAttribute("aria-label", "Messages");
-    const label = node("span");
-    label.textContent = "Messages";
-    countNode = node("span", "desk-count");
-    countNode.hidden = true;
-    launcher.appendChild(label);
-    launcher.appendChild(countNode);
-    launcher.addEventListener("click", toggleDesk);
-
-    panel = node("div", "desk-panel");
-    panel.id = "desk-panel";
-    panel.hidden = true;
-    const backdrop = node("button", "desk-backdrop");
-    backdrop.type = "button";
-    backdrop.setAttribute("data-desk", "close");
-    backdrop.setAttribute("aria-label", "Close messages");
-    const sheet = node("div", "desk-sheet");
-    sheet.setAttribute("role", "dialog");
-    sheet.setAttribute("aria-modal", "true");
-    sheet.setAttribute("aria-labelledby", "desk-title");
-    const head = node("div", "desk-head");
-    const titles = node("div");
-    line(titles, "desk-kicker", "The desk");
-    const title = node("h2", "desk-title");
-    title.id = "desk-title";
-    title.textContent = "Messages";
-    titles.appendChild(title);
-    const closeBtn = node("button", "desk-close");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("data-desk", "close");
-    closeBtn.setAttribute("aria-label", "Close");
-    closeBtn.textContent = "×";
-    head.appendChild(titles);
-    head.appendChild(closeBtn);
-    sheet.appendChild(head);
-    const tabs = node("div", "desk-tabs");
-    tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "Messages");
-    buildTab(tabs, "notices", "Notices");
-    buildTab(tabs, "inbox", "Inbox");
-    buildTab(tabs, "write", "Write");
-    tabs.addEventListener("keydown", onTabKey);
-    sheet.appendChild(tabs);
-    statusNode = node("p", "desk-status");
-    statusNode.setAttribute("role", "status");
-    sheet.appendChild(statusNode);
-    sheet.appendChild(buildNotices());
-    sheet.appendChild(buildInbox());
-    sheet.appendChild(buildWrite());
-    panel.appendChild(backdrop);
-    panel.appendChild(sheet);
-    root.appendChild(launcher);
-    root.appendChild(panel);
-    root.addEventListener("click", onPanelClick);
-    document.body.appendChild(root);
+    const refs = buildDeskShell({
+      toggleDesk, onTabKey, onPanelClick, submitHelp, submitReply, actionButton
+    });
+    root = refs.root;
+    panel = refs.panel;
+    launcher = refs.launcher;
+    countNode = refs.countNode;
+    listNode = refs.listNode;
+    statusNode = refs.statusNode;
+    helpForm = refs.helpForm;
+    writePane = refs.writePane;
+    inboxGuest = refs.inboxGuest;
+    inboxListView = refs.inboxListView;
+    inboxHeading = refs.inboxHeading;
+    inboxList = refs.inboxList;
+    threadView = refs.threadView;
+    threadBack = refs.threadBack;
+    threadTitle = refs.threadTitle;
+    threadMeta = refs.threadMeta;
+    threadList = refs.threadList;
+    threadClear = refs.threadClear;
+    replyForm = refs.replyForm;
+    guestLine = refs.guestLine;
+    syncLine = refs.syncLine;
+    replySend = refs.replySend;
+    helpSend = refs.helpSend;
+    TABS.forEach(function (name) {
+      tabButtons[name] = refs.tabButtons[name];
+      tabPanes[name] = refs.tabPanes[name];
+      if (refs.tabCounts[name]) tabCounts[name] = refs.tabCounts[name];
+    });
     selectTab(tab, false);
   }
 
