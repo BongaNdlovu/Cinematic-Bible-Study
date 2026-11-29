@@ -29,7 +29,11 @@ import { escapeStudy } from '/js/pages/study/references.js';
       const box = document.getElementById("facilitator-strip");
       if (!box) return;
       const urlParams = new URLSearchParams(window.location.search);
-      const isTeach = urlParams.get("teach") === "1" || localStorage.getItem("daniel_teach_mode") === "1";
+      let teachStored = false;
+      try {
+        teachStored = localStorage.getItem("daniel_teach_mode") === "1";
+      } catch (e) {}
+      const isTeach = urlParams.get("teach") === "1" || teachStored;
       if (!fac || !isTeach) {
         box.hidden = true;
         box.innerHTML = "";

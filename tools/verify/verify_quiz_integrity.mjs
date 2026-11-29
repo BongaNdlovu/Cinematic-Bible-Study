@@ -19,11 +19,9 @@ sheetsData.forEach((sheet, sitting) => {
   sheet.quizzes.forEach((quiz, qIdx) => {
     total += 1;
     assert.strictEqual("correct" in quiz, false, `quiz ${sitting}/${qIdx} must not ship a correct index`);
+    assert.strictEqual("diagnostics" in quiz, false, `quiz ${sitting}/${qIdx} must not ship diagnostics`);
+    assert.strictEqual("explanation" in quiz, false, `quiz ${sitting}/${qIdx} must not ship explanation`);
     assert.ok(Array.isArray(quiz.options) && quiz.options.length >= 2, `quiz ${sitting}/${qIdx} has options`);
-    assert.ok(Array.isArray(quiz.diagnostics), `quiz ${sitting}/${qIdx} has diagnostics`);
-    assert.strictEqual(quiz.diagnostics.length, quiz.options.length, `quiz ${sitting}/${qIdx} diagnostics stay aligned`);
-    assert.strictEqual(quiz.diagnostics.filter((d) => d === "").length, 1, `quiz ${sitting}/${qIdx} has exactly the scrubbed slot`);
-    assert.strictEqual(quiz.diagnostics.some((d) => /^correct/i.test(d)), false, `quiz ${sitting}/${qIdx} has no "Correct..." leak`);
   });
 });
 assert.strictEqual(total, 55, "all 55 checkpoint quizzes are present");
@@ -42,7 +40,7 @@ assert.ok(pending.includes("insert into public.exhibit_quiz_passes"), "re-runnin
   assert.ok(start >= 0, `${rel} defines verify_quiz_answer`);
   const body = src.slice(start, src.indexOf("$$;", start));
   assert.ok(body.includes("'correct_idx', case when v_correct then v_key.correct_idx end,"), `${rel}: verify_quiz_answer returns correct_idx only for a correct pick`);
-  assert.strictEqual(/'correct_idx',s*v_key.correct_idxs*[,)]/.test(src), false, `${rel}: verify_quiz_answer must not return correct_idx whatever was picked`);
+  assert.strictEqual(/'correct_idx',\s*v_key\.correct_idx\s*[,)]/.test(src), false, `${rel}: verify_quiz_answer must not return correct_idx whatever was picked`);
 });
 const seed = new Set();
 const tuple = /\((\d+),\s*(\d+),\s*(\d+),\s*'/g;
@@ -66,7 +64,7 @@ global.localStorage = {
 global.location = global.window.location;
 
 const rpcCalls = [];
-let rpcReply = { data: { correct: true, correct_idx: 2, note: "Correct! Server note." }, error: null };
+let rpcReply = { data: { correct: true, correct_idx: 2, note: "Correct! Server note.", explanation: "Server explanation.", diagnostic: "" }, error: null };
 let currentUser = { id: "learner-1" };
 global.window.ScrollAuth = {
   getUser: () => currentUser,
@@ -84,12 +82,17 @@ const QuizGate = global.window.QuizGate;
 
 let res = await QuizGate.verify(4, 2, 2);
 assert.deepStrictEqual(rpcCalls[0], { name: "verify_quiz_answer", args: { p_sitting: 4, p_q_idx: 2, p_chosen: 2 } }, "RPC args map to sitting/question/choice");
-assert.deepStrictEqual(res, { ok: true, correct: true, correctIdx: 2, note: "Correct! Server note." }, "a correct answer returns the server note");
+assert.deepStrictEqual(res, { ok: true, correct: true, correctIdx: 2, note: "Correct! Server note.", explanation: "Server explanation.", diagnostic: "" }, "a correct answer returns the server note and explanation");
 
-rpcReply = { data: { correct: false, correct_idx: null, note: "" }, error: null };
+rpcReply = { data: { correct: false, correct_idx: null, note: "", explanation: "", diagnostic: "Misconception note." }, error: null };
 res = await QuizGate.verify(0, 0, 3);
 assert.strictEqual(res.correct, false, "a wrong answer is graded false");
 assert.strictEqual(res.correctIdx, null, "a wrong pick does not reveal which option is right");
+assert.strictEqual(res.diagnostic, "Misconception note.", "a wrong pick returns only its diagnostic");
+
+rpcReply = { error: { message: "rate_limit" } };
+res = await QuizGate.verify(0, 0, 1);
+assert.deepStrictEqual(res, { ok: false, error: "rate_limit" }, "rate_limit error from Postgres is recognized");
 
 rpcReply = { error: { message: "Could not find the function public.verify_quiz_answer" } };
 res = await QuizGate.verify(0, 0, 1);
@@ -122,7 +125,7 @@ delete global.window.ScrollAuth.ready;
 global.window.ScrollAuth.getClient = () => null;
 global.localStorage.store.baQaMockSession = JSON.stringify({ user: { id: "qa" } });
 res = await QuizGate.verify(0, 0, 1);
-assert.deepStrictEqual(res, { ok: true, correct: true, correctIdx: 1, note: "" }, "QA mock session gets practice mode");
+assert.deepStrictEqual(res, { ok: true, correct: true, correctIdx: 1, note: "", explanation: "", diagnostic: "" }, "QA mock session gets practice mode");
 
 delete global.localStorage.store.baQaMockSession;
 res = await QuizGate.verify(0, 0, 1);
@@ -140,6 +143,8 @@ const built = render().files;
 Object.keys(built).forEach((name) => {
   assert.strictEqual(read("js/content/sheets/" + name), built[name], `js/content/sheets/${name} matches sheets-data.js (run node tools/build_study_sheets.mjs)`);
   assert.strictEqual(/"correct"\s*:/.test(built[name]), false, `js/content/sheets/${name} ships no correct index`);
+  assert.strictEqual(/"diagnostics"\s*:/.test(built[name]), false, `js/content/sheets/${name} ships no diagnostics`);
+  assert.strictEqual(/"explanation"\s*:/.test(built[name]), false, `js/content/sheets/${name} ships no explanation`);
 });
 
 console.log("quiz integrity: key scrubbed, server seed complete, RPC grading, fail-closed paths hold");

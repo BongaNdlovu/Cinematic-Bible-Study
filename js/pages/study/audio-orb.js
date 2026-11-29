@@ -70,15 +70,22 @@
   var analyser = null;
   var freq = null;
   var sourceCreated = false;
+  var hideTimer = 0;
+  var watchTimer = 0;
+
+  function isOrbActive() {
+    return pref !== 'off' && !audioBox.hidden;
+  }
 
   function ensureAudioGraph() {
+    if (!isOrbActive()) return;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!actx) {
       try { actx = new AC(); } catch (e) { actx = null; return; }
       actx.addEventListener('statechange', function () { if (actx.state === 'running') connectGraph(); });
     }
-    if (actx.state === 'suspended') {
+    if (actx.state === 'suspended' || actx.state === 'interrupted') {
       var p = actx.resume();
       if (p && p.catch) p.catch(function () {});
     }
@@ -132,6 +139,11 @@
   function frame(ts) {
     lastFrameAt = performance.now();
     raf = 0;
+    if (!isOrbActive()) {
+      lastTs = 0;
+      stopWatch();
+      return;
+    }
     var dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.1) : 0.016;
     lastTs = ts;
     var s = sampleSpectrum();
@@ -154,6 +166,7 @@
     } else {
       draw(ts, s); // final standby frame, then stop the loop
       lastTs = 0;
+      stopWatch();
     }
   }
 
@@ -241,26 +254,53 @@
     ctx.stroke();
   }
 
-  function wake() {
-    if (!raf) {
-      lastTs = 0;
-      lastFrameAt = performance.now();
-      raf = requestAnimationFrame(frame);
+  function stopWatch() {
+    if (watchTimer) {
+      clearInterval(watchTimer);
+      watchTimer = 0;
     }
+  }
+
+  function stopAnim() {
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    lastTs = 0;
+    stopWatch();
   }
 
   // Chromium suspends rAF entirely for hidden/occluded pages, which would
   // freeze the orb mid-stroke while the lesson keeps playing. A light
   // watchdog hand-runs the frame when the pending callback goes stale; the
   // moment the page is visible again, normal rAF pacing takes back over.
-  setInterval(function () {
-    if (!raf) return;
+  function checkWatch() {
+    if (!raf || !isOrbActive()) {
+      stopWatch();
+      return;
+    }
     if (performance.now() - lastFrameAt <= 400) return;
     var stale = raf;
     raf = 0;
     cancelAnimationFrame(stale);
     frame(performance.now());
-  }, 500);
+  }
+
+  function startWatch() {
+    if (!watchTimer && isOrbActive()) {
+      watchTimer = setInterval(checkWatch, 500);
+    }
+  }
+
+  function wake() {
+    if (!isOrbActive()) return;
+    if (!raf) {
+      lastTs = 0;
+      lastFrameAt = performance.now();
+      raf = requestAnimationFrame(frame);
+      startWatch();
+    }
+  }
 
   function setPlayingUI(isPlaying) {
     playing = isPlaying;
@@ -308,17 +348,21 @@
 
   playBtn.addEventListener('click', togglePlayback);
   canvas.addEventListener('click', togglePlayback);
-  canvas.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePlayback(); }
-  });
 
   function refresh(animated) {
     var off = pref === 'off';
     var boxGone = audioBox.hidden;
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = 0;
+    }
+    host.classList.remove('is-hiding');
     if (off) {
+      stopAnim();
       if (animated && !host.hidden) {
         host.classList.add('is-hiding');
-        setTimeout(function () {
+        hideTimer = setTimeout(function () {
+          hideTimer = 0;
           host.classList.remove('is-hiding');
           host.hidden = true;
         }, 300);
@@ -327,7 +371,15 @@
       }
     } else {
       host.hidden = boxGone;
-      if (!boxGone) wake();
+      if (boxGone) {
+        stopAnim();
+      } else {
+        if (!player.paused) {
+          ensureAudioGraph();
+          setPlayingUI(true);
+        }
+        wake();
+      }
     }
     stub.hidden = !off || boxGone; // dormant ring only while the orb is away
     chip.hidden = !off || boxGone;
@@ -354,7 +406,6 @@
     });
   }
 
-  canvas.tabIndex = 0;
   setPlayingUI(false);
   refresh(false);
 })();

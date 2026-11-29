@@ -10,25 +10,25 @@
   const TRACK_KEY = 'daniel_placement_track_v1';
 
   function getTelemetry() {
+    const empty = () => ({
+      timeOnSheet: {},
+      scriptureLookups: [],
+      quizAttempts: {},
+      verifiedArtifacts: [],
+      capstone: null,
+      startedAt: new Date().toISOString()
+    });
     try {
-      const data = JSON.parse(localStorage.getItem(TELEMETRY_KEY) || '{}');
-      return Object.assign({
-        timeOnSheet: {},
-        scriptureLookups: [],
-        quizAttempts: {},
-        verifiedArtifacts: [],
-        capstone: null,
-        startedAt: new Date().toISOString()
-      }, data);
+      const parsed = JSON.parse(localStorage.getItem(TELEMETRY_KEY) || '{}');
+      const data = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      const out = Object.assign(empty(), data);
+      if (!out.timeOnSheet || typeof out.timeOnSheet !== 'object' || Array.isArray(out.timeOnSheet)) out.timeOnSheet = {};
+      if (!out.quizAttempts || typeof out.quizAttempts !== 'object' || Array.isArray(out.quizAttempts)) out.quizAttempts = {};
+      if (!Array.isArray(out.scriptureLookups)) out.scriptureLookups = [];
+      if (!Array.isArray(out.verifiedArtifacts)) out.verifiedArtifacts = [];
+      return out;
     } catch (e) {
-      return {
-        timeOnSheet: {},
-        scriptureLookups: [],
-        quizAttempts: {},
-        verifiedArtifacts: [],
-        capstone: null,
-        startedAt: new Date().toISOString()
-      };
+      return empty();
     }
   }
 
@@ -291,40 +291,160 @@
     }
   }
 
+  const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+  function safePlainObject(val) {
+    const out = {};
+    if (!val || typeof val !== 'object' || Array.isArray(val)) return out;
+    Object.keys(val).forEach((k) => {
+      if (!UNSAFE_KEYS.has(k)) out[k] = val[k];
+    });
+    return out;
+  }
+
+  function cleanSheetIds(list) {
+    const nums = (Array.isArray(list) ? list : [])
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n >= 0 && n <= 10);
+    return Array.from(new Set(nums));
+  }
+
+  function sanitizeScore(val) {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
+  }
+
+  function sanitizeCapstone(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const clean = safePlainObject(raw);
+    if ('score' in clean) clean.score = sanitizeScore(clean.score);
+    if (clean.details && typeof clean.details === 'object' && !Array.isArray(clean.details)) {
+      const det = safePlainObject(clean.details);
+      if ('score' in det) det.score = sanitizeScore(det.score);
+      clean.details = det;
+    } else if ('details' in clean) {
+      delete clean.details;
+    }
+    return clean;
+  }
+
+  function sanitizeTelemetry(raw) {
+    const src = safePlainObject(raw);
+    const timeOnSheet = {};
+    if (src.timeOnSheet && typeof src.timeOnSheet === 'object' && !Array.isArray(src.timeOnSheet)) {
+      Object.keys(src.timeOnSheet).forEach((k) => {
+        if (UNSAFE_KEYS.has(k)) return;
+        const sec = Number(src.timeOnSheet[k]);
+        if (Number.isFinite(sec) && sec >= 0) timeOnSheet[k] = sec;
+      });
+    }
+    const quizAttempts = src.quizAttempts && typeof src.quizAttempts === 'object' && !Array.isArray(src.quizAttempts)
+      ? safePlainObject(src.quizAttempts)
+      : {};
+    const verifiedArtifacts = Array.isArray(src.verifiedArtifacts)
+      ? Array.from(new Set(src.verifiedArtifacts.filter((v) => typeof v === 'string'))).slice(0, 100)
+      : [];
+    return {
+      timeOnSheet,
+      scriptureLookups: uniquePassages(src.scriptureLookups),
+      quizAttempts,
+      verifiedArtifacts,
+      capstone: sanitizeCapstone(src.capstone),
+      startedAt: typeof src.startedAt === 'string' && src.startedAt ? src.startedAt : new Date().toISOString()
+    };
+  }
+
+  function sanitizeCertName(raw) {
+    const source = String(raw || '');
+    let cleaned = '';
+    for (let i = 0; i < source.length; i += 1) {
+      const code = source.charCodeAt(i);
+      if (code >= 32 && code !== 127) cleaned += source.charAt(i);
+    }
+    return cleaned.replace(/\s+/g, ' ').trim().slice(0, 80);
+  }
+
+  function mergeJourneyImport(rawIn) {
+    if (!rawIn || typeof rawIn !== 'object' || Array.isArray(rawIn)) return;
+    const incoming = safePlainObject(rawIn);
+    let localJ = {};
+    try {
+      const parsed = JSON.parse(localStorage.getItem('baJourney') || '{}');
+      localJ = safePlainObject(parsed);
+    } catch (mergeErr) {}
+    const localDone = Array.isArray(localJ.completedSheets) ? localJ.completedSheets : [];
+    const inDone = Array.isArray(incoming.completedSheets) ? incoming.completedSheets : [];
+    const merged = Object.assign({}, incoming, {
+      completedSheets: cleanSheetIds(localDone.concat(inDone))
+    });
+    if (typeof merged.sheet === 'number' || typeof merged.sheet === 'string') {
+      const s = Number(merged.sheet);
+      merged.sheet = Number.isInteger(s) && s >= 0 && s <= 10 ? s : (typeof localJ.sheet === 'number' ? localJ.sheet : 0);
+    }
+    ['identity', 'termsAccepted', 'termsByUser', 'pendingTerms'].forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(localJ, key)) merged[key] = localJ[key];
+      else delete merged[key];
+    });
+    localStorage.setItem('baJourney', JSON.stringify(merged));
+  }
+
+  function mergeWorkbenchImport(rawWb) {
+    if (!rawWb || typeof rawWb !== 'object' || Array.isArray(rawWb)) return;
+    let localWb = {};
+    try {
+      const parsed = JSON.parse(localStorage.getItem('daniel_workbench_v1') || '{}');
+      localWb = safePlainObject(parsed);
+    } catch (wErr) {}
+    const merged = Object.assign({}, localWb);
+    const inWb = safePlainObject(rawWb);
+    Object.keys(inWb).forEach((sheetKey) => {
+      const inSheet = inWb[sheetKey];
+      if (!inSheet || typeof inSheet !== 'object' || Array.isArray(inSheet)) return;
+      const base = safePlainObject(merged[sheetKey]);
+      const next = Object.assign({}, base);
+      const cleanSheet = safePlainObject(inSheet);
+      Object.keys(cleanSheet).forEach((taskKey) => {
+        if (cleanSheet[taskKey]) next[taskKey] = true;
+      });
+      merged[sheetKey] = next;
+    });
+    localStorage.setItem('daniel_workbench_v1', JSON.stringify(merged));
+  }
+
   function importProgress(file) {
     return new Promise((resolve, reject) => {
       if (!file) return reject(new Error('No file provided'));
       const reader = new FileReader();
+      reader.addEventListener('error', () => {
+        const err = reader.error || new Error('Failed to read file');
+        if (window.showToast) window.showToast('Failed to import progress JSON: ' + (err.message || 'Read error'));
+        reject(err);
+      });
       reader.addEventListener('load', (ev) => {
         try {
           const data = JSON.parse(ev.target.result);
-          if (!data || typeof data !== 'object') throw new Error('Invalid JSON format');
-          if (data.baJourney) {
-            let incoming = data.baJourney;
+          if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid JSON format');
+          mergeJourneyImport(data.baJourney);
+          if (Array.isArray(data.daniel_historicist_mastery)) {
+            let localM = [];
             try {
-              const localJ = JSON.parse(localStorage.getItem('baJourney') || '{}');
-              const localDone = Array.isArray(localJ.completedSheets) ? localJ.completedSheets : [];
-              const inDone = Array.isArray(incoming.completedSheets) ? incoming.completedSheets : [];
-              incoming = Object.assign({}, incoming, {
-                completedSheets: Array.from(new Set(localDone.concat(inDone))).map(Number)
-              });
-            } catch (mergeErr) {}
-            localStorage.setItem('baJourney', JSON.stringify(incoming));
+              const parsedM = JSON.parse(localStorage.getItem('daniel_historicist_mastery') || '[]');
+              if (Array.isArray(parsedM)) localM = parsedM;
+            } catch (mErr) {}
+            localStorage.setItem('daniel_historicist_mastery', JSON.stringify(cleanSheetIds(localM.concat(data.daniel_historicist_mastery))));
           }
-          if (data.daniel_historicist_mastery) {
-            try {
-              const localM = JSON.parse(localStorage.getItem('daniel_historicist_mastery') || '[]');
-              const inM = Array.isArray(data.daniel_historicist_mastery) ? data.daniel_historicist_mastery : [];
-              localStorage.setItem('daniel_historicist_mastery', JSON.stringify(Array.from(new Set(localM.concat(inM))).map(Number)));
-            } catch (mErr) {
-              localStorage.setItem('daniel_historicist_mastery', JSON.stringify(data.daniel_historicist_mastery));
-            }
+          if (data.daniel_competency_telemetry_v1 && typeof data.daniel_competency_telemetry_v1 === 'object' && !Array.isArray(data.daniel_competency_telemetry_v1)) {
+            localStorage.setItem('daniel_competency_telemetry_v1', JSON.stringify(sanitizeTelemetry(data.daniel_competency_telemetry_v1)));
           }
-          if (data.daniel_competency_telemetry_v1) localStorage.setItem('daniel_competency_telemetry_v1', JSON.stringify(data.daniel_competency_telemetry_v1));
-          if (data.daniel_workbench_v1) localStorage.setItem('daniel_workbench_v1', JSON.stringify(data.daniel_workbench_v1));
-          if (data.daniel_capstone_mastery_v1) localStorage.setItem('daniel_capstone_mastery_v1', JSON.stringify(data.daniel_capstone_mastery_v1));
-          if (typeof data.daniel_certificate_name === 'string') localStorage.setItem('daniel_certificate_name', data.daniel_certificate_name);
-          if (typeof data.daniel_placement_track_v1 === 'string') localStorage.setItem('daniel_placement_track_v1', data.daniel_placement_track_v1);
+          mergeWorkbenchImport(data.daniel_workbench_v1);
+          const cap = sanitizeCapstone(data.daniel_capstone_mastery_v1);
+          if (cap) localStorage.setItem('daniel_capstone_mastery_v1', JSON.stringify(cap));
+          if (typeof data.daniel_certificate_name === 'string') {
+            localStorage.setItem('daniel_certificate_name', sanitizeCertName(data.daniel_certificate_name));
+          }
+          if (typeof data.daniel_placement_track_v1 === 'string') {
+            setTrack(data.daniel_placement_track_v1 === 'scholarly' ? 'scholarly' : 'foundations');
+          }
           if (window.BAJourney && typeof window.BAJourney.load === 'function') window.BAJourney.load();
           try {
             if (typeof window !== "undefined") {
@@ -529,7 +649,7 @@
       fileInput.addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (file) {
-          importProgress(file);
+          importProgress(file).catch(() => {});
         }
       });
     }
@@ -547,7 +667,11 @@
       dossierBtn.addEventListener('click', () => {
         modal.remove();
         if (window.StudyWorkbench && tel.capstone) {
-          window.StudyWorkbench.showDossierModal(tel.capstone.details || tel.capstone);
+          window.StudyWorkbench.showDossierModal(
+            tel.capstone.details || tel.capstone,
+            () => {},
+            { proceedLabel: 'Close dossier' }
+          );
         }
       });
     }
