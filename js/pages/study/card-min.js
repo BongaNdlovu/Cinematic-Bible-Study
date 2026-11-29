@@ -159,8 +159,18 @@
       if (card.dataset.cardminDone) {
         /* App code may re-render a card's inner HTML (epoch banner, context
            plate) and wipe the injected button — re-enhance those. */
-        if (card.querySelector(":scope > .cardmin-btn") &&
-            (card.querySelector("[data-cardmin-head]") || card.classList.contains("cardmin-clip"))) continue;
+        var existingBtn = card.querySelector(":scope > .cardmin-btn");
+        var existingHead = card.querySelector("[data-cardmin-head]") ||
+          (card.classList.contains("cardmin-clip") ? card : null);
+        if (existingBtn && existingHead) {
+          var nextKey = keyFor(card, existingHead);
+          if (nextKey !== card.dataset.cardminKey) {
+            card.dataset.cardminKey = nextKey;
+            applyMin(card, existingHead, !!store[nextKey], false);
+            sizeControl(card);
+          }
+          continue;
+        }
         delete card.dataset.cardminDone;
         card.classList.remove("is-card-min");
       }
@@ -284,10 +294,13 @@
         live.push(list[i]);
       }
     }
-    /* Text or children changed inside a card that is already enhanced: its
-       height may have crossed the compact threshold, so it is only re-measured. */
+    /* Text or children changed inside a card that is already enhanced: refresh
+       keys/labels/collapsed state and re-measure height. */
     for (i = 0; i < measure.length; i += 1) {
-      if (measure[i].isConnected && live.indexOf(measure[i]) < 0) live.push(measure[i]);
+      if (measure[i].isConnected && live.indexOf(measure[i]) < 0) {
+        enhance(measure[i]);
+        live.push(measure[i]);
+      }
     }
     if (live.length) {
       requestAnimationFrame(function () {

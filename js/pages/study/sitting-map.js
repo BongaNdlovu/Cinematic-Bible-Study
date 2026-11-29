@@ -153,7 +153,8 @@ import { STUDY_EPOCH_TO_YEAR, canAdvancePath, completeAndAdvance, currentSheetIn
         btn.addEventListener('click', () => {
           const currentPack = lessonMapPack(currentSheetIndex);
           const y = (currentPack && currentPack.year) || 'y605';
-          window.location.href = `map.html?year=${encodeURIComponent(y)}&from=lesson&sheet=${currentSheetIndex}`;
+          const eventParam = btn.dataset.nodeId ? `&event=${encodeURIComponent(btn.dataset.nodeId)}` : '';
+          window.location.href = `map.html?year=${encodeURIComponent(y)}&from=lesson&sheet=${currentSheetIndex}${eventParam}`;
         });
       });
     }
@@ -239,6 +240,10 @@ import { STUDY_EPOCH_TO_YEAR, canAdvancePath, completeAndAdvance, currentSheetIn
       });
     }
 
+    function defaultStationId(act, stations) {
+      return act === 's7' ? 'years1260' : stations[0].id;
+    }
+
     export function injectStepRail(act, stations) {
       const article = document.getElementById('sheet-article');
       if (!article) return;
@@ -252,7 +257,7 @@ import { STUDY_EPOCH_TO_YEAR, canAdvancePath, completeAndAdvance, currentSheetIn
       else article.insertBefore(rail, article.firstChild);
       const label = rail.querySelector('[data-step-label]');
       const journey = journeyState();
-      const currentId = (journey.station && journey.station[act]) || (act === 's7' ? 'leopard' : stations[0].id);
+      const currentId = (journey.station && journey.station[act]) || defaultStationId(act, stations);
       const cur = stations.find((s) => s.id === currentId) || stations[0];
       if (label) label.textContent = cur.label + ' · ' + (stations.indexOf(cur) + 1) + '/' + stations.length;
       rail.addEventListener('click', (ev) => {
@@ -260,7 +265,7 @@ import { STUDY_EPOCH_TO_YEAR, canAdvancePath, completeAndAdvance, currentSheetIn
         if (!btn) return;
         const dir = Number(btn.getAttribute('data-dir'));
         const j = journeyState();
-        const nowId = (j.station && j.station[act]) || (act === 's7' ? 'leopard' : stations[0].id);
+        const nowId = (j.station && j.station[act]) || defaultStationId(act, stations);
         let i = stations.findIndex((s) => s.id === nowId);
         if (i < 0) i = 0;
         if (!(j.station && j.station[act]) && dir === 1 && i === 0) {
@@ -275,7 +280,7 @@ import { STUDY_EPOCH_TO_YEAR, canAdvancePath, completeAndAdvance, currentSheetIn
 
     export function refreshRailLabel(act, stations, rail) {
       const j = journeyState();
-      const id = (j.station && j.station[act]) || (act === 's7' ? 'leopard' : stations[0].id);
+      const id = (j.station && j.station[act]) || defaultStationId(act, stations);
       const st = stations.find((s) => s.id === id) || stations[0];
       const label = (rail || document).querySelector('[data-step-label]');
       if (label) label.textContent = st.label + ' · ' + (stations.indexOf(st) + 1) + '/' + stations.length;
