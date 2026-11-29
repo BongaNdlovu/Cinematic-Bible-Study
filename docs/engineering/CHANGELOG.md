@@ -14,6 +14,32 @@ Entry template:
 
 ---
 
+## 2026-11-29 — `verify_book_reader` M2.7 waits for the anchor instead of a fixed pause
+
+**Why:** the browser job failed on PRs #59, #60 and #63 with 1 of 2,056 checks: `[s1/desktop] M2.7 resize keeps the anchor block visible` (twice) and `[s1/mobile] M2.7 resize back restores the mode and the anchor` (once). Each re-run passed. #59 and #60 change no reader code. The 22 November entry below is likely the same failure; its check was not named then.
+
+**What changed:**
+
+- `tools/verify/verify_book_reader.mjs`: new `waitVisibleIdx()`. After a resize, both M2.7 checks wait up to 3 s for the anchor block to be in view, instead of measuring once. A failure now prints the reader's mode, step, `scrollLeft`, view width and the blocks in view.
+- No change to `js/pages/study/book-reader.js`: no reader bug was found.
+
+**Checked here:**
+
+| Check | Result |
+|---|---|
+| Sitting 1, local, 13 runs (3 with the CPU slowed 6×, 5 on desktop with the font files held back for 1 ms to 9.9 s) | 0 failures, anchor block 9 every time |
+| Sittings 0–1 on GitHub, 6 parallel jobs (throwaway branch `diag/book-reader-m27`, now deleted) | 24 of 24 M2.7 checks passed (372 of 372 checks per job), anchor block 9 every time |
+| Full `verify_book_reader.mjs` with the change | 2,056 of 2,056; across the 44 M2.7 checks the anchor was in view after 3 to 292 ms |
+| Reader made to jump to step 0 on resize | all 4 M2.7 checks fail, showing `step=0` |
+
+**Not known:** the cause on GitHub's runner. If it fails again, the new detail line shows where the reader was.
+
+**Handbook updated:** 07.
+
+**Status:** not yet deployed (test-only change).
+
+---
+
 ## 2026-11-29 — Fixes for the 46-item audit
 
 **Why:** an audit listed 46 bugs, P0 to P3. `docs/audits/2026-11-29-audit-verification.md` confirmed every one in the code, and reproduced 1, 4, 12, 14, 18, 29, 31 and 40 with scripts or in the browser. The worst, item 1, let anyone read all 55 answers from the sitting files.
