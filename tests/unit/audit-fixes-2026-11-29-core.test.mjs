@@ -366,7 +366,13 @@ test('Bug #3: progress-sync flushNow waits out PUSH_GAP_MS cooldown & clearLocal
     sessionSeed: { baLastPushAt: String(recent) },
     scripts: ['js/core/journey.js', 'js/features/progress-sync.js']
   });
-  const flushRes = await sb.win.ProgressSync.flushNow();
+  const keepAlive = setInterval(() => {}, 1000);
+  let flushRes;
+  try {
+    flushRes = await sb.win.ProgressSync.flushNow();
+  } finally {
+    clearInterval(keepAlive);
+  }
   assert.equal(pushed, 1);
   assert.equal(flushRes.revision, 7);
 
