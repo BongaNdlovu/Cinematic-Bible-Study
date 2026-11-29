@@ -24,7 +24,9 @@ import { readScrollPlace, writeScrollPlace } from '/js/pages/study/scroll-place.
 
     export function placeReader(index, restore) {
       let hashTarget = null;
-      try { hashTarget = location.hash ? document.querySelector(location.hash) : null; } catch (e) { hashTarget = null; }
+      if (restore === true) {
+        try { hashTarget = location.hash ? document.querySelector(location.hash) : null; } catch (e) { hashTarget = null; }
+      }
       if (hashTarget) {
         setTimeout(() => {
           const book = window.BookReader;

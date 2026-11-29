@@ -142,6 +142,7 @@ create policy moderator_update_reviews
 create or replace function public.exhibit_reviews_force_pending()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   if not public.is_review_moderator() then

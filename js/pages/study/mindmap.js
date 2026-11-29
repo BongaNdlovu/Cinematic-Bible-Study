@@ -140,6 +140,7 @@
 
     function onClick(event) {
       const target = event.target;
+      if (target && target.closest && target.closest('.mm-hud')) return;
       const button = target.closest ? target.closest('[data-mm-open]') : null;
       if (button && host.contains(button)) {
         const id = button.getAttribute('data-mm-open');
@@ -189,7 +190,7 @@
          z-index 240) sits above the map (180) and owns Escape: one Escape
          closes the panel, the next the map. */
       if (document.documentElement.classList.contains('dfx-cite-open')) return;
-      const modals = document.querySelectorAll('#infographic-modal, #certificate-review-modal, #certificate-panel');
+      const modals = document.querySelectorAll('#infographic-modal, #certificate-review-modal, #certificate-panel, .term-page-overlay:not(.is-closing)');
       if ([...modals].some((modal) => !modal.hidden)) return;
 
       const key = event.key;
@@ -364,7 +365,8 @@
       later(() => { if (!destroyed && !state.full) fit(); }, 120);
     }
 
-    function onFull() {
+    function onFull(event) {
+      if (event) event.stopPropagation();
       if (state.full) exitFull(true);
       else enterFull();
     }
@@ -473,7 +475,8 @@
       observers = [];
       if ('ResizeObserver' in window) {
         const ro = new ResizeObserver(() => {
-          if (host.clientWidth === state.width && host.clientHeight === state.height) return;
+          const box = (state.full && dom.viewport) ? dom.viewport : host;
+          if (box.clientWidth === state.width && box.clientHeight === state.height) return;
           fit();
         });
         ro.observe(host);

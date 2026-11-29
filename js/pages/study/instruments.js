@@ -52,7 +52,7 @@ import { currentSheetIndex } from '/js/pages/study/study-app.js';
       document.getElementById('insight-genre').textContent = ins.genre;
       document.getElementById('insight-section').textContent = ins.section;
       document.getElementById('insight-theme').textContent = ins.theme;
-      if (window.BAScripture) window.BAScripture.showSheet(index).then(() => renderBibleNotice(index));
+      if (window.BAScripture) window.BAScripture.showSheet(index).then(() => renderBibleNotice(index)).catch(() => {});
     }
 
     export function openArtifactModal() {

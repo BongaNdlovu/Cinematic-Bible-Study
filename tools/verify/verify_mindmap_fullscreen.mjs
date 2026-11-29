@@ -373,6 +373,17 @@ try {
   }, SEL);
   check('full screen: still armed after the settle', armedStill.cls.includes('is-full'),
     `class "${armedStill.cls}", connected=${armedStill.connected}, scrollY=${armedStill.scrollY}`);
+  check('full screen: re-entering keeps the film that was open', armedStill.cls.includes('in-scene'),
+    `class "${armedStill.cls}"`);
+  await press(page, `${SEL} .mm-overview`);
+  await page.waitForTimeout(600);
+  const backToMap = await page.evaluate((sel) => {
+    const mm = document.querySelector(sel);
+    return { cls: mm ? mm.className : '(missing)', scenes: document.querySelectorAll('.mm-scene.is-active').length };
+  }, SEL);
+  check('full screen: Overview closes that film and keeps full screen',
+    !backToMap.cls.includes('in-scene') && backToMap.cls.includes('is-full') && backToMap.scenes === 0,
+    `class "${backToMap.cls}", active films=${backToMap.scenes}`);
   await press(page, `${SEL} .mm-branch[data-mm="strikes"] .mm-card`);
   await page.waitForTimeout(1800);
   const armedAfterCard = await page.evaluate((sel) => {

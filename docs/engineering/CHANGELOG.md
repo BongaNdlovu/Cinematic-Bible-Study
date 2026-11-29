@@ -40,6 +40,42 @@ Entry template:
 
 ---
 
+## 2026-11-29 — Fixes for the 46-item audit
+
+**Why:** an audit listed 46 bugs, P0 to P3. `docs/audits/2026-11-29-audit-verification.md` confirmed every one in the code, and reproduced 1, 4, 12, 14, 18, 29, 31 and 40 with scripts or in the browser. The worst, item 1, let anyone read all 55 answers from the sitting files.
+
+**What changed:**
+
+| Commit | Area and files | Audit items (matched by the files each commit changes) |
+|---|---|---|
+| `fe04a9e` | Tools: `tools/merge-release-css.mjs`, `tools/deploy-cloudflare-pages.ps1`, `tools/rollback-deploy.mjs`, `tools/smoke.mjs`, `tools/security/run_penetration_audit.mjs` | 18, 19, 46 |
+| `99b15ee` | Account, insights, desk, reviews, onboarding: `js/pages/account/`, `js/pages/dashboard/`, `js/features/desk.js`, `js/features/reviews.js`, `js/features/onboard.js`, `account.html`, `reviews.html` | 2, 22–27, 46 |
+| `4794212` | Study diagrams: `js/pages/study/mindmap*.js`, `diagrams/fullscreen.js`, `story.js`, `horizon.js`, `card-min.js`, `css/pages/study/parts/23-term-page.css` | 7, 9–11, 38, 39, 44 |
+| `50aac1d` | Gallery, map, globe, shelf: `js/pages/gallery/`, `js/pages/map/`, `js/pages/index/shelf.js`, `gallery.html`, `css/pages/gallery/gallery.css` | 12–17, 40, 41, 45 |
+| `1e30337` | Study core: `js/pages/study/study-app.js`, `quiz.js`, `book-reader.js`, `workbench*.js`, `competency.js`, `certificate.js`, `audio-orb.js`, `sitting-map.js`, `js/content/sheets-data.js` and `js/content/sheets/*` | 1, 6–8, 13, 28–37, 39, 44 |
+| `0c247cb` | Core, sync, edge, database: `js/features/progress-sync.js`, `study-sync.js`, `analytics.js`, `js/core/`, `functions/_middleware.js`, `db/migrations/029-audit-fixes-2026-11.sql`, `030-drop-edge-rate-limit-bypass.sql`, `001`, `002`, `011`, `js/features/ui-sound.js` | 1, 3, 4, 5, 20, 21, 42, 43, 46 |
+| this entry | `tests/unit/audit-fixes-2026-11-29-core.test.mjs`: the 029 check no longer reads notes from `js/content/sheets-data.js`, which no longer has them. It now checks that the source ships no key field and that each 029 row has one blank note at the right option and a misconception note everywhere else. Handbook and `db/migrations/README.md` updated. | 1 |
+
+- Migration 029 also merges each table's own-row and moderator policies into one policy per action and wraps `auth.uid()` in `(select auth.uid())`. The merged policies allow the same rows as before (an OR of the same two conditions). Not checked: the policy names on the live database.
+
+**Checked here:**
+
+| Check | Result |
+|---|---|
+| `npm test` | exit 0 |
+| `npm run test:unit` | 283 of 283 |
+| `npx oxlint` | exit 0 |
+| Script over `js/content/sheets/*` and 029 | 0 of 55 shipped quizzes carry `correct`, `diagnostics` or `explanation`. All 55 rows in 029 match the notes, explanations and options of `2b03784` and the keys in 010. |
+| `absoluteUrls()` over the 7 affected stylesheets | 0 corrupted `url(%23…)` |
+| Browser, local server, QA mock session | Item 12: hidden link computes `display: none`. Item 29: font size 0 survives a reload. Item 31: recap shows `•`. Item 40: a sideways swipe leaves zoom at ratio 1.000. Item 44: dashed links have no `pathLength`. Item 9: full-screen stage centred, offset 0.00 px where it was 2955.5 px. Item 14: the notes button is on; the note cards were not seen, because the hidden pane pauses drawing. |
+| `npm run test:browser` | see the PR description |
+
+**Handbook updated:** 02, 03, 04, 05, 06, 07.
+
+**Status:** committed, not yet deployed. Run 029 in Supabase before deploying, and 030 after.
+
+---
+
 ## 2026-11-22 — Browser-check runner prints every failing line
 
 **Why:** the `master` run for PR #56 (run `45059507042`, a docs-only change) failed because `verify_book_reader.mjs` failed 1 of 2,056 checks. `run_browser_checks.mjs` printed only the script's last 30 lines, which were all `PASS`, so the failing check could not be identified. CI kept no artifacts. The script passed 3 of 3 times locally (2,056 of 2,056 each) and in both PR #56 runs, so it was not reproduced.

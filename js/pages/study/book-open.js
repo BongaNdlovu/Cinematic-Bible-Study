@@ -16,6 +16,8 @@
 
   var root = document.documentElement;
   var painted = [];
+  var over = false;
+  var timers = [];
   var settle;
   var finished = new Promise(function (resolve) {
     settle = resolve;
@@ -93,7 +95,14 @@
     });
   }
 
+  function later(fn, ms) {
+    var id = setTimeout(fn, ms);
+    timers.push(id);
+    return id;
+  }
+
   function typeReady() {
+    if (over) return;
     root.setAttribute('data-bko-type', '');
   }
 
@@ -106,7 +115,7 @@
   }
 
   function waitForType(hand) {
-    var cap = setTimeout(typeReady, TYPE_CAP);
+    var cap = later(typeReady, TYPE_CAP);
     var fonts = document.fonts && document.fonts.load;
     Promise.all([
       fonts ? document.fonts.load('600 16px Cinzel') : null,
@@ -129,19 +138,13 @@
   var times = TIMES[kind];
   var el = null;
   var begun = 0;
-  var over = false;
   var leaving = false;
   var arrived = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var settled = false;
-  var timers = [];
 
   paint(hand);
   root.setAttribute('data-bko', kind);
   waitForType(hand);
-
-  function later(fn, ms) {
-    timers.push(setTimeout(fn, ms));
-  }
 
   function finish() {
     if (over) return;

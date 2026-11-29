@@ -8,6 +8,7 @@ export function syncDossierStudyLink(key) {
   const sitting = J && typeof J.sittingForAsset === 'function' ? J.sittingForAsset(key) : -1;
   if (sitting >= 0 && J && typeof J.canAccessSheet === 'function' && !J.canAccessSheet(sitting)) {
     narStudyLink.hidden = true;
+    narStudyLink.removeAttribute('href');
     return;
   }
   narStudyLink.hidden = false;

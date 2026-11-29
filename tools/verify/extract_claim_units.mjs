@@ -11,7 +11,8 @@ function sha256(str) {
 }
 
 function cleanText(html) {
-  return html
+  if (!html) return '';
+  return String(html)
     .replace(/<[^>]+>/g, ' ')
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, '&')
@@ -276,9 +277,9 @@ export function extractAllUnits() {
       (q.options || []).forEach((opt, optIdx) => {
         addUnit(`S${pad}-Q${qIdx}-OPT${optIdx}`, 'quizzes', opt);
       });
-      addUnit(`S${pad}-Q${qIdx}-EXP`, 'quizzes', q.explanation);
+      if (q.explanation) addUnit(`S${pad}-Q${qIdx}-EXP`, 'quizzes', q.explanation);
       (q.diagnostics || []).forEach((dia, diaIdx) => {
-        addUnit(`S${pad}-Q${qIdx}-DIA${diaIdx}`, 'quizzes', dia);
+        if (dia) addUnit(`S${pad}-Q${qIdx}-DIA${diaIdx}`, 'quizzes', dia);
       });
     });
 

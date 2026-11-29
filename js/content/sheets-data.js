@@ -444,13 +444,6 @@ Daniel 9:24–27 ──▶  "Seventy weeks" (70 × 7 = 490 prophetic years)
               "Preterism — it ends Daniel's story in ancient times, so there is no unbroken line through Rome, divided Europe, and Christ's everlasting kingdom (Daniel 2:38–44).",
               "Futurism — it cuts the sequence by putting a long gap before a final seven-year time of trouble.",
               "Idealism — it turns the visions into timeless pictures of the fight between good and evil, not events in history."
-            ],
-            "explanation": "Ending the fulfillment in the second century B.C. or A.D. 70 is preterism. It breaks the unbroken chain Daniel describes, because Rome, the divided kingdoms, and the Stone all come after those dates.",
-            "diagnostics": [
-              "Misconception: Historicism is the continuous chain model this course defends — tracing history from Babylon through Rome and the divided kingdom to the Stone.",
-              "",
-              "Misconception: Futurism breaks the chain with an unwritten end-time gap, whereas the teacher in this scenario confines all fulfillment to antiquity.",
-              "Misconception: The teacher anchors fulfillments to concrete ancient dates (Antiochus IV and A.D. 70) — that is preterism, not timeless idealism."
             ]
           },
           {
@@ -460,13 +453,6 @@ Daniel 9:24–27 ──▶  "Seventy weeks" (70 × 7 = 490 prophetic years)
               "Because the Hebrew text itself commands that the seventy weeks be read as ordinary days during the rebuilding of Jerusalem's walls.",
               "Because the day-for-a-year idea belongs only to the book of Revelation and cannot be used in Daniel.",
               "Because 490 ordinary days cannot reach the Messiah, but 490 years can: 483 years reach Christ's baptism in A.D. 27, which also tests the scale for the 1,260 and 2,300 days."
-            ],
-            "explanation": "Numbers 14:34 and Ezekiel 4:6 set the day-for-a-year pattern. Daniel 9 checks that pattern against the prophecy of the Messiah: 490 days cannot reach Him, but 490 years can.",
-            "diagnostics": [
-              "Misconception: 2 Peter 3:8 is the thousand-year day. 2 Peter 3:9 is longsuffering to us-ward. Neither verse is the Numbers 14:34 and Ezekiel 4:6 ruler.",
-              "Misconception: 490 literal days (scarcely 16 months) do not reach Messiah; the heptads represent days for years.",
-              "Misconception: Daniel 9:24–27 tests the year-day scale in the prophecy of the Messiah, and that test then opens Daniel 7:25 and Daniel 8:14.",
-              ""
             ]
           },
           {
@@ -476,13 +462,6 @@ Daniel 9:24–27 ──▶  "Seventy weeks" (70 × 7 = 490 prophetic years)
               "Historicism — it says Daniel's prophetic calendar paused during Roman times and starts again only when modern treaties are signed in the Middle East.",
               "Preterism — it says all prophecy was fulfilled before Rome's fall and limits the whole story to the Maccabean crisis of the second century B.C.",
               "Idealism — it reads the statue as an ongoing struggle between good and evil, with no real chronology or succession of empires."
-            ],
-            "explanation": "Daniel 2:38–44 lists the kingdoms one after another, with no empty centuries. The seven-year week on this chart comes from later dispensationalism, a form of futurism. The gap is brought in from outside; it is not written in the text.",
-            "diagnostics": [
-              "",
-              "Misconception: Historicism rejects all chronological gaps, reading continuous succession from Neo-Babylon through divided Europe to the Second Coming.",
-              "Misconception: Preterism terminates fulfillment in the ancient past rather than positing an unwritten vast gap before an end-time tribulation.",
-              "Misconception: The proposed chart posits a literal future seven-year crisis, rather than allegorical idealism."
             ]
           },
           {
@@ -492,13 +471,6 @@ Daniel 9:24–27 ──▶  "Seventy weeks" (70 × 7 = 490 prophetic years)
               "It was a standard court phrase meant to flatter the conquering king and keep up proper manners under foreign rule.",
               "The Lord who later gives His Son already governs Judah's fall; the exile is God's judgment under Heaven's rule, not Marduk's independent victory over God (2 Kings 24:3).",
               "It shows that God withdrew from governing the earth after Jerusalem fell, leaving empires to run history on their own."
-            ],
-            "explanation": "Daniel 1:2 names the Lord's giving. The same Lord who handed over the king will later allow the Messiah to be cut off, and will set up the Stone kingdom.",
-            "diagnostics": [
-              "Misconception: Scripture attributes Judah's captivity directly to Yahweh's disciplinary decree.",
-              "Misconception: Daniel 1:2 is theological conviction, not flattering diplomatic protocol. Daniel 1:1 names Nebuchadnezzar's siege, and Daniel 1:2 names the Lord's giving.",
-              "",
-              "Misconception: Daniel 4:17 (and 2:21) rather than Daniel 1:2 alone: the God of heaven actively rules over all kingdoms of men throughout history."
             ]
           },
           {
@@ -508,13 +480,6 @@ Daniel 9:24–27 ──▶  "Seventy weeks" (70 × 7 = 490 prophetic years)
               "Daniel 1:2 shows the Lord ruling over exile; Daniel 9:26 says Messiah is cut off, but not for himself, and Isaiah 53:5 says he was wounded for our transgressions; Daniel 2:35 says the stone filled the whole earth, and Daniel 2:44 names the kingdom that shall stand for ever.",
               "Daniel's visions are only about national Israel in the Old Testament, and the gospel of Jesus first appears in Paul's letters.",
               "The stone stands for human moral progress and peace alliances that slowly make nations Christian without any divine return."
-            ],
-            "explanation": "Luke 24:27 is the rule: all the Scriptures concern Christ. Daniel's dates serve His cross and His kingdom.",
-            "diagnostics": [
-              "Misconception: Daniel's prophetic line is not speculative geopolitics; every vision builds toward the cross, the high-priestly ministry, and Christ's kingdom.",
-              "",
-              "Misconception: Luke 24:27 teaches that all prophets testified of Christ; Daniel 9:24–27 specifically dates Messiah's sacrificial atonement.",
-              "Misconception: Daniel 2:44's kingdom shall break in pieces and consume all these kingdoms; the stone is Daniel 2:34 and 2:45, rather than assimilating through human diplomacy."
             ]
           }
         ],
@@ -992,13 +957,6 @@ DANIEL IN BABYLON                         JESUS IN THE WILDERNESS
               "Believers may freely participate in idolatrous practices and compromise biblical ethics outwardly, provided they maintain private devotional piety in their personal hearts.",
               "Daniel mastered the language, learning, and court work of Babylon (civic skill), but drew the line at the king's table, which would defile him.",
               "Daniel organized an immediate subversive resistance within the Babylonian civil service, refusing all vocational duties until Hebrew worship was formally established."
-            ],
-            "explanation": "Daniel 1:8 says he would not defile himself with the king's food and wine. The chapter does not say exactly why. Two likely reasons are food offered to idols and food outside God's law (1 Corinthians 10:18–21; Leviticus 11). Either way, the line fell at the table, not at language or a job.",
-            "diagnostics": [
-              "Misconception: Daniel willingly mastered Chaldean learning and served as a high civil counselor, without adopting the heathen elements. The wisdom of the Chaldeans was allied with idolatry and pagan practices.",
-              "Misconception: Daniel 1:8 shows Daniel purposed not to defile himself physically or spiritually through compromising actions.",
-              "",
-              "Misconception: Daniel 1 shows no strike and no resistance movement. He took the training, served the king, and stood before him (Daniel 1:5, 19). He refused only the food that would defile him (1:8), and he asked permission for that (1:8, 12)."
             ]
           },
           {
@@ -1008,13 +966,6 @@ DANIEL IN BABYLON                         JESUS IN THE WILDERNESS
               "Zeroim was a technical Babylonian term for spiced medicinal wine fermented with herbs to protect royal courtiers against infectious diseases prevalent in Mesopotamian cities.",
               "Zeroim refers to elite sacrificial meats blessed in the temple of Bel-Marduk, reserved specifically for the royal academy's most distinguished astrological scholars.",
               "Zeroim designates total caloric fasting punctuated by ceremonial water libations, practiced by ancient desert ascetics to induce visionary ecstatic experiences."
-            ],
-            "explanation": "Zeroim (זֵרֹעִים) points back to the seed-bearing diet of Genesis 1:29, affirming God as Creator.",
-            "diagnostics": [
-              "",
-              "Misconception: Daniel explicitly refused royal wine and requested water to drink alongside simple seed-bearing plant food (Dan 1:12).",
-              "Misconception: Zeroim is vegetable food from seeds; Daniel requested it precisely to avoid meats defiled by pagan altar consecrations.",
-              "Misconception: Zeroim is nourishing food (vegetables, grains, pulses), not visionary starvation or mystical ascetic deprivation."
             ]
           },
           {
@@ -1024,13 +975,6 @@ DANIEL IN BABYLON                         JESUS IN THE WILDERNESS
               "It signified that Daniel had formally renounced the covenant of Yahweh and embraced the Babylonian pantheon upon entering royal administrative service.",
               "It demonstrated that pagan monarchs possess the judicial authority to alter an individual's covenant standing and cancel their divine calling before God.",
               "It attempted to overwrite the testimony of Daniel's Hebrew name—'God is my Judge'—with the name of a Babylonian deity, pressing covenant compromise at the core of identity."
-            ],
-            "explanation": "Babylon tried to put the name of a pagan god over Daniel's own name, which means \"God is my Judge.\" That is why the renaming was more than a nickname.",
-            "diagnostics": [
-              "Misconception: Ancient Near Eastern names carried deep religious affirmations; replacing theophoric Hebrew names with pagan gods was intentional identity assimilation.",
-              "Misconception: Daniel never surrendered his faith; his uncompromising refusal of the king's meat proved his steadfast covenant loyalty.",
-              "Misconception: Heaven continued to address him as Daniel throughout the prophetic visions (Daniel 9:22, 10:11).",
-              ""
             ]
           },
           {
@@ -1040,13 +984,6 @@ DANIEL IN BABYLON                         JESUS IN THE WILDERNESS
               "Clarity and learning are gifts of the Creator, not products of the king's table; covenant consecration did not hinder intellect, and moral compromise was not required for excellence.",
               "It demonstrates that God only blesses believers who refuse all secular education, scientific training, and foreign language acquisition.",
               "It teaches that their intellectual brilliance resulted exclusively from the secular academic curriculum of the Chaldean royal university."
-            ],
-            "explanation": "Daniel 1:17–20 credits God, then records that they stood ten times better before the king. Skill and holiness are not enemies.",
-            "diagnostics": [
-              "Misconception: The text explicitly credits God as the giver of knowledge and wisdom (Dan 1:17), not nutritional determinism or magic.",
-              "",
-              "Misconception: The four youths excelled in the learning and the tongue of the Chaldeans and the skills and sciences of the Chaldeans, demonstrating that scholarship and consecration harmonize under God.",
-              "Misconception: Daniel 1:17 explicitly states 'God gave them knowledge and skill'; human education alone cannot confer God-given spiritual wisdom."
             ]
           },
           {
@@ -1056,13 +993,6 @@ DANIEL IN BABYLON                         JESUS IN THE WILDERNESS
               "It proves that unassisted human willpower and moral discipline are fully sufficient to achieve personal salvation apart from divine grace or priestly atonement.",
               "It demonstrates that holy individuals are naturally immune to genuine human appetite and cannot experience true vocational or moral temptation.",
               "It is merely an antiquated historical record of ancient dietary taboos, containing no moral application or redemptive significance for Christian theology."
-            ],
-            "explanation": "Daniel inspires us, but only Jesus is the High Priest who was tempted yet without sin (Hebrews 4:15). Daniel's stand is a small picture that leads to Christ, not a way to save ourselves (Ephesians 2:8–9).",
-            "diagnostics": [
-              "",
-              "Misconception: Daniel's steadfastness points to human need of grace; willpower cannot atone for sin without Christ's righteous life and sacrifice.",
-              "Misconception: Hebrews 4:15 affirms Christ was tempted in all points as we are, yet without sin; Daniel experienced genuine pressure at court.",
-              "Misconception: Daniel 1 is more than a record of old food rules. Daniel's refusal of the king's table is a small picture of Christ, who refused Satan's bread and lived by every word of God (Matthew 4:4). The stand is the lesson, and Christ is where it leads."
             ]
           }
         ],
@@ -1696,13 +1626,6 @@ Iron (strength that remains)  +  Clay (the mixture that will not hold)
               "The head of gold actually represents Imperial Rome, allowing Western democratic nations to claim modern succession as the golden apex of the colossus.",
               "The metals stopped meaning future kingdoms once King Nebuchadnezzar acknowledged the God of Daniel, so no empire after Babylon was foretold.",
               "Daniel 2:38 explicitly fixed the head of gold: 'Thou art this head of gold.' The sequence is strictly contiguous and non-repeatable; modern nations reside in the feet of iron and clay."
-            ],
-            "explanation": "Daniel 2:38 anchors the head of gold uniquely to Nebuchadnezzar's Babylon. The metals descend contiguously down to the feet of iron and clay; they never cycle or restart.",
-            "diagnostics": [
-              "Misconception: Prophetic metals do not cycle according to GDP or gold reserves; each metal designates a unique historical empire in continuous chronological descent.",
-              "Misconception: Rome is represented by the iron legs (Dan 2:40), not the head of gold; Daniel 2:38 explicitly identifies Nebuchadnezzar's Babylon as the gold head.",
-              "Misconception: The king's confession of God did not cancel the dream; the same chapter still names the kingdoms after Babylon and the kingdom God sets up (Daniel 2:39-40, 44).",
-              ""
             ]
           },
           {
@@ -1712,13 +1635,6 @@ Iron (strength that remains)  +  Clay (the mixture that will not hold)
               "The stone strikes the statue on its feet, pulverizing all earthly kingdoms to chaff, representing supernatural divine intervention at Christ's Second Advent rather than human social evolution.",
               "The stone struck during the Babylonian Empire and was completely fulfilled when Cyrus the Great captured the city of Babylon in 539 B.C.",
               "The stone is an allegorical metaphor for inner personal tranquility, devoid of any visible historical kingdom or cosmic geopolitical reality."
-            ],
-            "explanation": "Daniel 2:34–35, 44 states that the stone strikes 'in the days of these kings' (the divided feet period) and became like the chaff. It is supernatural ('without hands') and divine.",
-            "diagnostics": [
-              "Misconception: International treaties confederate human governments; the prophetic stone pulverizes and replaces earthly kingdoms entirely.",
-              "",
-              "Misconception: The stone strikes the feet of iron and clay (the divided post-Roman era), not Babylon (the head of gold), which fell to Persian silver.",
-              "Misconception: Daniel 2:44 defines the stone as a literal, everlasting kingdom set up by the God of heaven that shall consume all previous kingdoms."
             ]
           },
           {
@@ -1728,13 +1644,6 @@ Iron (strength that remains)  +  Clay (the mixture that will not hold)
               "Gold = Rome, silver = Greece, bronze = Medo-Persia, iron = Babylon, iron-and-clay feet = ancient Seleucid provinces, stone = the Maccabean kingdom (the Jewish state of the 100s B.C.).",
               "All four metals represent a single ancient dynasty that debased its domestic currency across four successive centuries of economic inflation.",
               "The four metals represent recurring economic phases that repeat across every modern industrial century whenever a new superpower rises to prominence."
-            ],
-            "explanation": "Daniel 2:38 names Babylon as the head. Daniel 8 names Media-Persia and Greece, and history supplies Rome; the feet remain divided until the Stone.",
-            "diagnostics": [
-              "",
-              "Misconception: This inverted sequence violates Daniel 2:38 and the parallel animal visions of Daniel 7 and 8, which begin with Babylon and Persia.",
-              "Misconception: Daniel 2:39–40 explicitly states that 'after thee shall arise another kingdom inferior to thee, and another third kingdom... and the fourth kingdom.' They are distinct empires.",
-              "Misconception: Daniel's prophetic sequence is linear and chronological from 605 B.C. to the end of time, not a recurring cycle of social change."
             ]
           },
           {
@@ -1744,13 +1653,6 @@ Iron (strength that remains)  +  Clay (the mixture that will not hold)
               "The clay signifies that ecclesiastical institutions will successfully assimilate all secular governments into a permanent earthly theocracy.",
               "The feet are divided Europe after Rome, joined by royal marriages and the treaties that went with them, and the mixture never holds: no single lasting world empire is ever restored.",
               "The verse indicates that human diplomatic unity will ultimately succeed, thereby rendering the catastrophic strike of the supernatural stone unnecessary."
-            ],
-            "explanation": "Iron mixed with clay means strength mixed with something that will not bond. In verse 43, 'mingle themselves with the seed of men' points to marriage: 'seed of men' is human offspring, and this reading takes it as marriage between ruling houses, made to join kingdoms together, and the agreements that sealed them. 'Cleave' means hold together. The historicist reading takes divided Europe, from A.D. 476 to the Second Coming, as the feet. Later rulers have tried to put one empire back over Europe, and the mixture has never held.",
-            "diagnostics": [
-              "Misconception: Prophecy declares 'they shall not cleave one to another, even as iron is not mixed with clay'; all attempts to forge a unified universal European empire fail.",
-              "Misconception: The stone, not human ecclesiasticism, sets up God's everlasting dominion.",
-              "",
-              "Misconception: Daniel 2:44 guarantees that in the days of these divided kings, the God of heaven will intervene and establish His indestructible kingdom."
             ]
           },
           {
@@ -1760,13 +1662,6 @@ Iron (strength that remains)  +  Clay (the mixture that will not hold)
               "It was fulfilled when Zerubbabel completed the second temple in 516 B.C., terminating apocalyptic prophecy during the Persian imperial era.",
               "It signifies the intellectual enlightenment of individual human minds through philosophical education, without any outward divine kingdom.",
               "It is cut out without hands, strikes the feet, grinds earthly dominion to chaff, and is set up by the God of heaven as an everlasting kingdom that fills the whole earth. That fits the kingdom of Christ, and no human improvement."
-            ],
-            "explanation": "Without hands means divine origin. The strike is catastrophic, not evolutionary, and it lands in the days of the divided kings. Scripture calls Jesus the Stone, and his is the kingdom that never ends.",
-            "diagnostics": [
-              "Misconception: Treaties confederate human kingdoms; the stone pulverizes and supplants them entirely at the end of the divided feet era.",
-              "Misconception: The stone strikes the feet of iron and clay (the divided post-Roman era), centuries after Persia and the second temple.",
-              "Misconception: Daniel 2:44 defines the stone as a literal divine kingdom set up by God that breaks and consumes all earthly powers.",
-              ""
             ]
           }
         ],
@@ -1824,7 +1719,7 @@ Iron (strength that remains)  +  Clay (the mixture that will not hold)
           end: {
             title: "Daniel 3 is next",
             nextWhy: "Completing this sitting opens Dura: an image of gold (Daniel 3:1) and a furnace (Daniel 3:6).",
-            spotlight: "access-open-btn"
+            spotlight: "next-sheet-btn"
           }
         }
       },
@@ -2227,13 +2122,6 @@ THE TRIAL: THE SON BESIDE THEM                            KEEP SEPARATE: THE CRO
               "The magistrate is right, because it is acceptable to bow to idols when a foreign ruler asks for it as a show of unity.",
               "The magistrate is right, because Romans 13 tells us to obey the government in everything, even in public worship.",
               "The magistrate is right that the Ten Commandments did not apply while God's people lived in exile."
-            ],
-            "explanation": "Daniel 3 draws a line between obeying the government and being forced to worship. The second commandment forbids the act of bowing before an image, whatever you privately mean by it.",
-            "diagnostics": [
-              "",
-              "Misconception: Royal orders cannot override God's law; Scripture nowhere excuses idolatry because a ruler commanded it.",
-              "Misconception: Romans 13 appoints rulers to keep public order, but Acts 5:29 and Daniel 3 show that when the state commands sin, God's law comes first.",
-              "Misconception: The Ten Commandments still bind God's people. Living in exile never excused them from obeying the first and second commandments."
             ]
           },
           {
@@ -2243,13 +2131,6 @@ THE TRIAL: THE SON BESIDE THEM                            KEEP SEPARATE: THE CRO
               "Babylon had plenty of gold but could not get silver or bronze, because trade routes were disrupted.",
               "On this reading it was open defiance of Daniel 2: it said that Babylon's golden rule would last forever and that no other empire would follow it.",
               "The monument was an obelisk for the future Roman gods, built to mark the calming of the province."
-            ],
-            "explanation": "On this reading, by casting the whole image in gold (sixty cubits by six, Daniel 3:1), Nebuchadnezzar rejected the succession of Daniel 2 and showed that he meant Babylon's gold never to give way to silver, bronze, or iron.",
-            "diagnostics": [
-              "Misconception: The Daniel 2 colossus consisted of four distinct metals and divided feet; casting an image entirely of gold openly contradicted God's revelation.",
-              "Misconception: The all-gold composition was not a material shortage.",
-              "",
-              "Misconception: The event occurred in the 6th century B.C. Neo-Babylonian Empire, centuries before the rise of the Roman Empire."
             ]
           },
           {
@@ -2259,13 +2140,6 @@ THE TRIAL: THE SON BESIDE THEM                            KEEP SEPARATE: THE CRO
               "Christ himself was present in the furnace with his people, as Isaiah 43:2 promises: he walks with the faithful in the fire.",
               "The fourth figure was a guardian spirit from Mesopotamian folklore, added to the story by later scribes.",
               "The story is only a symbol, and it shows that angels never act in history or help suffering believers."
-            ],
-            "explanation": "Daniel 3:25 is the king's own astonished confession. This sitting reads it as Christ's presence with the faithful in trial.",
-            "diagnostics": [
-              "Misconception: The astonished king personally witnessed four distinct men walking freely.",
-              "",
-              "Misconception: Daniel 3 records historical divine intervention; the pagan king himself confessed God sent His angel to deliver faithful servants (Dan 3:28).",
-              "Misconception: Scripture repeatedly reveals the Angel of the Lord encamping around those who fear Him and walking with His saints through tribulation."
             ]
           },
           {
@@ -2275,13 +2149,6 @@ THE TRIAL: THE SON BESIDE THEM                            KEEP SEPARATE: THE CRO
               "They agreed to a compromise: they would bow to the image if the royal orchestra shortened its ceremony.",
               "They denied that the king had any right to govern and called for the end of all government.",
               "They stayed loyal civil servants but refused to be forced to worship; worship belongs to God alone, even when the law calls it patriotism."
-            ],
-            "explanation": "Daniel 3 is not a call to overthrow the government. It holds the second commandment against a royal order that was dressed up as loyalty.",
-            "diagnostics": [
-              "Misconception: The three Hebrews practiced non-violent civil disobedience; they submitted their bodies to the furnace rather than wage armed rebellion.",
-              "Misconception: Their refusal was categorical and uncompromising: 'be it known unto thee, O king, that we will not serve thy gods, nor worship the golden image.'",
-              "Misconception: They respectfully addressed the king as king, acknowledging his civil office while refusing to render him or his gods the worship owed only to God.",
-              ""
             ]
           },
           {
@@ -2291,13 +2158,6 @@ THE TRIAL: THE SON BESIDE THEM                            KEEP SEPARATE: THE CRO
               "The furnace replaces Calvary as the ultimate demonstration of divine justice, rendering the historical crucifixion of Jesus Christ unnecessary.",
               "Christ is present in the fire (Daniel 3:25), and the deliverance all the faithful finally have is the resurrection (1 Corinthians 15:12–26); Calvary is taught in Isaiah 53 and 2 Corinthians 5:21, not as what the furnace must mean.",
               "The deliverance was unique to the three exiles, offering no hope for believers in later ages."
-            ],
-            "explanation": "Daniel 3:25 is presence. 1 Corinthians 15:12–26 is the resurrection that remains when earthly flames are not quenched. Isaiah 53 and 2 Corinthians 5:21 carry the atonement in their own words.",
-            "diagnostics": [
-              "Misconception: Daniel 3 is rich with gospel typology; reducing it to human moralism strips the narrative of its Christological core and redemptive power.",
-              "Misconception: The furnace is not a substitute for the cross, and it is not a type of the cross. Presence is Daniel 3:25. Atonement is Isaiah 53 and 2 Corinthians 5:21.",
-              "",
-              "Misconception: The historical record was written for our admonition, assuring every faithful believer of Christ's enduring presence and ultimate vindication."
             ]
           }
         ],
@@ -2802,13 +2662,6 @@ Nebuchadnezzar (Daniel 4)                Jesus Christ (Philippians 2)
               "The chapter says the king's boast is ignored and his rule continues without interruption.",
               "The dream's tree represents Babylon alone, and the king is never restored to his throne.",
               "The seven times are presented as a 2,520-year period affecting later empires, rather than as part of the king's own story."
-            ],
-            "explanation": "Daniel 4:30–37 gives the sequence: the king boasts, a sentence is pronounced, his understanding later returns, and he praises the Most High and acknowledges His everlasting dominion.",
-            "diagnostics": [
-              "",
-              "Misconception: Daniel 4:31–33 records the sentence and the humiliation. The boast is not ignored, and the rule does not continue without interruption.",
-              "Misconception: The tree is the king himself, not Babylon alone: \"It is thou, O king\" (Daniel 4:22). And he was restored: \"I was established in my kingdom\" (Daniel 4:36).",
-              "Misconception: The seven times are the king's own season (Daniel 4:32). Daniel 4:34–37 records his restoration, not a 2,520-year period."
             ]
           },
           {
@@ -2818,13 +2671,6 @@ Nebuchadnezzar (Daniel 4)                Jesus Christ (Philippians 2)
               "Daniel demanded that Nebuchadnezzar at once give up his royal scepter and hand his government to the priests in Jerusalem.",
               "Daniel confirmed that God's decrees are fixed, so that no repentance could delay the judgment.",
               "Daniel advised the king to fight wars against neighboring states to show that God favored him."
-            ],
-            "explanation": "Daniel's warning came with a way out. In Daniel 4:27 he urges the king to break off his sins by doing right and showing mercy to the poor. God's warnings often leave room to repent. Twelve months passed (Daniel 4:29) before the sentence fell, which shows God's patience.",
-            "diagnostics": [
-              "",
-              "Misconception: Daniel served faithfully as a high counselor without seeking civil insurrection or ecclesiastical takeover of secular governance.",
-              "Misconception: Prophetic warnings in Scripture are frequently conditional (cf. Jeremiah 18:7–8, Jonah 3:10); repentance brings divine mercy and delay.",
-              "Misconception: Daniel 4:27 counsels breaking off sins by righteousness and showing mercy to the poor."
             ]
           },
           {
@@ -2834,13 +2680,6 @@ Nebuchadnezzar (Daniel 4)                Jesus Christ (Philippians 2)
               "The iron and brass bands were a pagan curse that Babylonian priests used to seal the fallen king's doom for good.",
               "The vision cancelled the four metals of Daniel 2 and removed the head of gold from history for good.",
               "The kingdom is kept for him: his pride is judged, but his throne is not destroyed, because Heaven rules and keeps the kingdom for a humbled king."
-            ],
-            "explanation": "The stump is left so that the kingdom can be kept for him. Daniel 4:26 says, \"Thy kingdom shall be sure unto thee, after that thou shalt have known that the heavens do rule.\"",
-            "diagnostics": [
-              "Misconception: Babylon remained the head of gold; the king was personally humbled for an appointed season, and he was not immediately removed from the prophetic map.",
-              "Misconception: The band of iron and brass marks mercy in the sentence (Daniel 4:15, 23). Daniel 4:26 says the kingdom shall be sure unto thee after the king knows that the heavens do rule — not a covenant-band the verse never names.",
-              "Misconception: Daniel 2 and Daniel 4 harmonize: the Most High rules in the kingdom of men, and the prophetic timeline proceeds without interruption.",
-              ""
             ]
           },
           {
@@ -2850,13 +2689,6 @@ Nebuchadnezzar (Daniel 4)                Jesus Christ (Philippians 2)
               "The length shows that the whole story is a made-up parable by poets in exile, with no real king and no real years.",
               "They last until the king knows that the Most High rules in the kingdom of men and gives it to whomsoever He will; the account says his understanding returned when he lifted his eyes to heaven.",
               "The seven times are a secret count of 2,520 years that reaches down to the end of history."
-            ],
-            "explanation": "The refrain of Daniel 4 is that the Most High rules. The seven times are seven ordinary years, and their purpose is that the king learns this (Daniel 4:25). When he lifts his eyes, his understanding returns.",
-            "diagnostics": [
-              "Misconception: Daniel 4 is about this king's own pride and God's humbling of him, not a secret code about the Maccabean wars.",
-              "Misconception: Daniel 4 presents a real king with a real sentence and a real return to his throne (Daniel 4:28, 36).",
-              "",
-              "Misconception: The seven times are seven ordinary years in one king's life. If they were 2,520 years, Nebuchadnezzar would still be eating grass; instead he came back to his throne (Daniel 4:36)."
             ]
           },
           {
@@ -2866,13 +2698,6 @@ Nebuchadnezzar (Daniel 4)                Jesus Christ (Philippians 2)
               "Christ affirmed Nebuchadnezzar's palace boast as an exemplary leadership model for Christian rulers seeking to establish political dominion on earth.",
               "Scripture defines self-exaltation and imperial conquest as the highest expression of human spiritual enlightenment and rational mental health.",
               "The royal speech reflects standard ancient Mesopotamian royal propaganda, carrying no moral instruction or Christological contrast for modern readers."
-            ],
-            "explanation": "Daniel 4 and Philippians 2 are inverse portraits: self-exaltation degrades; the humble Son is exalted.",
-            "diagnostics": [
-              "",
-              "Misconception: Christ explicitly rejected worldly lordship and Satan's offer of earthly kingdoms, declaring 'My kingdom is not of this world' (John 18:36).",
-              "Misconception: Proverbs 16:18 and Daniel 4 connect pride with humiliation before God; Daniel 4:34–37 records the king's acknowledgment of Heaven's rule.",
-              "Misconception: Philippians 2 and Daniel 4 stand as stark contrasts: self-exaltation degrades, while Christ's willing humility leads to everlasting glory."
             ]
           }
         ],
@@ -3426,13 +3251,6 @@ CYRUS THE DELIVERER                       JESUS CHRIST THE REDEEMER
               "He failed to pay the yearly farm tithes owed to the priests of the temple of Marduk.",
               "He mixed the holy with the common, using sacred objects of true worship to praise idols in open defiance, and Daniel 5:22 says he knew the family lesson.",
               "His only fault was drinking fermented wine instead of fresh grape juice at the royal table."
-            ],
-            "explanation": "Daniel 5:22–23 records Daniel's charge: Belshazzar knew how his grandfather was humbled, yet he lifted himself up against the Lord of heaven and brought the holy vessels into an idol feast.",
-            "diagnostics": [
-              "Misconception: Daniel's inspired indictment focuses entirely on spiritual rebellion against the Lord of heaven, not Mesopotamian court etiquette.",
-              "Misconception: Judgment arrived not because of a priestly dispute, but because the king insulted the Creator in whose hand was his very breath.",
-              "",
-              "Misconception: The transgression was the intentional profanation of temple vessels dedicated to Yahweh's sanctuary to glorify pagan gods of wood and stone."
             ]
           },
           {
@@ -3442,13 +3260,6 @@ CYRUS THE DELIVERER                       JESUS CHRIST THE REDEEMER
               "The city of Babylon gave itself up of its own will and became a peaceful province under Greek rule.",
               "Some critics say the writing was a legend invented long after the exile to celebrate Babylon's fall.",
               "The writing correctly announced God's audit of the kingdom (numbered, weighed, divided), and Isaiah 45:1 had named Cyrus more than a century earlier, while Isaiah 44:27 had said the deep would be dry."
-            ],
-            "explanation": "God's word announced both the moral judgment (MENE, TEKEL, PERES) and the way it would happen: Isaiah 44:27 says the deep would be dry, and Isaiah 45:1 names Cyrus and the two leaved gates.",
-            "diagnostics": [
-              "Misconception: Ancient warfare relied on conventional siegecraft. Cyrus diverted the Euphrates River, marching troops through the drained riverbed into the city.",
-              "Misconception: Greece was the third empire (bronze, 331 B.C.); in 539 B.C., Babylon fell to the Medes and Persians (the silver chest of Daniel 2).",
-              "Misconception: Archaeological discoveries (for example, an ancient Babylonian poem about Nabonidus that names Belshazzar as co-ruler) corroborate the authentic exilic setting of Daniel 5.",
-              ""
             ]
           },
           {
@@ -3458,13 +3269,6 @@ CYRUS THE DELIVERER                       JESUS CHRIST THE REDEEMER
               "Heaven measures moral worth, not gold; Belshazzar's life failed God's scale the same night his kingdom was numbered and divided.",
               "TEKEL was a common coin (a shekel), and the word announced an audit of Babylon's tax income.",
               "The word praised the king for being more generous and better at government than Nebuchadnezzar."
-            ],
-            "explanation": "MENE numbers, TEKEL weighs, PERES divides. The scale is God's, and the verdict is: found wanting.",
-            "diagnostics": [
-              "Misconception: The vessels were sacred instruments of sanctuary worship; TEKEL constituted a forensic moral judgment against the king himself.",
-              "",
-              "Misconception: TEKEL does sound like shekel, a weight, but Daniel reads it as a verdict: \"Thou art weighed in the balances\" (Daniel 5:27). What is weighed is the king, not Babylon's tax income.",
-              "Misconception: Daniel 5:27 explicitly charges Belshazzar with arrogant defiance and moral bankruptcy: 'thou art weighed... and art found wanting.'"
             ]
           },
           {
@@ -3474,13 +3278,6 @@ CYRUS THE DELIVERER                       JESUS CHRIST THE REDEEMER
               "He knew nothing about what happened to his grandfather and was cut off from the royal records of Babylon.",
               "The Bible excuses the young king and blames his sinful banquet on bad advice from his officials.",
               "His acts were counted as an accidental ceremonial mistake, which a priest could have cleansed under Babylonian law."
-            ],
-            "explanation": "Belshazzar knew what God had done to his grandfather and still did not humble his heart (Daniel 5:22). Knowing God's dealings and refusing them makes the sin worse, so judgment fell at once.",
-            "diagnostics": [
-              "",
-              "Misconception: Daniel 5:22 explicitly refutes ignorance: 'thou his son, O Belshazzar, hast not humbled thine heart, though thou knewest all this.'",
-              "Misconception: The indictment places direct personal responsibility on Belshazzar for lifting himself up against the Lord of heaven.",
-              "Misconception: Profaning the consecrated vessels of Yahweh to toast pagan idols was premeditated rebellion, not an accidental ceremonial oversight."
             ]
           },
           {
@@ -3490,13 +3287,6 @@ CYRUS THE DELIVERER                       JESUS CHRIST THE REDEEMER
               "The same God who weighs kings has committed judgment to the Son (John 5:22); only the righteousness of Christ covers those found wanting (2 Cor 5:21).",
               "Cyrus the Persian takes the place of Jesus Christ as the savior and mediator of fallen people throughout history.",
               "The fall of Babylon was only a palace coup, with no link to God's judgment or the gospel of Christ."
-            ],
-            "explanation": "Isaiah 44:28 calls Cyrus the Lord's shepherd, and Isaiah 45:1 calls him his anointed, for a deliverance in history; the one who weighs souls is Christ.",
-            "diagnostics": [
-              "Misconception: TEKEL exposes the total insufficiency of human works; human righteousness cannot balance God's holy law without the righteousness of Christ (2 Corinthians 5:21).",
-              "",
-              "Misconception: Cyrus was a historical deliverer of captive Israel foretold by Isaiah, but he was merely a limited type pointing forward to the Messiah.",
-              "Misconception: Daniel 5 links the transfer of earthly empires directly to Heaven's moral governance and the sanctuary audit culminating in Christ."
             ]
           }
         ],
@@ -4105,13 +3895,6 @@ DANIEL IN THE LIONS' DEN                 JESUS CHRIST AT CALVARY &amp; THE TOMB
               "Daniel did not know the decree had been signed until soldiers arrived at his house to arrest him.",
               "The decree applied only to native Persian nobles and let foreign captives worship their own gods.",
               "Hiding his prayer would have admitted that the state had the right to control worship, so Daniel kept his open witness to God."
-            ],
-            "explanation": "Daniel 6:10 says: 'Now when Daniel knew that the writing was signed, he went into his house; and his windows being open in his chamber toward Jerusalem, he kneeled upon his knees three times a day, and prayed, and gave thanks before his God, as he did aforetime.' Praying in secret would have given the state a claim over worship that belongs to God alone.",
-            "diagnostics": [
-              "Misconception: Daniel was completely non-violent; he submitted peacefully to arrest, declaring 'before thee, O king, have I done no hurt.' (Dan 6:22).",
-              "Misconception: Daniel 6:10 explicitly begins: 'Now when Daniel knew that the writing was signed...' His public obedience was deliberate and conscious.",
-              "Misconception: The decree was an unalterable imperial statute enforced across all 120 provinces, establishing an absolute ban on all petitions except to Darius.",
-              ""
             ]
           },
           {
@@ -4121,13 +3904,6 @@ DANIEL IN THE LIONS' DEN                 JESUS CHRIST AT CALVARY &amp; THE TOMB
               "The story promises that believers will never face physical persecution, danger, or trials in this life.",
               "It pictures Christ's resurrection and victory over death: Daniel was condemned by envious leaders, sealed in a pit with a stone, and came out unharmed at dawn (Daniel 6:17–23), as Christ was sealed in a tomb and rose at dawn (Matthew 27–28).",
               "Critics say the pit story is a legend borrowed from Persian court tales, with no real rescue behind it."
-            ],
-            "explanation": "This is a devotional comparison of two stories: an innocent man condemned through the weakness of rulers, a stone sealed with signets, and rescue at dawn. Matthew 28:1–6 teaches the empty tomb in its own words.",
-            "diagnostics": [
-              "Misconception: This is the skeptic's attempt at a natural explanation. A person holds it because hungry lions would tear a man apart, so the keepers must have fed them just before Daniel went in. It does not fit the text. The same lions broke the conspirators' bones before they reached the bottom the very next moment (Daniel 6:24), and Daniel says God sent his angel and shut the lions' mouths (Daniel 6:22).",
-              "Misconception: Scripture nowhere promises exemption from persecution; Daniel was cast into the pit, and God delivered him (Daniel 6:22–23).",
-              "",
-              "Misconception: This is the historical critic's claim, and its best case deserves a hearing. A person holds it because the chapter has the shape of a court tale, and because no outside record names Darius the Mede. The reply stands on three things. The chapter reads as report, not as fable: it names offices and numbers (120 satraps, three presidents), quotes a written decree, and seals the pit with named signets (Daniel 6:1-2, 8-9, 17). The rest of Daniel is read the same way here, as history with real kings and real empires. And the claim itself is a judgment about the whole book, not something Daniel 6 says about itself."
             ]
           },
           {
@@ -4137,13 +3913,6 @@ DANIEL IN THE LIONS' DEN                 JESUS CHRIST AT CALVARY &amp; THE TOMB
               "It shows that Medo-Persian law was morally better than the law God gave at Mount Sinai.",
               "It shows that Daniel failed to hire good lawyers to find a loophole before dawn.",
               "It shows that Darius was a cruel tyrant who enjoyed executing his loyal advisers."
-            ],
-            "explanation": "The unalterable law forces the king to send Daniel to the pit, and then to issue a better decree that honors the living God.",
-            "diagnostics": [
-              "",
-              "Misconception: The satraps' unalterable statute was a malicious conspiracy against prayer, not a superior ethical code to God's holy law.",
-              "Misconception: The text emphasizes the finality of the closed legal trap so that God's miraculous intervention alone could deliver the innocent servant.",
-              "Misconception: Darius was deeply grieved, labored till sundown to deliver Daniel, and spent the entire night fasting in genuine anguish (Dan 6:14, 18)."
             ]
           },
           {
@@ -4153,13 +3922,6 @@ DANIEL IN THE LIONS' DEN                 JESUS CHRIST AT CALVARY &amp; THE TOMB
               "Even in exile Daniel still turned toward the city of God's covenant and trusted the God who hears from heaven; his habit was a public witness, not a private hobby the state could license.",
               "Jerusalem had been given up in exile, so the direction of Daniel's prayer was only a matter of how his house was built.",
               "His open windows were a show of proud religion, meant to cause public outrage and draw attention to himself."
-            ],
-            "explanation": "Solomon's temple-dedication prayer (1 Kings 8) and Daniel's windows agree: in exile, God's people still turn toward the place he chose.",
-            "diagnostics": [
-              "Misconception: Daniel's practice was reverent prayer to the God of heaven, not military signaling or clandestine political rebellion.",
-              "",
-              "Misconception: Jerusalem remained the center of covenant hope and prophetic restoration, as Daniel's earnest prayers in Daniel 9 further attest.",
-              "Misconception: Daniel prayed 'as he did aforetime' (Dan 6:10); it was his regular lifelong habit of covenant devotion, not performative posturing."
             ]
           },
           {
@@ -4169,13 +3931,6 @@ DANIEL IN THE LIONS' DEN                 JESUS CHRIST AT CALVARY &amp; THE TOMB
               "It shows that being saved from physical death removes any need for a future bodily resurrection of the righteous.",
               "It was only a standard diplomatic greeting written by court scribes, with no lasting meaning.",
               "A pagan emperor is made to announce a kingdom that cannot be destroyed (Daniel 6:26), because the sealed pit could not hold God's servant, and this points to Christ."
-            ],
-            "explanation": "Daniel 6:26 says God's kingdom \"shall not be destroyed.\" Hebrews 13:20 names the God of peace who brought again from the dead our Lord Jesus. Daniel 6 is the type, the earlier picture; the resurrection of Jesus Christ is the antitype, the real thing it points to.",
-            "diagnostics": [
-              "Misconception: An imperial royal decree acknowledging God's power is not identical to personal spiritual regeneration of all citizens across the empire.",
-              "Misconception: Daniel's deliverance does not replace the resurrection Matthew 28 records.",
-              "Misconception: The decree says real things about the living God whose kingdom shall not be destroyed, the same everlasting kingdom Daniel 2 promises. It is not an empty formality.",
-              ""
             ]
           }
         ],
@@ -4794,13 +4549,6 @@ SCRIPTURAL CRITERIA:                     HISTORICAL FULFILLMENT:
               "The four beasts represent four mythological deities worshipped in ancient Mesopotamian cults whose colossal statues guarded the ceremonial gates of Babylon.",
               "The vision presents a psychological allegory depicting four distinct personality temperaments exhibited by earthly military commanders in antiquity.",
               "The prophecy foretells literal predatory biological monsters that will physically emerge from the Mediterranean Sea during a future seven-year tribulation."
-            ],
-            "explanation": "Daniel 7:17 says the four beasts are four kings. Only Daniel 7:23 calls the fourth beast a kingdom. Connected with Revelation 17:15 (waters = peoples) and Jeremiah 49:36–37 (winds = war), the symbols provide an objective historical vocabulary mirroring the four metals of Daniel 2.",
-            "diagnostics": [
-              "",
-              "Misconception: The beasts are prophetic symbols for real geopolitical world empires (Babylon, Medo-Persia, Greece, and Rome), not pagan mythological deities.",
-              "Misconception: Apocalyptic prophecy outlines successive world-ruling empires in chronological history, not psychological personality classifications.",
-              "Misconception: Apocalyptic prophecy utilizes symbolic zoological imagery to depict geopolitical powers, not literal biological monsters from the ocean."
             ]
           },
           {
@@ -4810,13 +4558,6 @@ SCRIPTURAL CRITERIA:                     HISTORICAL FULFILLMENT:
               "The scene describes the primeval council of God before the creation of the world in Genesis 1, when angelic hosts were first assigned celestial duties.",
               "The passage is an allegorical dramatization of the fourth-century Council of Nicaea in A.D. 325, formulating classical ecclesiastical Trinitarian creeds.",
               "No; it describes a heavenly pre-advent courtroom scene: thrones are placed, books opened, and the Son of Man comes TO the Ancient of Days to receive the kingdom."
-            ],
-            "explanation": "Daniel 7:13 is explicit: the Son of Man comes with clouds of heaven and comes TO the Ancient of Days—a movement in heaven before the throne, not a descent to earth. The court sits to judge the horn and award the kingdom to the saints. Christ does return to earth visibly, and this course teaches it; the point here is only which scene Daniel 7:9–14 shows: the court in heaven, which comes before that return.",
-            "diagnostics": [
-              "Misconception: Daniel 7:13 shows Christ moving TO the Ancient of Days in heaven ('they brought Him near before Him'), not descending visibly to earth.",
-              "Misconception: The scene occurs at the climax of history following the four predatory empires and the 1,260-year little horn reign, not at creation.",
-              "Misconception: The celestial court of ten thousand times ten thousand angels before the throne of God is a divine heavenly reality, not an earthly church council.",
-              ""
             ]
           },
           {
@@ -4826,13 +4567,6 @@ SCRIPTURAL CRITERIA:                     HISTORICAL FULFILLMENT:
               "It is an unquantifiable poetic expression for divine patience, conveying no measurable chronological duration or historical fulfillment in human history.",
               "A time = 360 prophetic days, times = 720, dividing of time = 180: 1,260 prophetic days represent 1,260 calendar years (Num 14:34; Ezek 4:6), from A.D. 538 to 1798.",
               "It represents 1,260 centuries under an inflated hermeneutic where every prophetic day equals one hundred calendar years throughout the biblical canon."
-            ],
-            "explanation": "The year-day measure from Sitting 0, tested on the seventy weeks in Sitting 9, gives the length of the horn's war on the saints: 1,260 days read as 1,260 years. A short literal span in the second century B.C. fails the same measure, because Daniel 7 puts this horn on the fourth beast, after Greece, and because the same span appears in Revelation as forty-two months (Revelation 12:6, 14; 13:5).",
-            "diagnostics": [
-              "Misconception: 'A time, times, and half a time' describes a major historical epoch of institutional supremacy, not a brief literal weekend.",
-              "Misconception: Revelation 12:6, 14 and 13:5 confirm the exact duration as 42 prophetic months and 1,260 prophetic days, demanding historical measurement.",
-              "",
-              "Misconception: The biblical precedent established in Numbers 14:34 and Ezekiel 4:6 is strictly 'each day for a year', not a century."
             ]
           },
           {
@@ -4842,13 +4576,6 @@ SCRIPTURAL CRITERIA:                     HISTORICAL FULFILLMENT:
               "Lion = Babylon/gold, bear = Medo-Persia/silver, leopard = Greece/bronze, fourth beast = Rome/iron; the little horn rises from the fourth, matching the divided feet.",
               "The lion represents Imperial Rome, the bear represents modern secular superpowers, and the leopard depicts an eschatological revived league of nations.",
               "Daniel 7 completely replaces and discards the metallic colossus of Daniel 2, presenting an entirely unrelated sequence of spiritualized church councils."
-            ],
-            "explanation": "Two visions, one chain. Beasts add moral character and the horn; they do not restart the statue. Gold, silver, bronze, and iron match the lion, the bear, the leopard, and the fourth beast, and the divided feet match the ten horns and the little horn.",
-            "diagnostics": [
-              "Misconception: Daniel 7:17, 23 explicitly state: 'These great beasts, which are four, are four kings... the fourth beast shall be the fourth kingdom upon earth.'",
-              "",
-              "Misconception: The lion is first, corresponding to the golden head of Babylon; Daniel's visions maintain consistent chronological sequence.",
-              "Misconception: Daniel's visions build upon one another: Daniel 7 repeats and enlarges the four-kingdom outline established in Daniel 2."
             ]
           },
           {
@@ -4858,13 +4585,6 @@ SCRIPTURAL CRITERIA:                     HISTORICAL FULFILLMENT:
               "The text dramatizes theological debates between early church bishops during the fourth-century trinitarian controversies in Byzantine Constantinople.",
               "The text says they brought Him near before the Ancient of Days in heaven, where He is given the kingdom. Daniel 7:22 then says judgment was given to the saints, and Daniel 7:27 says the kingdom is given to them. The scene is in heaven, before the final return.",
               "The clouds represent local atmospheric weather patterns observed over the Tigris river during Daniel's visionary trance in ancient Babylonia."
-            ],
-            "explanation": "In Matthew 26:64 Jesus takes up Daniel 7:13 and claims the throne and the clouds for himself. In Daniel the coming with clouds is toward the Ancient of Days, so the verse fits the court scene. His visible appearing on earth is spoken of elsewhere (Matthew 24:30; Revelation 1:7). First the court in heaven; then the appearing on earth.",
-            "diagnostics": [
-              "Misconception: The setting is the supreme heavenly courtroom of verses 9–10, where celestial thrones are placed and books of record are examined.",
-              "Misconception: The multitude of ministering angels before the Ancient of Days is the sovereign heavenly court, not an earthly patristic council.",
-              "",
-              "Misconception: The clouds bring the Son of Man to the Ancient of Days. Matthew 24:30 and Revelation 1:7 are His visible coming to earth."
             ]
           }
         ],
@@ -5406,13 +5126,6 @@ BIBLICAL REQUIREMENT:            ANTIOCHUS IV EPIPHANES:           HISTORICIST R
               "The phrase 'evening-morning' (ereb boqer) mirrors Genesis 1:5, defining full days; the angel ties the vision to the 'time of the end' (8:17), demanding 2,300 years.",
               "Judas Maccabeus and the Seleucid conflicts are fictitious fables invented by Hellenistic chroniclers with no authentic basis in ancient Near Eastern history.",
               "The Jerusalem temple was annihilated by Nebuchadnezzar and remained a desolate wasteland that was never rebuilt or cleansed at any point in ancient history."
-            ],
-            "explanation": "Daniel 8:26 calls it 'the vision of the evening and the morning,' using the Genesis 1 creation formula for full day units. Furthermore, the vision spans from Persia and Greece through the Roman little horn to the 'time of the end' (Daniel 8:17). Daniel 8:19 names the time appointed.",
-            "diagnostics": [
-              "Misconception: The Hebrew reads 2300 evening morning (unto evening-morning two thousand three hundred); there is no mention of months.",
-              "",
-              "Misconception: Judas Maccabeus was an authentic historical figure who cleansed the earthly altar in three years, 168–165 or 167–164 B.C., but this local event cannot exhaust a cosmic end-time vision.",
-              "Misconception: The second temple was restored by Zerubbabel in Ezra and later rededicated by the Maccabees; Daniel 8:14 focuses on the celestial sanctuary."
             ]
           },
           {
@@ -5422,13 +5135,6 @@ BIBLICAL REQUIREMENT:            ANTIOCHUS IV EPIPHANES:           HISTORICIST R
               "The verb indicates that the sanctuary structure would be completely demolished and supplanted by a secular administrative government building.",
               "Nitsdaq is a forensic term meaning 'justified, vindicated, restored to rightful state'—signifying the heavenly sanctuary being vindicated and cleansed (Lev 16).",
               "The word commands that Levitical animal blood sacrifices must be permanently reinstituted in an earthly rebuilt temple in Jerusalem for all eternity."
-            ],
-            "explanation": "Nitsdaq comes from a Hebrew root used in courtroom settings (Deut 25:1, Job 4:17). The cleansing of the heavenly sanctuary is not the removal of physical dirt, but the vindication of God's character and government in judgment.",
-            "diagnostics": [
-              "Misconception: nitsdaq: be justified, be vindicated.",
-              "Misconception: Daniel 8:14 announces the restoration and vindication of the sanctuary, not its permanent architectural demolition.",
-              "",
-              "Misconception: Hebrews 9–10 makes clear that animal sacrifices ceased at the cross; Daniel 8:14 centers on Christ's high-priestly ministry in heaven."
             ]
           },
           {
@@ -5438,13 +5144,6 @@ BIBLICAL REQUIREMENT:            ANTIOCHUS IV EPIPHANES:           HISTORICIST R
               "Both animals are non-historical liturgical symbols depicting sacrificial offerings in the Jerusalem temple with no imperial geopolitical meaning.",
               "The goat represents an unidentified future ten-nation confederacy that will arise in the Middle East during the final generation before the end.",
               "The ram is the kings of Media and Persia; the goat is the king of Grecia; the great horn is the first king, broken and replaced by four (Daniel 8:20–22)."
-            ],
-            "explanation": "Gabriel interprets the vision in the chapter itself. Historicism receives the names rather than inventing them.",
-            "diagnostics": [
-              "Misconception: Daniel 8:20–21 explicitly names the ram as Medo-Persia and the goat as Greece; Rome emerges later as the horn that waxes exceeding great.",
-              "Misconception: Gabriel explicitly decodes the animals as geopolitical empires: 'The ram which thou sawest having two horns are the kings of Media and Persia.'",
-              "Misconception: The notable horn on the Grecian goat is identified as Alexander the Great, whose empire fractured into four generals. The great horn that is between his eyes is the first king.",
-              ""
             ]
           },
           {
@@ -5454,13 +5153,6 @@ BIBLICAL REQUIREMENT:            ANTIOCHUS IV EPIPHANES:           HISTORICIST R
               "Preterist commentators argue the horn was completely fulfilled in the local persecutions and desecrations of Syrian king Antiochus IV Epiphanes.",
               "The horn represents the return of the Medo-Persian empire under a renewed Achaemenid monarch who reconquered Asia Minor from the Greeks.",
               "The horn is a metaphor for a catastrophic tectonic earthquake in the Jordan valley that damaged the physical sanctuary walls in ancient times."
-            ],
-            "explanation": "Antiochus is not the horizon. The angel ties the vision to the time of the end and to sanctuary truth.",
-            "diagnostics": [
-              "",
-              "Misconception: The horn waxes 'exceeding great' beyond Greece, attacks Christ, and spans to the time of the end.",
-              "Misconception: The horn comes from one of the four winds, a point of the compass (Daniel 8:8–9), after the four horns have arisen. It is not the Persian ram, which Greece had already trampled.",
-              "Misconception: Horns in Daniel represent kings and ruling powers (Dan 8:21–22); this power attacks the sanctuary and truth itself."
             ]
           },
           {
@@ -5470,13 +5162,6 @@ BIBLICAL REQUIREMENT:            ANTIOCHUS IV EPIPHANES:           HISTORICIST R
               "The prophecy was completely exhausted when Judas Maccabeus cleansed the defiled earthly altar and restored animal sacrifices in December 164 B.C.",
               "Hebrews 8:1–2 and 9:23–26 place the true tabernacle in heaven where Christ ministers; nitsdaq signifies forensic vindication at the end of the 2,300 days.",
               "The prophecy foretells that the slaughter of literal bulls and goats must be re-established as the primary everlasting means of salvation for believers."
-            ],
-            "explanation": "The Day of Atonement pattern (Leviticus 16) meets Christ's high-priestly work. The Maccabean rededication cannot exhaust a time-of-the-end vision.",
-            "diagnostics": [
-              "Misconception: Hebrews 8:1–2 and 9:11, 24 explicitly declare that Christ is a minister of the true tabernacle which the Lord pitched, and not man.",
-              "Misconception: The 164 B.C. Maccabean rededication of the earthly altar was a local shadow; Daniel 8:14 extends to the cosmic cleansing of the heavenly sanctuary.",
-              "",
-              "Misconception: Hebrews 10:1–14 explains that Christ's once-for-all sacrifice permanently terminated the Levitical sacrificial system."
             ]
           }
         ],
@@ -6137,13 +5822,6 @@ Restore City                        Messiah               Christ                
               "Daniel 9 is an allegorical liturgical poem celebrating the historical architecture of King Solomon's palace, possessing no chronological timelines.",
               "Gabriel commands Daniel to consider 'the vision' (Daniel 8); the Hebrew verb chathak in 9:24 means 'severed or cut off', anchoring the 70 weeks in 457 B.C.",
               "Chapters 8 and 9 were composed by opposing theological factions living centuries apart in Ptolemaic Alexandria who held contradictory eschatological views."
-            ],
-            "explanation": "Gabriel tells Daniel to consider 'the vision' (Daniel 9:23), and the vision Daniel had not understood was the 2,300 days of Daniel 8:14 and 8:27, the only one left unexplained. The Hebrew verb chathak in 9:24 has 'cut' as its root sense, and chapter 9 gives the weeks a starting date while chapter 8 gives the 2,300 days none, so this reading takes the 490 years to be the piece cut from the longer span. That link is this reading's inference: the verse does not print the step.",
-            "diagnostics": [
-              "Misconception: Historicist exposition of Daniel 8 and 9 is rooted in the Hebrew text (chathak = cut off).",
-              "Misconception: Daniel 9:24–27 is an explicit messianic timeline concerning Jerusalem, the sanctuary, and Messiah the Prince, not Solomon's palace.",
-              "",
-              "Misconception: Daniel received both revelations from Gabriel. Daniel 9:2 says he learned the seventy years from Jeremiah."
             ]
           },
           {
@@ -6153,13 +5831,6 @@ Restore City                        Messiah               Christ                
               "The Hebrew text explicitly prints the Greek loan-word 'Antichristos' as the grammatical subject of verse 27, establishing an end-time tyrant.",
               "The entire 70-week prophecy was fulfilled and exhausted during the lifetime of King Nebuchadnezzar when he conquered the fortress of Tyre.",
               "The 70th week represents a symbolic period of 7,000 literal years that cannot be measured against any chronological calendar in human history."
-            ],
-            "explanation": "In Daniel 9 the angel speaks of one person: 'Messiah the Prince' in verse 25 and 'Messiah' cut off in verse 26, so 'he' in verse 27 is that same Messiah. The destroyers of verse 26 are called the people of the prince, not the prince. The covenant he confirms is God's covenant with his people, the new covenant promised in Jeremiah 31:31–34 and brought by Christ in Hebrews 8:8–13, and he confirms it at the Last Supper in his blood (Matthew 26:28). The gap has to be read into the text, because no verse prints a pause between the sixty-ninth week and the seventieth.",
-            "diagnostics": [
-              "",
-              "Misconception: The word 'antichrist' appears nowhere in Daniel; the passage centers upon 'Messiah the Prince' who makes reconciliation for iniquity.",
-              "Misconception: Daniel 9:24–27 begins in 457 B.C. and reaches Christ's ministry (A.D. 27–34), long after Nebuchadnezzar's death.",
-              "Misconception: Under the biblical year-day scale, a prophetic week is seven literal years; inserting a 2,000-year gap severs the prophecy from Christ."
             ]
           },
           {
@@ -6169,13 +5840,6 @@ Restore City                        Messiah               Christ                
               "Ezra 7 records Artaxerxes' seventh-year decree (457 B.C.) to restore and rebuild Jerusalem with full civil and judicial authority, fitting Daniel 9:25.",
               "The timeline commences when King Nebuchadnezzar first dreamed of the metallic colossus in the second year of his reign in ancient Babylon.",
               "Any year of a Persian king's reign may be chosen at random, since prophetic dates can be readjusted to suit different theological preferences."
-            ],
-            "explanation": "Daniel 9:25 asks for a command to restore and to build Jerusalem, the city and not the temple only. The Cyrus decree of Ezra 1 and the Darius decree of Ezra 6 gave orders about the temple, and the Nehemiah permit of 444 B.C. only allowed walls to be finished under a decree already given. Ezra 7 gives Ezra judges, laws, and punishments, which are the powers of a working city government, and the building that followed is what the officials complained about in Ezra 4:12. This reading dates that seventh year of Artaxerxes to 457 B.C. The date is a historical conclusion from the records, not a number the verse prints.",
-            "diagnostics": [
-              "Misconception: Historical dates (such as 457 B.C.) are calculated chronological conclusions from biblical and historical synchronisms, not words printed in the verse.",
-              "",
-              "Misconception: Daniel 2 occurred decades earlier (the second year) and contained no decree to rebuild Jerusalem's civic and judicial administration.",
-              "Misconception: Prophetic chronology is rigorous and verified at history's checkpoints; the 457 B.C. anchor lands precisely on Messiah in A.D. 27."
             ]
           },
           {
@@ -6185,13 +5849,6 @@ Restore City                        Messiah               Christ                
               "They culminate in 164 B.C. when Judas Maccabeus cleansed the earthly sanctuary altar following the defilement by Antiochus Epiphanes.",
               "They possess no calendar measurement, functioning merely as non-chronological poetry intended to express general messianic anticipation.",
               "483 years from 457 B.C. land in A.D. 27, when Jesus is anointed with the Holy Spirit at His baptism (Luke 3:21–22). After the wilderness and after John was imprisoned, He preached, 'The time is fulfilled' (Mark 1:15)."
-            ],
-            "explanation": "Messiah in Hebrew and Christ in Greek both mean 'the Anointed One'. Sixty-nine weeks is 483 years, and 483 years from the autumn of 457 B.C. reach the autumn of A.D. 27, with one year added for the missing year zero. Luke 3:1 dates John's ministry to the fifteenth year of Tiberius, which this reading places in A.D. 27, and Jesus is anointed by the Spirit at his baptism (Luke 3:21–22). Mark 1:15 does not name Daniel, so the link between that fulfilled time and the sixty-nine weeks is this reading's inference.",
-            "diagnostics": [
-              "Misconception: Daniel 9 reaches 'unto Messiah the Prince'; applying the 69 weeks to modern geopolitical events robs the prophecy of Christ.",
-              "Misconception: the 483 years run from 457 B.C. to A.D. 27, so 164 B.C. is about 190 years too early to be the coming of Messiah the Prince.",
-              "Misconception: Prophetic weeks that reach 'unto Messiah the Prince' are precisely measured time: 69 weeks = 483 prophetic days = 483 calendar years.",
-              ""
             ]
           },
           {
@@ -6201,13 +5858,6 @@ Restore City                        Messiah               Christ                
               "Spring A.D. 31: Christ dies on Calvary, the temple veil is torn from top to bottom, the picture (the earthly sacrifices) meets the real thing (the cross), and the covenant is confirmed in His blood.",
               "The cutting off refers exclusively to the historical destruction of Solomon's temple by Nebuchadnezzar's forces in the 6th century B.C.",
               "Critical scholars claim the cutting off describes the assassination of the Jewish high priest Onias III in 171 B.C. during the Seleucid era."
-            ],
-            "explanation": "'Cut off, but not for himself' means a death that was not for his own sin, and Daniel 9:27 has the sacrifice and the oblation cease in the middle of the week. The last week of seven years opens at the baptism in A.D. 27, so its middle is three and a half years in, at the Passover of spring A.D. 31. Matthew 27:50–51 records the veil torn in two at the moment Jesus died, and this reading takes that tearing as the sign that the sacrifices had reached their end, not as an order from a ruler.",
-            "diagnostics": [
-              "Misconception: In Daniel 9:26–27, Messiah is the antecedent who confirms the covenant; inserting a future tyrant robs Christ of His central prophecy.",
-              "",
-              "Misconception: Daniel 9 looks forward from exile to the future Messiah the Prince, not backward to the destruction of Jerusalem.",
-              "Misconception: some hold that the cut-off one is the high priest Onias III, killed in 171 B.C., because an anointed leader was indeed removed in that period; but Daniel 9:25 runs the weeks to Messiah the Prince, and that death neither confirmed the covenant of verse 27 nor ended the sacrifices."
             ]
           }
         ],
@@ -6722,13 +6372,6 @@ then 1844: 2,300-year sanctuary landing (sitting 8)</pre>
               "It refers to the historical coronation of Caesar Augustus in Rome, establishing the Pax Romana across the Mediterranean basin.",
               "It describes a celestial insurrection in which renegade angelic hosts attempt to overthrow the divine government before the judgment.",
               "In Daniel, 'stand up' (amad) is the verb for a king taking power (11:2–4); Michael is Christ; when He stands, human probation closes, a time of trouble follows, and those written in the book are delivered."
-            ],
-            "explanation": "Daniel uses 'stand up' for kings assuming power (Dan 11:2–4). Hebrews 7:25 is His intercession in this age, until Michael stands; Daniel 12:1 is that standing, when human probation closes. Then trouble, deliverance for those in the book, then resurrection (12:2).",
-            "diagnostics": [
-              "Misconception: Daniel 12:1 is not Cyrus's decree. Ezra 1:1 is Cyrus's first year; 536 is the usual figure for the third year in Daniel 10:1. Daniel 12:1 stands at the culmination of the prophetic march at the end of human history.",
-              "Misconception: Augustus ruled at the rise of the Roman Empire; Daniel 12:1 occurs at the climax of history, followed by the bodily resurrection.",
-              "Misconception: Michael is 'the great prince which standeth for the children of thy people'—the divine Captain and Redeemer, not an angelic rebel.",
-              ""
             ]
           },
           {
@@ -6738,13 +6381,6 @@ then 1844: 2,300-year sanctuary landing (sitting 8)</pre>
               "Daniel 12:2 promises that 'many of them that sleep in the dust of the earth shall awake', while 12:13 assures Daniel he will stand in his lot at the end.",
               "Daniel affirms that human consciousness is permanently extinguished at physical death, leaving no future existence or resurrection for any person.",
               "The professor is correct because Daniel 12 was an uninspired philosophical addition translated from late Greek mythological manuscripts."
-            ],
-            "explanation": "Daniel 12:2 is the awakening of those who sleep in the dust of the earth: 'many of them that sleep in the dust of the earth shall awake.' Daniel 12:13 tells Daniel that he will die and then stand again: 'thou shalt rest, and stand in thy lot at the end of the days.' A promise to stand at the end of the days is a promise of resurrection, because it looks past the rest of the grave. So both verses answer the professor: the Old Testament does teach that the dead will rise. Daniel 12:13 is not a metaphor for the nation either, because it is spoken to one man about his own rest and his own standing.",
-            "diagnostics": [
-              "Misconception: Scripture teaches the unconscious sleep of death awaiting a literal resurrection, completely rejecting cyclical reincarnation.",
-              "",
-              "Misconception: Daniel 12:2 directly refutes annihilation of the righteous, declaring that those who sleep in the dust shall awake to everlasting life.",
-              "Misconception: Daniel was composed in Hebrew and Aramaic; Daniel 12 is authentic Hebrew Scripture. John 5:28–29 is a parallel, not a quotation of Daniel 12."
             ]
           },
           {
@@ -6754,13 +6390,6 @@ then 1844: 2,300-year sanctuary landing (sitting 8)</pre>
               "The time of trouble begins first, then Michael begins His heavenly intercession as though the cross and high-priestly ministry had not occurred.",
               "The time of trouble is an allegorical metaphor for inner personal anxieties and psychological doubts that carries no external eschatological climax.",
               "Michael stands up to terminate human history abruptly while permanently canceling the promised resurrection of sleeping covenant believers."
-            ],
-            "explanation": "Daniel 12:1–2 is sequential: standing up (human probation closes), trouble, deliverance, resurrection.",
-            "diagnostics": [
-              "",
-              "Misconception: Michael does not wait for the trouble to begin His intercession. He intercedes now (Hebrews 7:25) until He stands up (Daniel 12:1); then probation closes and the trouble follows.",
-              "Misconception: 'A time of trouble such as never was' is the climactic historical crisis of earth's final conflict, not merely a subjective mood.",
-              "Misconception: Verse 2 immediately follows with the glorious promise of bodily resurrection to everlasting life, not its cancellation."
             ]
           },
           {
@@ -6770,13 +6399,6 @@ then 1844: 2,300-year sanctuary landing (sitting 8)</pre>
               "Every biological descendant of Abraham according to physical lineage, regardless of personal faith or moral allegiance to the covenant.",
               "Those found written in the book—the register of the delivered covenant remnant, not an imperial roster of worldly rulers possessing earthly power.",
               "No individual names are recorded; the register is an empty allegorical symbol containing no identifiable persons or covenant people of God."
-            ],
-            "explanation": "Deliverance is personal and covenantal. The scroll ends with a book of names, not a new metal. The metals of Daniel 2 were kingdoms, and a kingdom cannot be written in a book. A name can. So the last chapter leaves empires behind and asks a personal question: is your name written there?",
-            "diagnostics": [
-              "Misconception: Worldly rulers and empires pass away; the register that matters is God's heavenly book of life containing His faithful people.",
-              "Misconception: Romans 9:6–8 and Daniel 12 clarify that physical lineage does not guarantee salvation; the register records the faithful redeemed by grace.",
-              "",
-              "Misconception: Scripture presents the book as a real heavenly register of God's covenant saints (Luke 10:20, Phil 4:3, Rev 20:12, 21:27)."
             ]
           },
           {
@@ -6786,13 +6408,6 @@ then 1844: 2,300-year sanctuary landing (sitting 8)</pre>
               "It commands that no ordinary believer may study Daniel until an exclusive clerical hierarchy decodes its hidden symbols through secret traditions.",
               "It renders the previous eleven chapters obsolete, instructing believers to disregard Daniel's prophetic timelines as irrelevant historical relics.",
               "It asserts that comprehending apocalyptic prophecy is completely impossible, warning believers that all biblical prophecy study is futile and vain."
-            ],
-            "explanation": "The words are these. 'But thou, O Daniel, shut up the words, and seal the book, even to the time of the end: many shall run to and fro, and knowledge shall be increased' (Daniel 12:4). And again: 'Go thy way, Daniel: for the words are closed up and sealed till the time of the end' (Daniel 12:9). Then verse 10 says that 'none of the wicked shall understand; but the wise shall understand.' Sealed until the time of the end is a promise of later light, not a ban on faith. Many shall run to and fro, and that running is a searching of the book. The wise is Daniel 12:10. So this charge does two things for the reader of the last sitting. It says the book was meant to be understood at the time of the end, which is where we stand; and it says the understanding is given to the wise, the ones made white and tried, not to the curious.",
-            "diagnostics": [
-              "",
-              "Misconception: The book of Daniel belongs to all believers; 'many shall run to and fro, and knowledge shall be increased' (Dan 12:4).",
-              "Misconception: Daniel 12 is the capstone of the entire unbroken chain from chapter 1 onward; the whole scroll illuminates the end of time.",
-              "Misconception: Daniel 12:10 explicitly promises: 'none of the wicked shall understand; but the wise shall understand.' Study is faith in action."
             ]
           }
         ],

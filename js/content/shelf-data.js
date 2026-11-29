@@ -63,7 +63,7 @@ window.SHELF_DATA = [
   "epoch": "SHEET 06 &bull; DANIEL 6",
   "title": "The Pit of Hunger: The Law of the Medes and Persians, The Open Window, and the Resurrection of Christ",
   "subtitle": "The irrevocable imperial statute, blameless integrity under audit, prayer facing Jerusalem, and the sealed pit set beside the empty tomb.",
-  "scripture": "Daniel 6:1-28 &bull; Babylon, c. 539 B.C.",
+  "scripture": "Daniel 6:1-28 &bull; Babylon, c. 538 B.C.",
   "readTime": "18 min read",
   "infographic": {
    "title": "The Pit of Hunger: The Law of the Medes and Persians, The Open Window, and the Resurrection of Christ"

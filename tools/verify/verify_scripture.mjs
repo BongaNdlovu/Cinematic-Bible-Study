@@ -152,11 +152,8 @@ parsedQuizzes.forEach((quizzes, index) => {
     if (!q || !q.question || !Array.isArray(q.options) || q.options.length !== 4) {
       fail('sheet ' + index + ' question ' + qIdx + ' must have a stem and four options');
     }
-    const correctIdx = typeof q.correct === 'number'
-      ? q.correct
-      : (Array.isArray(q.diagnostics) ? q.diagnostics.indexOf('') : -1);
-    if (correctIdx < 0 || correctIdx > 3) {
-      fail('sheet ' + index + ' question ' + qIdx + ' has an invalid correct index');
+    if ('correct' in q || 'diagnostics' in q || 'explanation' in q) {
+      fail('sheet ' + index + ' question ' + qIdx + ' must not ship client answer keys, diagnostics, or explanations');
     }
   });
 });
@@ -199,7 +196,7 @@ sittingGuides.forEach((guide, index) => {
     fail('sheet ' + index + ' end must say where to go next and name a spotlight control');
   }
 });
-if (sittingGuides[2].end.spotlight !== 'access-open-btn') fail('sheet 2 end must spotlight the access preview control');
+if (sittingGuides[2].end.spotlight !== 'next-sheet-btn') fail('sheet 2 end must spotlight the next-sheet control');
 if (sittingGuides[10].end.spotlight !== 'next-sheet-btn') fail('sheet 10 end must spotlight the complete control, not a missing sheet');
 if (/sheet 11/i.test(sittingGuides[10].end.nextWhy) && !/no sheet 11/i.test(sittingGuides[10].end.nextWhy)) {
   fail('sheet 10 must not invent a twelfth sitting');

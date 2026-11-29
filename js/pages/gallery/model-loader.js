@@ -91,7 +91,31 @@ function prepareModel(model) {
   return model;
 }
 
-export async function loadGLBAsset(key, onLoaded) {
+function failAssetLoad(key, data) {
+  const pending = loadingGlb.get(key) || [];
+  loadingGlb.delete(key);
+  if (!loadProgress.heroAssetCounted) {
+    loadProgress.heroAssetCounted = true;
+    loadProgress.failed = true;
+    loadProgress.loadedCount++;
+    loadProgress.label = 'Hero model failed to load';
+    const errEl = document.getElementById('loading-error');
+    if (errEl) {
+      errEl.textContent = `Could not load models/${data.filename}. The altar may still appear — use Continue to enter the gallery.`;
+      errEl.classList.add('visible');
+    }
+    updateLoadingUI();
+  } else {
+    museumToast(`Could not load ${data.title}`);
+  }
+  pending.forEach((entry) => {
+    if (entry && typeof entry.onError === 'function') {
+      try { entry.onError(); } catch (e) {}
+    }
+  });
+}
+
+export async function loadGLBAsset(key, onLoaded, onError) {
   if (MeshoptDecoder && MeshoptDecoder.ready) {
     try {
       await Promise.race([
@@ -108,39 +132,24 @@ export async function loadGLBAsset(key, onLoaded) {
     return;
   }
   const data = ASSET_REGISTRY[key];
-  if (!data || !data.filename) return;
-  if (loadingGlb.has(key)) {
-    if (onLoaded) loadingGlb.get(key).push(onLoaded);
+  if (!data || !data.filename) {
+    if (typeof onError === 'function') onError();
     return;
   }
-  const waiting = onLoaded ? [onLoaded] : [];
+  if (loadingGlb.has(key)) {
+    if (onLoaded || onError) loadingGlb.get(key).push({ onLoaded, onError });
+    return;
+  }
+  const waiting = (onLoaded || onError) ? [{ onLoaded, onError }] : [];
   loadingGlb.set(key, waiting);
 
   const candidatePaths = [
     MODELS_PREFIX + data.filename
   ];
 
-  function markLoadFailure() {
-    loadingGlb.delete(key);
-    if (!loadProgress.heroAssetCounted) {
-      loadProgress.heroAssetCounted = true;
-      loadProgress.failed = true;
-      loadProgress.loadedCount++;
-      loadProgress.label = 'Hero model failed to load';
-      const errEl = document.getElementById('loading-error');
-      if (errEl) {
-        errEl.textContent = `Could not load models/${data.filename}. The altar may still appear — use Continue to enter the gallery.`;
-        errEl.classList.add('visible');
-      }
-      updateLoadingUI();
-    } else {
-      museumToast(`Could not load ${data.title}`);
-    }
-  }
-
   function tryLoad(idx) {
     if (idx >= candidatePaths.length) {
-      markLoadFailure();
+      failAssetLoad(key, data);
       return;
     }
     loadGLB(
@@ -159,12 +168,13 @@ export async function loadGLBAsset(key, onLoaded) {
           loadProgress.label = `${data.title} mounted`;
           updateLoadingUI();
         }
-        waiting.forEach((done) => {
+        waiting.forEach((entry) => {
+          if (!entry || typeof entry.onLoaded !== 'function') return;
           setTimeout(() => {
             try {
-              done(cloneExhibit(model));
+              entry.onLoaded(cloneExhibit(model));
             } catch (e) {
-              if (key === 'assembled') markLoadFailure();
+              if (key === 'assembled') failAssetLoad(key, data);
             }
           }, 0);
         });

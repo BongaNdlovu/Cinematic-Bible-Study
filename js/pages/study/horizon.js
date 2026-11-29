@@ -2,24 +2,30 @@ import { canAccessSheet, currentSheetIndex, denyLockedSitting, epochAccessible, 
 
     export let currentEpochIndex = 0;
 
+    function lockTitleFor(idx) {
+      if (window.BAJourney && typeof window.BAJourney.lockExplain === 'function') {
+        const note = window.BAJourney.lockExplain('sheet', timelineToSheetMap[idx]);
+        if (note && note.title) return note.title + (note.body ? ' — ' + note.body : '');
+      }
+      return memberLockText('Locked — finish the open sitting first');
+    }
+
+    function applyEpochLock(el, idx, open) {
+      el.classList.toggle('is-locked', !open);
+      el.disabled = !open;
+      if (open) {
+        el.removeAttribute('aria-disabled');
+        el.removeAttribute('title');
+      } else {
+        el.setAttribute('aria-disabled', 'true');
+        el.title = lockTitleFor(idx);
+      }
+    }
+
     export function syncHorizonLocks() {
       document.querySelectorAll('.horizon-card').forEach((card) => {
         const idx = Number(card.dataset.epoch);
-        const open = epochAccessible(idx);
-        card.classList.toggle('is-locked', !open);
-        card.disabled = !open;
-        if (open) {
-          card.removeAttribute('aria-disabled');
-          card.removeAttribute('title');
-        } else {
-          card.setAttribute('aria-disabled', 'true');
-          if (window.BAJourney && typeof window.BAJourney.lockExplain === 'function') {
-            const note = window.BAJourney.lockExplain('sheet', timelineToSheetMap[idx]);
-            card.title = note.title + ' — ' + note.body;
-          } else {
-            card.title = 'Locked — finish the open sitting first';
-          }
-        }
+        applyEpochLock(card, idx, epochAccessible(idx));
       });
       syncEpochLine(currentEpochIndex);
     }
@@ -71,7 +77,7 @@ import { canAccessSheet, currentSheetIndex, denyLockedSitting, epochAccessible, 
       const ptitle = document.getElementById('epoch-plate-title');
       if (plate && epoch.image) plate.src = epoch.image;
       if (kicker) kicker.textContent = epoch.year;
-      if (ptitle) ptitle.textContent = epoch.title.replace(epoch.year + ' — ', '');
+      if (ptitle) ptitle.textContent = epochShortTitle(epoch);
       const h = document.getElementById('epoch-fact-history');
       const p = document.getElementById('epoch-fact-prophecy');
       const t = document.getElementById('epoch-fact-today');
@@ -204,10 +210,8 @@ import { canAccessSheet, currentSheetIndex, denyLockedSitting, epochAccessible, 
       line.querySelectorAll('.epoch-dot').forEach((dot) => {
         const i = Number(dot.dataset.epoch);
         const on = i === epochIdx;
-        const open = epochAccessible(i);
+        applyEpochLock(dot, i, epochAccessible(i));
         dot.classList.toggle('is-active', on);
-        dot.classList.toggle('is-locked', !open);
-        dot.disabled = !open;
         dot.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
     }

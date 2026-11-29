@@ -136,3 +136,96 @@ test("the report says study figures cover consenting readers only and labels the
   assert.match(html, /finished the final sitting \(Daniel 10–12\)/);
   assert.doesNotMatch(html, /finished all eleven sittings|new reader accounts/);
 });
+
+test("Understanding table hides bars when correct is zero or fewer than MIN", () => {
+  const events = [
+    ...people(6, "zero").map((u) => ev("quiz_answer", u, 1, { q: 0, correct: false, attempt: 1 })),
+    ...people(10, "low").map((u, i) => ev("quiz_answer", u, 2, { q: 0, correct: i < 3, attempt: 1 })),
+    ...people(10, "ok").map((u, i) => ev("quiz_answer", u, 3, { q: 0, correct: i < 5, attempt: 1 }))
+  ];
+  const html = render(build({ events, surveys: [], profiles: [] }, { from: FROM, to: TO }));
+  const understanding = html.split("<h2>Understanding</h2>")[1] || "";
+  const rowFor = (name) => understanding.match(new RegExp(`<tr><th>${name}</th>[\\s\\S]*?</tr>`))?.[0] || "";
+  assert.match(rowFor("Daniel 1"), /class="sid-bar is-empty"/);
+  assert.doesNotMatch(rowFor("Daniel 1"), /style="width:/);
+  assert.match(rowFor("Daniel 2"), /class="sid-bar is-empty"/);
+  assert.match(rowFor("Daniel 2"), /fewer than 5 of 10/);
+  assert.doesNotMatch(rowFor("Daniel 2"), /style="width:/);
+  assert.match(rowFor("Daniel 3"), /style="width:50%"/);
+});
+
+test("quiz sitting, overall, active time, ratings, invites, and features require 5 distinct actors", () => {
+  const events = [
+    ...[0, 1, 2, 3, 4].map((q) => ev("quiz_answer", "solo-quiz", 2, { q, correct: true, attempt: 1 })),
+    ...[1, 3, 5, 6, 7].map((s) => ev("quiz_answer", "solo-multi", s, { q: 0, correct: true, attempt: 1 })),
+    ...[0, 1, 2, 3, 4].map(() => ev("sitting_complete", "solo-time", 4, { seconds: 600 })),
+    ...[0, 1, 2, 3, 4].map(() => ev("invite_shared", "solo-invite", 0)),
+    ...[0, 1, 2, 3, 4].map(() => ev("feature_use", "solo-feat", 0, { feature: "theme" }))
+  ];
+  const surveys = [
+    ...[0, 1, 2, 3, 4].map(() => ({ user_id: "solo-pulse", responses: { kind: "sitting_pulse", score: 5 }, created_at: AT })),
+    ...[0, 1, 2, 3, 4].map(() => ({ user_id: "solo-overall", rating: 4, responses: { kind: "exit" }, created_at: AT }))
+  ];
+  const f = build({ events, surveys, profiles: [] }, { from: FROM, to: TO });
+  assert.equal(f.quiz.bySitting[2].answers, 5);
+  assert.equal(f.quiz.bySitting[2].actors, 1);
+  assert.equal(f.quiz.actors, 2);
+  assert.equal(f.funnel[4].timed, 5);
+  assert.equal(f.funnel[4].timedActors, 1);
+  assert.equal(f.feedback.pulse.n, 5);
+  assert.equal(f.feedback.pulse.actors, 1);
+  assert.equal(f.feedback.overall.n, 5);
+  assert.equal(f.feedback.overall.actors, 1);
+  assert.equal(f.reach.invites, 5);
+  assert.equal(f.reach.inviteActors, 1);
+  assert.equal(f.features[0].n, 5);
+  assert.equal(f.features[0].actors, 1);
+  assert.equal(f.highlights.length, 0);
+
+  const html = render(f);
+  assert.doesNotMatch(html, /10 min/);
+  assert.doesNotMatch(html, /100%/);
+  assert.doesNotMatch(html, /5 \/ 5|4 \/ 5/);
+  assert.doesNotMatch(html, />5 uses</);
+  const understanding = html.split("<h2>Understanding</h2>")[1] || "";
+  const daniel2Row = understanding.match(/<tr><th>Daniel 2<\/th>[\s\S]*?<\/tr>/)?.[0] || "";
+  assert.match(daniel2Row, /class="sid-bar is-empty"/);
+  assert.match(daniel2Row, /too few to report/);
+  assert.doesNotMatch(daniel2Row, />5</);
+
+  const validEvents = [
+    ...people(5, "q").map((u, i) => ev("quiz_answer", u, 2, { q: 0, correct: i < 3, attempt: 1 })),
+    ...people(5, "t").map((u) => ev("sitting_complete", u, 4, { seconds: 600 })),
+    ...people(5, "i").map((u) => ev("invite_shared", u, 0)),
+    ...people(5, "f").map((u) => ev("feature_use", u, 0, { feature: "theme" }))
+  ];
+  const validSurveys = [
+    ...people(5, "p").map((u) => ({ user_id: u, responses: { kind: "sitting_pulse", score: 5 }, created_at: AT })),
+    ...people(5, "o").map((u) => ({ user_id: u, rating: 4, responses: { kind: "exit" }, created_at: AT }))
+  ];
+  const vf = build({ events: validEvents, surveys: validSurveys, profiles: [] }, { from: FROM, to: TO });
+  assert.equal(vf.quiz.hardest[0].actors, 5);
+  const vhtml = render(vf);
+  assert.match(vhtml, /10 min/);
+  assert.match(vhtml, /5 \/ 5/);
+  assert.match(vhtml, /4 \/ 5/);
+  assert.match(vhtml, />5 uses</);
+});
+
+test("timestamp filtering compares instants instead of +00:00 vs .000Z strings", () => {
+  const events = [
+    ...people(5, "start").map((u) => ev("sitting_start", u, 0, {}, "2026-07-01T00:00:00+00:00")),
+    ev("sitting_start", "end-boundary", 0, {}, "2026-10-01T00:00:00+00:00"),
+    ev("sitting_start", "tz-before", 0, {}, "2026-07-01T01:00:00+02:00"),
+    ev("sitting_start", "tz-after", 0, {}, "2026-09-30T22:30:00-02:00"),
+    ev("quiz_answer", "u0", 0, { q: 0, correct: false, attempt: 2 }, "2026-08-01T00:00:01+00:00"),
+    ev("quiz_answer", "u0", 0, { q: 0, correct: true, attempt: 2 }, "2026-08-01T00:00:00.500Z")
+  ];
+  const f = build(
+    { events, surveys: [], profiles: [] },
+    { from: FROM, to: TO, countFrom: "2026-07-01T00:00:00+00:00", guestCutoff: "2026-07-01T00:00:00+00:00" }
+  );
+  assert.equal(f.reach.readers, 5);
+  assert.equal(f.incomplete.length, 0);
+  assert.equal(f.quiz.bySitting[0].correct, 1);
+});

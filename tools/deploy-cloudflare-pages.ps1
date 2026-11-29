@@ -11,7 +11,7 @@ if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
 
 robocopy $root $stage /MIR `
-  /XD .git node_modules .vercel qa .img2threejs .chrome_verify_tmp .pages-deploy .kilo originals assets\_glb_preview tools db tests docs backups workers qa-e2e .github .vscode .wrangler __pycache__ _factcheck _mig functions fix-plan `
+  /XD .git node_modules .vercel qa .img2threejs .chrome_verify_tmp .pages-deploy .kilo originals assets\_glb_preview tools db tests docs backups workers qa-e2e .github .vscode .wrangler __pycache__ _factcheck _mig functions fix-plan videos `
   /XF .* *.bak *.pyc *.pyo .env* README.md FIX-PLAN.md package.json package-lock.json server.py .oxlintrc.json vercel.json wrangler.toml start_website.bat .gitignore .vercelignore auth-config.example.js *.example.js *.example.*.js middleware.js __wiring_check.mjs qa_book_reader_full.log skills-lock.json tailwind.study.config.js study-tailwind-src.css glossary-enrichment-overrides.json three.core.js three.module.js sheets-data.js `
   /NFL /NDL /NJH /NJS /nc /ns /np | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed with exit code $LASTEXITCODE" }
@@ -65,6 +65,7 @@ try {
     --project-name=cinematic-bible-study-daniel `
     --branch=main `
     --commit-dirty=true
+  if ($LASTEXITCODE -ne 0) { throw "wrangler pages deploy failed with exit code $LASTEXITCODE" }
 } finally {
   Pop-Location
 }

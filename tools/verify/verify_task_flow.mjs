@@ -40,9 +40,9 @@ assert(audioCss.includes('body.paper-mode #lesson-audio') && audioCss.includes('
 const workbench = read('js/pages/study/workbench.js');
 const scripture = read('js/pages/study/scripture.js');
 assert(workbench.includes('else if (window.navigateSheet) window.navigateSheet(1);') && !workbench.includes('window.loadSheet('), 'the dossier Continue button uses a navigator the study app exports');
-assert(app.includes('if (firstTime) offerCapstone(finishedSheet);'), 'finishing a sitting can open the capstone');
-assert(/function offerCapstone\(finishedSheet\) \{\s*if \(finishedSheet !== 2\) return;/.test(app), 'the capstone follows Sitting 2 only');
-assert(app.includes('wb.getCapstoneData()) return;'), 'a saved capstone is not offered again');
+assert(app.includes('firstTime ? offerCapstone(finishedSheet) : false'), 'finishing a sitting can open the capstone');
+assert(/function offerCapstone\(finishedSheet\) \{\s*if \(finishedSheet !== 2\) return false;/.test(app), 'the capstone follows Sitting 2 only');
+assert(app.includes('wb.getCapstoneData()) return false;'), 'a saved capstone is not offered again');
 assert(/Object\.assign\(window, \{[^}]*\bshowToast\b[^}]*\}\);/.test(app), 'competency toasts reach the study toast');
 assert(scripture.includes('return sheets[key] || null;'), 'an unmapped sitting shows the no-passage message instead of sitting 0');
 {

@@ -1,6 +1,6 @@
 # 5. Performance
 
-**Last verified:** 19 November 2026 (the globe row, Shelf book maps, stylesheet merging and the audit performance table), 16 November 2026
+**Last verified:** 29 November 2026 (the Model cache row), 19 November 2026 (the globe row, Shelf book maps, stylesheet merging and the audit performance table), 16 November 2026
 
 This chapter covers what keeps the site fast: caching, how files load, how the 3D scenes manage memory, and the size budgets that tests enforce.
 
@@ -90,7 +90,7 @@ JavaScript and HTML are **not** minified. Their comments ship to readers as writ
 | Technique | Detail | Code |
 |---|---|---|
 | Compressed models | Meshopt geometry and WebP textures, built by `npm run compress*` from sources in `models/originals/` (not committed) | `tools/compress/` |
-| Model cache | Least-recently-used, 6 models at most. The statue (`assembled` / `full_body`) is always kept; the 3 most recently shown are never evicted. Evicted models are freed from the GPU. | `GLTF_LRU_CAP`, `evictGltfs`, `disposeGltfScene` in `js/pages/gallery/gallery.js` |
+| Model cache | Least-recently-used, 6 models at most. The statue (`assembled` / `full_body`) is always kept; the 3 most recently shown, and the single model on screen (`mountedSingleKey`, since 29 November 2026, audit item 15), are never evicted. Evicted models are freed from the GPU. | `GLTF_LRU_CAP`, `evictGltfs`, `isGltfEvictable`, `disposeGltfScene` in `js/pages/gallery/model-cache.js` |
 | Material copies | Copies made for the gold, clay, wireframe and lighting looks are released when a model is removed. Shared originals are left alone. | `releaseExhibitMaterials` in `js/pages/gallery/gallery.js` (added 12 November 2026) |
 | Hall textures | Up to 4 cached. Since 19 November 2026 a second download of the same image is freed instead of replacing the cached texture. Covered by `tests/unit/audit-coverage-2026-11-19.test.mjs` | `HALL_CACHE_CAP`, `keepHallTex()` in `js/pages/gallery/hall-backdrop.js` |
 | Model downloads in flight | A model asked for again while it is still downloading waits for that download instead of starting another (`loadingGlb` in `js/pages/gallery/model-loader.js`, 19 November 2026). Covered by `tools/verify/verify_audit_followups.mjs` (under reduced motion with a held `lion.glb` response) | `loadingGlb` |

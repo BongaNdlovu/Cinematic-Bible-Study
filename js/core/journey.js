@@ -235,7 +235,7 @@
     }
   }
 
-  function save(partial) {
+  function save(partial, opts) {
     const raw = rawJourney();
     if (raw) {
       try { JSON.parse(raw); } catch (e) {
@@ -249,10 +249,15 @@
     }
     const cur = load();
     const patch = partial || {};
+    const replace = !!(opts && opts.replace);
     const next = normalize(Object.assign({}, cur, patch, { t: Date.now() }));
-    if (patch.station) next.station = Object.assign({}, cur.station, patch.station);
+    if (patch.station && !replace && Object.keys(patch.station).length) {
+      next.station = Object.assign({}, cur.station, patch.station);
+    }
     if (patch.unlocked) next.unlocked = Array.from(new Set(patch.unlocked));
-    if (patch.seenIntro) next.seenIntro = Object.assign({}, cur.seenIntro, patch.seenIntro);
+    if (patch.seenIntro && !replace && Object.keys(patch.seenIntro).length) {
+      next.seenIntro = Object.assign({}, cur.seenIntro, patch.seenIntro);
+    }
     if (patch.termsByUser) next.termsByUser = Object.assign({}, cur.termsByUser, patch.termsByUser);
     if (patch.completedSheets) {
       next.completedSheets = Array.from(new Set(patch.completedSheets.map(Number).filter(function (n) {

@@ -36,6 +36,7 @@
   let step = 0;
   let cursor = 0;
   let saving = false;
+  let noteScreen = false;
   const answers = ["", "", ""];
 
   function done() {
@@ -161,6 +162,7 @@
   }
 
   function paintQuestion() {
+    noteScreen = false;
     const q = STEPS[step];
     root.replaceChildren();
     const frame = field("div");
@@ -185,6 +187,7 @@
   }
 
   function paintNote(title, detail, retry) {
+    noteScreen = true;
     root.replaceChildren();
     const frame = field("div");
     frame.className = "onboard-frame onboard-close";
@@ -213,6 +216,7 @@
   }
 
   function finish() {
+    noteScreen = false;
     document.body.classList.remove("onboard-open");
     unbind();
     if (root && root.parentNode) root.parentNode.removeChild(root);
@@ -320,10 +324,21 @@
     }
   }
 
+  function isNonChoiceButton(target) {
+    if (!target) return false;
+    const tag = target.tagName ? String(target.tagName).toUpperCase() : "";
+    const btn = target.closest ? target.closest("button") : (tag === "BUTTON" ? target : null);
+    if (!btn) return false;
+    const choice = target.closest ? target.closest("[data-choice]") : null;
+    if (choice) return false;
+    if (btn.getAttribute && btn.getAttribute("data-choice") != null) return false;
+    return true;
+  }
+
   function onKey(e) {
     if (!root) return;
     e.stopPropagation();
-    if (saving) return;
+    if (saving || noteScreen) return;
     const q = STEPS[step];
     if (!q) return;
     if (q.typed) {
@@ -346,6 +361,7 @@
       cursor = (cursor + n - 1) % n;
       paintQuestion();
     } else if (e.key === "Enter") {
+      if (isNonChoiceButton(e.target)) return;
       e.preventDefault();
       choose(q.choices[cursor].v);
     } else if (e.key === "Backspace" && step > 0) {

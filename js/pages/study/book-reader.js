@@ -25,7 +25,7 @@
   var PART_SEL = '.part-header';
   var FLOW_ATTRS = ['class', 'hidden', 'open', 'aria-expanded', 'data-cardmin-hidden'];
   var KEY_BLOCK_SEL = '.br-plate, .chain, .mm, .story-stage, .story-read, [role="dialog"], [aria-modal="true"]';
-  var CLICK_SKIP_SEL = 'a, button, input, textarea, select, label, [contenteditable], .term-gloss, [data-term-index], .br-plate';
+  var CLICK_SKIP_SEL = 'a, button, input, textarea, select, label, [contenteditable], .term-gloss, .strongs-gloss, [data-term-index], .br-plate';
   var PATH_NEXT = 'M9 5l7 7-7 7';
   var PATH_PREV = 'M15 5l-7 7 7 7';
   var DASH = '–';
@@ -524,10 +524,12 @@
         setItemSteps(it, steps, Vw);
         var guard = 0;
         while (it.box.scrollWidth > it.box.clientWidth + 1 && guard < 60) {
+          n = Math.max(n, Math.round((it.box.scrollWidth - mo + gap) / (col + gap)));
           steps += 1;
           guard += 1;
           setItemSteps(it, steps, Vw);
         }
+        if (guard > 0) n = Math.max(n, (steps - 1) * spread + 1);
         it.cols = n;
         it.steps = steps;
       }
@@ -1094,7 +1096,7 @@
     }
     if (!inside) return;
     if (k === ' ' || k === 'Spacebar') {
-      if (t.closest && t.closest('button, a, summary')) return;
+      if (t.closest && t.closest('button, a, summary, .strongs-gloss')) return;
       e.preventDefault();
       if (e.shiftKey) prev();
       else next();
@@ -1247,8 +1249,8 @@
   function onFullscreenChange() {
     var s = session;
     if (!s || !s.immersive) return;
-    if (document.fullscreenElement === s.root) s.fsOwned = true;
-    if (s.fsOwned && !document.fullscreenElement) exitImmersive(s);
+    if (document.fullscreenElement === document.documentElement) s.fsOwned = true;
+    if (s.fsOwned && document.fullscreenElement !== document.documentElement) exitImmersive(s);
   }
 
   function enterImmersive(s) {
@@ -1256,9 +1258,9 @@
     s.immersive = true;
     s.root.classList.add('br-immersive');
     document.documentElement.classList.add('br-immersive-open');
-    if (s.root.requestFullscreen && !document.fullscreenElement) {
+    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
       try {
-        var p = s.root.requestFullscreen();
+        var p = document.documentElement.requestFullscreen();
         if (p && p.catch) p.catch(function () {});
       } catch (err) {
         s.fsOwned = false;
@@ -1272,7 +1274,7 @@
     s.immersive = false;
     s.root.classList.remove('br-immersive');
     document.documentElement.classList.remove('br-immersive-open');
-    if (s.fsOwned && document.fullscreenElement === s.root && document.exitFullscreen) {
+    if (s.fsOwned && document.fullscreenElement === document.documentElement && document.exitFullscreen) {
       try {
         var p = document.exitFullscreen();
         if (p && p.catch) p.catch(function () {});
@@ -1431,7 +1433,7 @@
       s.immersive = false;
       s.root.classList.remove('br-immersive');
       document.documentElement.classList.remove('br-immersive-open');
-      if (s.fsOwned && document.fullscreenElement === s.root && document.exitFullscreen) {
+      if (s.fsOwned && document.fullscreenElement === document.documentElement && document.exitFullscreen) {
         try {
           var p = document.exitFullscreen();
           if (p && p.catch) p.catch(function () {});

@@ -1157,6 +1157,12 @@
       font-weight: 600;
       border-color: var(--gold-light);
     }
+    #nar-study-link {
+      display: flex;
+    }
+    #nar-study-link[hidden] {
+      display: none !important;
+    }
     .diag-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { onRequest } from "../../functions/_middleware.js";
 import { ExhibitRateGate } from "../../workers/exhibit-rate-gate/src/index.js";
@@ -343,26 +344,83 @@ async function edgeHiddenPaths() {
   return "operator files 404 locally and on the live site; framing and sniffing are blocked";
 }
 
-function quizBundleHasNoKey() {
-  browser();
-  loadScript("js/content/sheets-data.js");
-  const sheets = global.window.sheetsData;
-  if (!Array.isArray(sheets) || sheets.length !== 11) throw new Error("eleven sittings did not load");
+function assertNoClientQuizSecrets(sheets, sourceLabel) {
+  if (!Array.isArray(sheets) || sheets.length !== 11) {
+    throw new Error(sourceLabel + ": eleven sittings did not load");
+  }
   let total = 0;
   sheets.forEach((sheet, sitting) => {
+    if (!Array.isArray(sheet.quizzes) || sheet.quizzes.length === 0) {
+      throw new Error(sourceLabel + ": sitting " + sitting + " has no quizzes");
+    }
     sheet.quizzes.forEach((quiz, qIdx) => {
       total += 1;
-      if ("correct" in quiz) throw new Error("sitting " + sitting + " question " + qIdx + " ships a correct index");
-      if (!Array.isArray(quiz.diagnostics) || quiz.diagnostics.length !== quiz.options.length) {
-        throw new Error("sitting " + sitting + " question " + qIdx + " diagnostics do not match the options");
+      if ("correct" in quiz || "correct_idx" in quiz || "correct_note" in quiz) {
+        throw new Error(sourceLabel + ": sitting " + sitting + " question " + qIdx + " ships a correct index");
       }
-      if (quiz.diagnostics.some((line) => /^correct/i.test(line))) {
-        throw new Error("sitting " + sitting + " question " + qIdx + " ships the answer note");
+      if ("diagnostics" in quiz) {
+        throw new Error(sourceLabel + ": sitting " + sitting + " question " + qIdx + " ships diagnostics");
+      }
+      if ("explanation" in quiz) {
+        throw new Error(sourceLabel + ": sitting " + sitting + " question " + qIdx + " ships explanation");
       }
     });
   });
-  if (total !== 55) throw new Error("expected 55 quizzes, found " + total);
-  return "55 quizzes ship with no correct index and no answer note";
+  if (total !== 55) throw new Error(sourceLabel + ": expected 55 quizzes, found " + total);
+}
+
+function createContentSandbox() {
+  const box = {
+    URLSearchParams,
+    location: {
+      hostname: "cinematic-bible-study-daniel.pages.dev",
+      href: "https://cinematic-bible-study-daniel.pages.dev/study.html",
+      origin: "https://cinematic-bible-study-daniel.pages.dev",
+      pathname: "/study.html",
+      search: "",
+      hash: ""
+    },
+    localStorage: { getItem: () => null },
+    document: {
+      getElementById: () => null,
+      createElement: () => ({ addEventListener() {}, remove() {} }),
+      head: { appendChild() {} }
+    }
+  };
+  box.window = box;
+  vm.createContext(box);
+  return box;
+}
+
+export function quizBundleHasNoKey(rootDir = ROOT) {
+  const readAt = (rel) => fs.readFileSync(path.join(rootDir, rel), "utf8");
+
+  const dataBox = createContentSandbox();
+  vm.runInContext(readAt("js/content/sheets-data.js"), dataBox, { filename: "sheets-data.js" });
+  assertNoClientQuizSecrets(dataBox.sheetsData, "js/content/sheets-data.js");
+
+  const sheetsBox = createContentSandbox();
+  vm.runInContext(readAt("js/content/sheets/index.js"), sheetsBox, { filename: "sheets/index.js" });
+  if (!Array.isArray(sheetsBox.sheetsData) || sheetsBox.sheetsData.length !== 11) {
+    throw new Error("js/content/sheets/index.js: eleven sittings did not load");
+  }
+  sheetsBox.sheetsData.forEach((stub, sitting) => {
+    if ("quizzes" in stub || "diagnostics" in stub || "explanation" in stub || "correct" in stub) {
+      throw new Error("js/content/sheets/index.js: sitting " + sitting + " stub ships quiz data");
+    }
+  });
+  const sheetsDir = path.join(rootDir, "js/content/sheets");
+  const chunkFiles = fs.readdirSync(sheetsDir)
+    .filter((name) => name.endsWith(".js") && name !== "index.js")
+    .sort();
+  if (chunkFiles.length !== 11) {
+    throw new Error("js/content/sheets: expected 11 sitting files, found " + chunkFiles.length);
+  }
+  for (const file of chunkFiles) {
+    vm.runInContext(readAt(path.join("js/content/sheets", file)), sheetsBox, { filename: file });
+  }
+  assertNoClientQuizSecrets(sheetsBox.sheetsData, "js/content/sheets/*");
+  return "55 quizzes across sheets-data.js and sheets/* ship with no correct index, diagnostics, or explanation";
 }
 
 async function quizFailsClosed() {
@@ -550,9 +608,21 @@ function freePort() {
   });
 }
 
+export function findPython(probe = spawnSync, platform = process.platform) {
+  const candidates = platform === "win32"
+    ? [["py", ["-3"]], ["python", []], ["python3", []]]
+    : [["python3", []], ["python", []], ["py", ["-3"]]];
+  for (const [cmd, args] of candidates) {
+    const res = probe(cmd, [...args, "--version"], { stdio: "ignore", windowsHide: true });
+    if (!res.error && res.status === 0) return [cmd, args];
+  }
+  throw new Error("no Python 3 interpreter found");
+}
+
 async function devServerTraversal() {
   const port = await freePort();
-  const child = spawn("py", ["-3", "server.py", "--no-browser"], {
+  const [pyCmd, pyArgs] = findPython();
+  const child = spawn(pyCmd, [...pyArgs, "server.py", "--no-browser"], {
     cwd: ROOT,
     env: { ...process.env, PORT: String(port), PYTHONUNBUFFERED: "1" },
     windowsHide: true
@@ -806,9 +876,7 @@ async function liveDeskClosed() {
   const graduates = await api("POST", "/rest/v1/rpc/exhibit_graduates", {});
   const issue = await api("POST", "/rest/v1/rpc/issue_exhibit_certificate", { p_name: "pen" });
   const denied = [author, help, helpWrite, publish, inbox, receipt, receipts, trigger, replies, mine, thread, reply, seen, certificates, graduates, issue];
-  denied.forEach((res) => {
-    if (res.status === 200 || res.status === 201) throw new Error("anonymous desk call stored or returned data");
-  });
+  assertAnonymousDeskDenied(denied);
   const reviewUser = await api("GET", "/rest/v1/exhibit_reviews?select=user_id");
   if (reviewUser.status === 200) throw new Error("anonymous key read review account ids");
   const publicReviews = await api("POST", "/rest/v1/rpc/exhibit_public_reviews", { p_limit: 60 });
@@ -822,6 +890,14 @@ async function liveDeskClosed() {
   return "notices are public text only; help notes, replies, receipts, inbox, and review account ids stay closed";
 }
 
+export function assertAnonymousDeskDenied(responses) {
+  responses.forEach((res) => {
+    if (res.status === 200 || res.status === 201 || res.status === 204) {
+      throw new Error("anonymous desk call stored or returned data");
+    }
+  });
+}
+
 const tests = [
   ["PT-01", "Edge page cap is per address", edgePageCap],
   ["PT-02", "Static reads do not spend the page cap", edgeStaticOutsideCap],
@@ -830,7 +906,7 @@ const tests = [
   ["PT-05", "Forwarded-for spoofing does not pick the bucket", edgeSpoofedForwarding],
   ["PT-06", "Rate proxy rejects bad secrets and fails closed", edgeRateProxyClosed],
   ["PT-07", "Operator files and framing stay closed", edgeHiddenPaths],
-  ["PT-08", "Shipped quizzes contain no answer key", quizBundleHasNoKey],
+  ["PT-08", "Shipped quizzes contain no answer key", () => quizBundleHasNoKey(ROOT)],
   ["PT-09", "Quiz grading fails closed", quizFailsClosed],
   ["PT-10", "Sign-in is capped, same-origin, and scrubbed", authCapRedirectAndErrors],
   ["PT-11", "Browser event flush stops at 60 a minute", clientEventSpamCap],
@@ -850,23 +926,29 @@ const tests = [
 
 if (tests.length !== 23) throw new Error("expected 23 tests, found " + tests.length);
 
-const results = [];
-for (const [id, title, fn] of tests) {
-  const started = Date.now();
-  try {
-    const detail = await fn();
-    results.push({ id, title, ok: true, detail, ms: Date.now() - started });
-  } catch (err) {
-    results.push({ id, title, ok: false, detail: err.message, ms: Date.now() - started });
+export async function main() {
+  const results = [];
+  for (const [id, title, fn] of tests) {
+    const started = Date.now();
+    try {
+      const detail = await fn();
+      results.push({ id, title, ok: true, detail, ms: Date.now() - started });
+    } catch (err) {
+      results.push({ id, title, ok: false, detail: err.message, ms: Date.now() - started });
+    }
   }
+
+  let failed = 0;
+  results.forEach((result) => {
+    const mark = result.ok ? "PASS" : "FAIL";
+    if (!result.ok) failed += 1;
+    console.log(mark + " " + result.id + " " + result.title + " (" + result.ms + "ms)");
+    console.log("  " + result.detail);
+  });
+  console.log(results.length - failed + " passed, " + failed + " failed, " + tests.length + " tests");
+  process.exit(failed > 0 ? 1 : 0);
 }
 
-let failed = 0;
-results.forEach((result) => {
-  const mark = result.ok ? "PASS" : "FAIL";
-  if (!result.ok) failed += 1;
-  console.log(mark + " " + result.id + " " + result.title + " (" + result.ms + "ms)");
-  console.log("  " + result.detail);
-});
-console.log(results.length - failed + " passed, " + failed + " failed, " + tests.length + " tests");
-process.exit(failed > 0 ? 1 : 0);
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}
