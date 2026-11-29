@@ -92,7 +92,7 @@
     }
 
     const { stage, tiles, globeHost, stone, loadEl, chapter, overture, cartouche, legend, dossier, hint, credit, timeline, prevBtn, nextBtn, track, playBtn, scrubPath, scrubMax, scrub, scrubInput, bases } = window.MapDom.buildMapDom({ cinematic, globeFailed, root, setYear, stopPlayback, yearOpen });
-    const { addRuler, applyOverlayOpacity, applySheet, clearSiteLayers, currentEpoch, currentPolities, destroyLeaflet, drawOverlays, findMapItem, globeItems, markBase, markerCopy, nearestOpenEpoch, openDossier, openEpochDossier, pickItem, resize, routeFor, scrubPreview, scrubRead, selectPolity, setBasemap, setViewParam, showChapter, showFootprint, showLoadFailure, stepYear, yearIndex } = window.MapRender.make({ bases, chapter, cinematic, clampSheetIndex, closeDossier, dossier, dossierBodyHtml, esc, initLeaflet, isLessonId, lessonOverlay, loadEl, nodeOpen, opts, playRoute, root, scrub, scrubPath, setBeacon, setYear, sheetPack, showMap, start, state, stopPlayback, syncGlobe, yearOpen });
+    const { addRuler, applyOverlayOpacity, applySheet, clearSiteLayers, currentEpoch, currentPolities, destroyLeaflet, drawOverlays, findMapItem, globeItems, markBase, markerCopy, nearestOpenEpoch, openDossier, openEpochDossier, pickItem, resize, routeFor, scrubPreview, scrubRead, selectPolity, setBasemap, setViewParam, showChapter, showFootprint, showLoadFailure, stepYear, yearIndex } = window.MapRender.make({ bases, cancelRoute: () => { routeRun++; }, chapter, cinematic, clampSheetIndex, closeDossier, dossier, dossierBodyHtml, esc, initLeaflet, isLessonId, lessonOverlay, loadEl, nodeOpen, opts, playRoute, root, scrub, scrubPath, setBeacon, setYear, sheetPack, showMap, start, state, stopPlayback, syncGlobe, yearOpen });
     const viewBtn = bases.querySelector(".cmap-view-btn");
     if (globeFailed) viewBtn.remove();
     const layers = el("div", { class: "cmap-layers", id: "cmap-layers-panel" },
@@ -139,6 +139,7 @@
         ? (DATA.routes || []).filter((r) => r.yearIds.indexOf(ep.id) !== -1).map((r) => r.stops.map((s) => [s.lat, s.lon]))
         : [];
       globe.setRoutes(routes);
+      if (typeof globe.setOverlayOpacity === "function") globe.setOverlayOpacity(state.overlayOpacity);
     }
 
     function ensureGlobe() {
@@ -186,6 +187,7 @@
     }
 
     function showMap(center, zoom) {
+      globeAsk = null;
       if (state.view === "map") return;
       state.view = "map";
       if (state.lmap && center) state.lmap.setView([center.lat, center.lon], zoom || 5, { animate: false });
@@ -199,12 +201,9 @@
     }
 
     viewBtn.addEventListener("click", () => {
-      if (state.view === "globe") {
-        const v = globe.view();
-        showMap({ lat: v.lat, lon: v.lon }, tileZoom(currentEpoch()));
-      } else {
-        showGlobe();
-      }
+      if (state.view === "globe") { const v = globe.view(); showMap({ lat: v.lat, lon: v.lon }, tileZoom(currentEpoch())); return; }
+      if (globeAsk) { globeAsk = null; viewBtn.setAttribute("aria-pressed", "false"); viewBtn.classList.remove("active"); return; }
+      showGlobe();
     });
 
     function pickFromGlobe(id) {
@@ -515,6 +514,7 @@
           await new Promise((r) => setTimeout(r, REDUCE ? 200 : 2600));
         }
       }
+      if (!state.playing || run !== playRun) return;
       stopPlayback();
     }
 
@@ -537,6 +537,7 @@
       compare.addEventListener("input", () => {
         state.overlayOpacity = Number(compare.value) / 100;
         applyOverlayOpacity();
+        if (globe && typeof globe.setOverlayOpacity === "function") globe.setOverlayOpacity(state.overlayOpacity);
       });
     }
     const searchInput = searchBox.querySelector("input");

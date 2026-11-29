@@ -20,6 +20,7 @@ export function create(container, options) {
   let borderObj = null;
   let fillObj = null;
   let routeGroup = null;
+  let overlayOpacity = 1;
   const patchGroup = new THREE.Group();
   scene.add(patchGroup);
   const patches = new Map();
@@ -573,6 +574,7 @@ export function create(container, options) {
     fillObj = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     fillObj.renderOrder = 3;
     scene.add(fillObj);
+    applyOverlayOpacity();
   }
 
   function setBorders(features) {
@@ -608,6 +610,7 @@ export function create(container, options) {
     borderObj = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false }));
     borderObj.renderOrder = 4;
     scene.add(borderObj);
+    applyOverlayOpacity();
     kick();
   }
 
@@ -643,6 +646,32 @@ export function create(container, options) {
       }
     });
     scene.add(routeGroup);
+    applyOverlayOpacity();
+    kick();
+  }
+
+  function applyOverlayOpacity() {
+    const on = overlayOpacity > 0;
+    if (fillObj) {
+      fillObj.material.opacity = overlayOpacity;
+      fillObj.visible = on;
+    }
+    if (borderObj) {
+      borderObj.material.opacity = 0.95 * overlayOpacity;
+      borderObj.visible = on;
+    }
+    if (routeGroup) {
+      routeGroup.traverse((child) => {
+        if (child.material) child.material.opacity = 0.92 * overlayOpacity;
+      });
+      routeGroup.visible = on;
+    }
+  }
+
+  function setOverlayOpacity(v) {
+    const n = Number(v);
+    overlayOpacity = clamp(Number.isFinite(n) ? n : 1, 0, 1);
+    applyOverlayOpacity();
     kick();
   }
 
@@ -718,6 +747,7 @@ export function create(container, options) {
     setPins: setPins,
     setBorders: setBorders,
     setRoutes: setRoutes,
+    setOverlayOpacity: setOverlayOpacity,
     setBeacon: setBeacon,
     show: show,
     hide: hide,

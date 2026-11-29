@@ -53,7 +53,7 @@
   const SAT_TILE = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/";
 
   function make(deps) {
-    const { bases, chapter, cinematic, clampSheetIndex, closeDossier, dossier, dossierBodyHtml, esc, initLeaflet, isLessonId, lessonOverlay, loadEl, nodeOpen, opts, playRoute, root, scrub, scrubPath, setBeacon, setYear, sheetPack, showMap, start, state, stopPlayback, syncGlobe, yearOpen } = deps;
+    const { bases, cancelRoute, chapter, cinematic, clampSheetIndex, closeDossier, dossier, dossierBodyHtml, esc, initLeaflet, isLessonId, lessonOverlay, loadEl, nodeOpen, opts, playRoute, root, scrub, scrubPath, setBeacon, setYear, sheetPack, showMap, start, state, stopPlayback, syncGlobe, yearOpen } = deps;
 
     function markBase(name) {
       bases.querySelectorAll("button[data-base]").forEach((b) => b.classList.toggle("active", b.dataset.base === name));
@@ -154,6 +154,7 @@
     function openDossier(d, dossierOpts) {
       const pin = d.kind !== "epoch" && !d.routeStop;
       const keepYearFlight = !!(dossierOpts && dossierOpts.keepYearFlight);
+      if (!d.routeStop && cancelRoute) cancelRoute();
       if (window.Insights && pin) window.Insights.track('map_pin', state.sheetIndex, { id: d.id || d.title || '' });
       if (d.kind !== "epoch" && !keepYearFlight) state.yearGen++;
       dropEventParam(pin ? d.id : null);

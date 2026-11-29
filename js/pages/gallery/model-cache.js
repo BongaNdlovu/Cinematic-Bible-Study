@@ -1,4 +1,4 @@
-import { activeAssetKey, loadedGLTFScenes } from '/js/pages/gallery/gallery.js';
+import { activeAssetKey, loadedGLTFScenes, mountedSingleKey } from '/js/pages/gallery/gallery.js';
 
 // Models are big (4.5-9.5 MB decoded), so only a handful stay cached.
 // The boot pair (colossus + its 'full_body' alias) is permanent; everything
@@ -19,7 +19,10 @@ export function rememberShownKey(key) {
 }
 
 export function isGltfEvictable(key) {
-  return !GLTF_PERMANENT[key] && key !== activeAssetKey && gltfRecentlyShown.indexOf(key) === -1;
+  return !GLTF_PERMANENT[key]
+    && key !== activeAssetKey
+    && key !== mountedSingleKey
+    && gltfRecentlyShown.indexOf(key) === -1;
 }
 
 export function disposeGltfScene(model) {
