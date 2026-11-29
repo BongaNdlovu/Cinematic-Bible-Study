@@ -191,6 +191,7 @@ import { escapeStudy } from '/js/pages/study/references.js';
       let pointerStartX = null;
       let returnFocus = null;
       let closeTimer = 0;
+      let activeCloseEnd = null;
       let openFrame = 0;
       let shiftFrame = 0;
       let retireTimer = 0;
@@ -363,6 +364,11 @@ import { escapeStudy } from '/js/pages/study/references.js';
       // both pictures half-transparent at once, and the ground shows through.
       // A token throws away a load that resolves after the reader has moved on.
       let photoSeq = 0;
+      const clearPhotoEnds = () => {
+        readPhotos.forEach((layer) => {
+          if (layer.__photoEnd) { layer.removeEventListener('transitionend', layer.__photoEnd); layer.__photoEnd = null; }
+        });
+      };
       const refreshHasPhoto = () => {
         const any = readPhotos.some((layer) => !!layer.getAttribute('src'));
         reader.classList.toggle('has-photo', any);
@@ -371,15 +377,21 @@ import { escapeStudy } from '/js/pages/study/references.js';
         if (token !== photoSeq) return;
         readPhotos.forEach((other) => { if (other !== keep) other.classList.remove('is-current'); });
       };
+      const clearPhotoWatches = () => {
+        readPhotos.forEach((layer) => {
+          if (layer.__photoWatch) layer.__photoWatch.abort();
+          layer.__photoWatch = null;
+        });
+      };
       const setPhoto = (src, prime) => {
         if (!readPhotos.length) return;
         window.clearTimeout(retireTimer);
         retireTimer = 0;
+        clearPhotoEnds();
         if (!src) {
           photoSeq += 1;
+          clearPhotoWatches();
           readPhotos.forEach((layer) => {
-            if (layer.__photoWatch) layer.__photoWatch.abort();
-            layer.__photoWatch = null;
             layer.classList.remove('is-current');
             layer.removeAttribute('src');
             layer.style.transition = '';
@@ -441,15 +453,18 @@ import { escapeStudy } from '/js/pages/study/references.js';
               layer.classList.add('is-current');
               const done = (event) => {
                 if (event.target !== layer || event.propertyName !== 'opacity') return;
-                if (token !== photoSeq) return;
                 layer.removeEventListener('transitionend', done);
+                if (layer.__photoEnd === done) layer.__photoEnd = null;
+                if (token !== photoSeq) return;
                 window.clearTimeout(retireTimer);
                 retireTimer = 0;
                 retireOthers(layer, token);
               };
+              layer.__photoEnd = done;
               layer.addEventListener('transitionend', done);
               retireTimer = window.setTimeout(() => {
                 layer.removeEventListener('transitionend', done);
+                if (layer.__photoEnd === done) layer.__photoEnd = null;
                 retireOthers(layer, token);
               }, 1600);
             });
@@ -550,7 +565,7 @@ import { escapeStudy } from '/js/pages/study/references.js';
       // Layers the page can stack above the reader. Each runs its own Escape
       // handler on the document, so the reader has to stand down while one is
       // open rather than stopping propagation ahead of it.
-      const ABOVE_READER = '#infographic-modal, #certificate-panel, #certificate-review-modal';
+      const ABOVE_READER = '.term-page-overlay:not(.is-closing), #infographic-modal, #certificate-panel, #certificate-review-modal';
       /* A full-screen diagram is a layer the reader can be opened from and above
          — a citation chip in a comparison column opens a reference row, which is
          the reader. It therefore joins the list rather than stopping Escape
@@ -579,13 +594,15 @@ import { escapeStudy } from '/js/pages/study/references.js';
         }
         go(current + (event.key === 'ArrowRight' ? 1 : -1), true);
       }
-      const clearShiftTimer = () => {
-        window.cancelAnimationFrame(shiftFrame);
-        shiftFrame = 0;
+      const clearShiftTimer = () => { window.cancelAnimationFrame(shiftFrame); shiftFrame = 0; };
+      const clearCloseWatch = () => {
+        window.clearTimeout(closeTimer);
+        closeTimer = 0;
+        if (activeCloseEnd) { reader.removeEventListener('transitionend', activeCloseEnd); activeCloseEnd = null; }
       };
       const closeRead = () => {
         if (reader.hidden) return;
-        window.clearTimeout(closeTimer);
+        clearCloseWatch();
         window.cancelAnimationFrame(openFrame);
         document.removeEventListener('keydown', onDocumentKey, true);
         reader.classList.remove('is-open');
@@ -594,18 +611,13 @@ import { escapeStudy } from '/js/pages/study/references.js';
         photoSeq += 1;
         window.clearTimeout(retireTimer);
         retireTimer = 0;
-        // Stop the panel's entry animation from being re-armed on the way out.
+        clearPhotoEnds();
         clearShiftTimer();
-        // The overlay is faded, not cut: hide it once the fade has run. A timer
-        // backs up the transition event, which a hidden tab will never deliver.
-        // `is-closing` marks the fade-out in flight: a reopen clears it, so a
-        // late transitionend or timer can never hide an overlay the reader has
-        // already opened again.
         reader.classList.add('is-closing');
         const finish = () => {
+          clearCloseWatch();
           if (!reader.classList.contains('is-closing')) return;
           reader.classList.remove('is-closing');
-          reader.removeEventListener('transitionend', onEnd);
           reader.hidden = true;
           reader.classList.remove('is-open', 'has-photo');
           // Drop the artwork so the next open fades its own movement up from
@@ -624,6 +636,7 @@ import { escapeStudy } from '/js/pages/study/references.js';
           if (backTo && typeof backTo.focus === 'function' && backTo.isConnected) backTo.focus();
         };
         const onEnd = (event) => { if (event.target === reader && event.propertyName === 'opacity') finish(); };
+        activeCloseEnd = onEnd;
         reader.addEventListener('transitionend', onEnd);
         closeTimer = window.setTimeout(finish, 900);
       };
@@ -631,10 +644,14 @@ import { escapeStudy } from '/js/pages/study/references.js';
         stopPlayback();
         // The panel belongs to the stage, and the stage goes inert underneath.
         closeBridge(false);
-        window.clearTimeout(closeTimer);
+        clearCloseWatch();
+        window.cancelAnimationFrame(openFrame);
+        const wasActive = !reader.hidden;
         // Cancel any fade-out still in flight: this open wins.
         reader.classList.remove('is-closing');
-        returnFocus = document.activeElement;
+        if ((!wasActive || !returnFocus) && document.activeElement && !reader.contains(document.activeElement)) {
+          returnFocus = document.activeElement;
+        }
         document.body.appendChild(reader);
         stage.inert = true;
         reader.hidden = false;
@@ -678,34 +695,32 @@ import { escapeStudy } from '/js/pages/study/references.js';
         document.removeEventListener('keydown', onDocumentKey, true);
         document.removeEventListener('click', onDocumentClick);
         document.removeEventListener('keydown', onBridgeKey, true);
-        window.clearTimeout(closeTimer);
+        clearCloseWatch();
+        clearPhotoEnds();
+        clearPhotoWatches();
         window.clearTimeout(retireTimer);
         window.cancelAnimationFrame(shiftFrame);
         window.cancelAnimationFrame(openFrame);
+        returnFocus = null;
         stage.inert = false;
         if (stage.isConnected) stage.appendChild(reader);
       };
+      const isControlClick = (event) => !!(event.target && event.target.closest && event.target.closest('.chain-cite, .term-gloss, .strongs-gloss'));
       cards.forEach((card, index) => card.addEventListener('click', (event) => {
-        if (event.target.closest('.chain-cite')) return;
-        if (index !== current) go(index, true);
-        else openRead();
+        if (!isControlClick(event)) { if (index !== current) go(index, true); else openRead(); }
       }));
       readCards.forEach((card, index) => card.addEventListener('click', (event) => {
-        if (event.target.closest('.chain-cite')) return;
-        if (index !== current) go(index, true);
+        if (!isControlClick(event) && index !== current) go(index, true);
       }));
       launch.addEventListener('click', openRead);
       readBack.addEventListener('click', closeRead);
       if (readProgress) {
         readProgress.addEventListener('click', (event) => {
           const pip = event.target.closest('[data-read-pip]');
-          if (!pip) return;
-          go(Number(pip.getAttribute('data-read-pip')), true);
+          if (pip) go(Number(pip.getAttribute('data-read-pip')), true);
         });
       }
-      reader.addEventListener('click', (event) => {
-        if (event.target.closest('.chain-cite')) closeRead();
-      });
+      reader.addEventListener('click', (event) => { if (event.target.closest('.chain-cite')) closeRead(); });
       readPrev.addEventListener('click', () => go(current - 1, true));
       readNext.addEventListener('click', () => go(current + 1, true));
       // Escape and the arrows are handled once, at the document, so they work
@@ -723,22 +738,16 @@ import { escapeStudy } from '/js/pages/study/references.js';
         if (event.key === 'ArrowRight') { event.preventDefault(); go(current + 1, true); }
         if (event.key === 'ArrowLeft') { event.preventDefault(); go(current - 1, true); }
       });
-      viewport.addEventListener('pointerdown', (event) => { pointerStartX = event.clientX; });
-      viewport.addEventListener('pointerup', (event) => {
-        if (pointerStartX === null) return;
-        const delta = event.clientX - pointerStartX;
-        pointerStartX = null;
-        if (Math.abs(delta) > 45) go(current + (delta < 0 ? 1 : -1), true);
+      [viewport, deck].forEach((box) => {
+        box.addEventListener('pointerdown', (event) => { pointerStartX = event.clientX; });
+        box.addEventListener('pointerup', (event) => {
+          if (pointerStartX === null) return;
+          const delta = event.clientX - pointerStartX;
+          pointerStartX = null;
+          if (Math.abs(delta) > 45) go(current + (delta < 0 ? 1 : -1), true);
+        });
+        box.addEventListener('pointercancel', () => { pointerStartX = null; });
       });
-      viewport.addEventListener('pointercancel', () => { pointerStartX = null; });
-      deck.addEventListener('pointerdown', (event) => { pointerStartX = event.clientX; });
-      deck.addEventListener('pointerup', (event) => {
-        if (pointerStartX === null) return;
-        const delta = event.clientX - pointerStartX;
-        pointerStartX = null;
-        if (Math.abs(delta) > 45) go(current + (delta < 0 ? 1 : -1), true);
-      });
-      deck.addEventListener('pointercancel', () => { pointerStartX = null; });
       play.addEventListener('click', () => {
         if (timer !== null) { stopPlayback(); return; }
         if (current === cards.length - 1) go(0, false);
@@ -761,6 +770,8 @@ import { escapeStudy } from '/js/pages/study/references.js';
       // figure holds) would stay alive. releaseSheetFigures() calls this.
       figure.__storyRelease = () => {
         stopPlayback();
+        closeBridge(false);
+        reader.disarmStoryReader();
         document.removeEventListener('visibilitychange', onHide);
       };
 
@@ -770,10 +781,7 @@ import { escapeStudy } from '/js/pages/study/references.js';
         panel.hidden = !open;
         if (!open) { stopPlayback(); closeBridge(false); closeRead(); }
       };
-      toggle.addEventListener('click', () => {
-        const open = toggle.getAttribute('aria-expanded') !== 'false';
-        setOpen(!open);
-      });
+      toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') === 'false'));
       render();
 
       // A flow keeps its own stack visible and reuses this reader as its scene

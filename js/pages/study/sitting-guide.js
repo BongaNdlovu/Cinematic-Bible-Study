@@ -1,4 +1,4 @@
-import { currentSheetIndex, sheetQuizComplete, updateNextGate } from '/js/pages/study/study-app.js';
+import { canAdvancePath, currentSheetIndex, sheetQuizComplete, updateNextGate } from '/js/pages/study/study-app.js';
 
     export let sittingGuideMode = null;
     export let endCardShownForSheet = -1;
@@ -112,7 +112,8 @@ import { currentSheetIndex, sheetQuizComplete, updateNextGate } from '/js/pages/
     }
 
     export function maybeShowEndGuide() {
-      if (!sheetQuizComplete()) return;
+      if (!sheetQuizComplete() || !canAdvancePath()) return;
+      if (window.StudyTaskFlow?.isOpen?.()) return;
       if (endCardShownForSheet === currentSheetIndex) return;
       if (sittingGuideMode === 'intro') return;
       showEndGuide(currentSheetIndex);

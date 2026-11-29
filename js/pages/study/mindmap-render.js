@@ -230,6 +230,7 @@
           '</button>' +
         '</nav>';
 
+      dom.viewport = host.querySelector('.mm-viewport');
       dom.world = host.querySelector('.mm-world');
       dom.stage = host.querySelector('.mm-stage');
       dom.scenes = host.querySelector('.mm-scenes');
@@ -319,10 +320,11 @@
          centre: a curve dipping below the head line. */
       links.forEach((link, i) => {
         const delay = lastHead + 0.5 + i * 0.25;
-        const path = svgEl('path', {
-          class: 'mm-link mm-cross-link' + (link.route === 'spine' ? ' is-spine' : ' is-dashed'),
-          pathLength: '1'
-        });
+        const attrs = {
+          class: 'mm-link mm-cross-link' + (link.route === 'spine' ? ' is-spine' : ' is-dashed')
+        };
+        if (link.route === 'spine') attrs.pathLength = '1';
+        const path = svgEl('path', attrs);
         path.style.setProperty('--d', delay.toFixed(2) + 's');
         path.style.setProperty('--dur', '0.7s');
         dom.cross.appendChild(path);
@@ -380,57 +382,93 @@
       return a * u * u * u + 3 * b * t * u * u + 3 * c * t * t * u + d * t * t * t;
     }
 
+    function crossGroups() {
+      const groups = new Map();
+      cross.forEach((entry) => {
+        const key = [entry.link.from.id, entry.link.to.id].sort().join('|') + '|' + entry.link.route;
+        let list = groups.get(key);
+        if (!list) { list = []; groups.set(key, list); }
+        list.push(entry);
+      });
+      return groups;
+    }
+
+    function layoutUnderCentre(entry, slot, count) {
+      const a = entry.link.from;
+      const b = entry.link.to;
+      const cardA = a.headEl && a.headEl.querySelector('.mm-card');
+      const cardB = b.headEl && b.headEl.querySelector('.mm-card');
+      const yA = a.y + (cardA ? cardA.offsetHeight / 2 : ky(60));
+      const yB = b.y + (cardB ? cardB.offsetHeight / 2 : ky(60));
+      const sign = b.hx >= a.hx ? 1 : -1;
+      const spread = count > 1 ? slot * kx(18) : 0;
+      const x1 = a.hx - sign * spread;
+      const x2 = b.hx + sign * spread;
+      /* The curve dips DIP below the head line, deeper if needed so its
+         lowest point (0.75 of the control offset) clears the circle by 50
+         px. */
+      const coreBottom = P.cy + state.coreRadius;
+      const baseDip = Math.max(DIP, ((coreBottom + ky(50)) - (yA + yB) / 2) / 0.75);
+      const pillH = entry.wrap ? (entry.wrap.offsetHeight || ky(28)) : ky(28);
+      const dipStep = Math.max(ky(56), (pillH + ky(10)) / 0.75);
+      const dip = baseDip + slot * dipStep;
+      entry.path.setAttribute('d', 'M' + x1 + ' ' + yA + 'C' + x1 + ' ' + (yA + dip) + ' ' +
+        x2 + ' ' + (yB + dip) + ' ' + x2 + ' ' + yB);
+      entry.headA.setAttribute('transform', 'translate(' + x1 + ' ' + yA + ') rotate(-90)');
+      entry.headB.setAttribute('transform', 'translate(' + x2 + ' ' + yB + ') rotate(-90)');
+      if (!entry.wrap) return;
+      const mid = (yA + yB) / 2;
+      const cx = (x1 + x2) / 2;
+      const halfH = pillH / 2;
+      if (count > 1) {
+        entry.wrap.style.left = cx + 'px';
+        entry.wrap.style.top = (mid + 0.75 * dip).toFixed(1) + 'px';
+        return;
+      }
+      /* Under the curve, not under its midpoint: the curve is still falling
+         at either side of it, so the word is placed against its own y at the
+         label's own edges — a wide pill otherwise clips its top corner. */
+      const halfW = entry.wrap.offsetWidth / 2 || kx(60);
+      let deepest = 0.75 * dip;
+      for (let s = 0; s <= 20; s++) {
+        const t = s / 20;
+        const px = x1 + (x2 - x1) * (3 * t * t - 2 * t * t * t);
+        if (px < cx - halfW || px > cx + halfW) continue;
+        deepest = Math.max(deepest, cubicAt(t, yA, yA + dip, yB + dip, yB) - mid);
+      }
+      entry.wrap.style.left = cx + 'px';
+      entry.wrap.style.top = (mid + deepest + ky(12) + halfH).toFixed(1) + 'px';
+    }
+
+    function layoutSpine(entry, slot, count) {
+      const a = entry.link.from;
+      const b = entry.link.to;
+      const dir = a.side === 'L' ? -1 : 1;
+      const edge = a.side === 'L' ? a.hx - P.hw / 2 : a.hx + P.hw / 2;
+      const offset = slot - (count - 1) / 2;
+      const bulge = edge + dir * (count > 1 ? kx(16) + slot * kx(10) : kx(26));
+      const ySign = b.y >= a.y ? 1 : -1;
+      const ySpread = count > 1 ? offset * ky(16) * ySign : 0;
+      const y1 = a.y - ySpread;
+      const y2 = b.y + ySpread;
+      entry.path.setAttribute('d', 'M' + edge + ' ' + y1 + 'C' + bulge + ' ' + y1 + ' ' + bulge + ' ' + y2 + ' ' + edge + ' ' + y2);
+      entry.headA.setAttribute('transform', 'translate(' + edge + ' ' + y1 + ') rotate(' + (dir > 0 ? 180 : 0) + ')');
+      entry.headB.setAttribute('transform', 'translate(' + edge + ' ' + y2 + ') rotate(' + (dir > 0 ? 0 : 180) + ')');
+      if (!entry.wrap) return;
+      const pillH = entry.wrap.offsetHeight || ky(28);
+      const pillStep = Math.max(ky(40), pillH + ky(8));
+      entry.wrap.style.left = (edge + dir * kx(56)) + 'px';
+      entry.wrap.style.top = ((a.y + b.y) / 2 + offset * pillStep).toFixed(1) + 'px';
+    }
+
     function layoutCross() {
       if (state.compact) return;
-      cross.forEach((entry) => {
-        const a = entry.link.from;
-        const b = entry.link.to;
-        const cardA = a.headEl && a.headEl.querySelector('.mm-card');
-        const cardB = b.headEl && b.headEl.querySelector('.mm-card');
-        const yA = a.y + (cardA ? cardA.offsetHeight / 2 : ky(60));
-        const yB = b.y - (cardB ? cardB.offsetHeight / 2 : ky(60));
-        if (entry.link.route === 'under-centre') {
-          const x1 = a.hx;
-          const x2 = b.hx;
-          /* The curve dips DIP below the head line, deeper if needed so its
-             lowest point (0.75 of the control offset) clears the circle by 50
-             px. */
-          const coreBottom = P.cy + state.coreRadius;
-          const dip = Math.max(DIP, ((coreBottom + ky(50)) - (yA + yB) / 2) / 0.75);
-          entry.path.setAttribute('d', 'M' + x1 + ' ' + yA + 'C' + x1 + ' ' + (yA + dip) + ' ' +
-            x2 + ' ' + (yB + dip) + ' ' + x2 + ' ' + yB);
-          entry.headA.setAttribute('transform', 'translate(' + x1 + ' ' + yA + ') rotate(-90)');
-          entry.headB.setAttribute('transform', 'translate(' + x2 + ' ' + yB + ') rotate(-90)');
-          if (entry.wrap) {
-            /* Under the curve, not under its midpoint: the curve is still falling
-               at either side of it, so the word is placed against its own y at the
-               label's own edges — a wide pill otherwise clips its top corner. */
-            const mid = (yA + yB) / 2;
-            const cx = (x1 + x2) / 2;
-            const halfW = entry.wrap.offsetWidth / 2 || kx(60);
-            const halfH = entry.wrap.offsetHeight / 2 || ky(14);
-            let deepest = 0.75 * dip;
-            for (let s = 0; s <= 20; s++) {
-              const t = s / 20;
-              const px = x1 + (x2 - x1) * (3 * t * t - 2 * t * t * t);
-              if (px < cx - halfW || px > cx + halfW) continue;
-              deepest = Math.max(deepest, cubicAt(t, yA, yA + dip, yB + dip, yB) - mid);
-            }
-            entry.wrap.style.left = cx + 'px';
-            entry.wrap.style.top = (mid + deepest + ky(12) + halfH).toFixed(1) + 'px';
-          }
-        } else {
-          const dir = a.side === 'L' ? -1 : 1;
-          const edge = a.side === 'L' ? a.hx - P.hw / 2 : a.hx + P.hw / 2;
-          const bulge = edge + dir * kx(26);
-          entry.path.setAttribute('d', 'M' + edge + ' ' + a.y + 'C' + bulge + ' ' + a.y + ' ' + bulge + ' ' + b.y + ' ' + edge + ' ' + b.y);
-          entry.headA.setAttribute('transform', 'translate(' + edge + ' ' + a.y + ') rotate(' + (dir > 0 ? 180 : 0) + ')');
-          entry.headB.setAttribute('transform', 'translate(' + edge + ' ' + b.y + ') rotate(' + (dir > 0 ? 0 : 180) + ')');
-          if (entry.wrap) {
-            entry.wrap.style.left = (bulge + dir * kx(30)) + 'px';
-            entry.wrap.style.top = ((a.y + b.y) / 2) + 'px';
-          }
-        }
+      crossGroups().forEach((group) => {
+        const count = group.length;
+        group.forEach((entry, slot) => {
+          if (entry.link.route === 'under-centre') layoutUnderCentre(entry, slot, count);
+          else layoutSpine(entry, slot, count);
+        });
       });
     }
 
@@ -456,8 +494,9 @@
 
     /* The scale is measured on the block, never innerWidth/innerHeight. */
     function fit() {
-      const w = host.clientWidth;
-      const h = host.clientHeight;
+      const box = (state.full && dom.viewport) ? dom.viewport : host;
+      const w = box.clientWidth;
+      const h = box.clientHeight;
       state.width = w;
       state.height = h;
       /* Compact is a column measurement. In full screen the classification

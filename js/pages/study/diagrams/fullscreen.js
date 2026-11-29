@@ -56,7 +56,7 @@ import { replayControlFor } from '/js/pages/study/study-app.js';
          (`.story-read`, 220) sits above this layer (180) — a citation chip opens
          it — and the infographic and certificate panels sit above that. Ordering
          the list by stacking is what makes one press close one thing. */
-      const ABOVE_LAYER = '.story-read:not([hidden]), #infographic-modal, #certificate-panel, #certificate-review-modal';
+      const ABOVE_LAYER = '.story-read:not([hidden]), .term-page-overlay:not(.is-closing), #infographic-modal, #certificate-panel, #certificate-review-modal';
       function layerAbove() {
         return Array.from(document.querySelectorAll(ABOVE_LAYER)).some((el) => !el.hidden);
       }
@@ -84,6 +84,7 @@ import { replayControlFor } from '/js/pages/study/study-app.js';
           exit(true);
           return;
         }
+        if (citePanelOpen() || layerAbove()) return;
         trapFocus(event);
       }
 
