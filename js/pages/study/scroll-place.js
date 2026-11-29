@@ -21,13 +21,16 @@ import { SCROLL_KEY } from '/js/pages/study/study-app.js';
       } catch (e) {}
     }
 
-    export function rememberSheetUrl(index) {
+    export function rememberSheetUrl(index, keepHash) {
       try {
         const params = new URLSearchParams(location.search);
+        const prevSheet = params.get('sheet');
+        const sameSheet = prevSheet === String(index) || (keepHash === true && prevSheet === null);
         params.delete('id');
         params.delete('section');
         params.set('sheet', String(index));
-        const next = location.pathname + '?' + params.toString() + location.hash;
+        const hash = sameSheet ? (location.hash || '') : '';
+        const next = location.pathname + '?' + params.toString() + hash;
         if (next !== location.pathname + location.search + location.hash) {
           history.replaceState(null, '', next);
         }

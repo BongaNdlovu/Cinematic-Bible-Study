@@ -30,27 +30,40 @@ import { netRequest, showToast } from '/js/pages/study/study-app.js';
       return null;
     }
 
+    async function openStrongsTooltip(el) {
+      const lemmaId = el.getAttribute('data-lemma');
+      if (!lemmaId) return;
+
+      const data = await getStrongsData();
+      const entry = data ? data[lemmaId] : null;
+      if (!entry) {
+        if (data === null) {
+          showToast("The concordance could not be opened just now. Check your connection and tap the word again.");
+        }
+        return;
+      }
+      if (window.StudyCompetency) {
+        window.StudyCompetency.recordScriptureLookup(`Strong's ${lemmaId} (${entry.translit || entry.lemma || ''})`);
+      }
+      window.TermOverlay.open({ type: 'strongs', lemmaId, entry }, el);
+    }
+
     export function wireStrongsTooltips() {
       document.querySelectorAll('.strongs-gloss').forEach((el) => {
         if (el.dataset.wired) return;
         el.dataset.wired = 'true';
-        el.addEventListener('click', async (e) => {
+        if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+        if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+        el.addEventListener('click', (e) => {
           e.stopPropagation();
-          const lemmaId = el.getAttribute('data-lemma');
-          if (!lemmaId) return;
-
-          const data = await getStrongsData();
-          const entry = data ? data[lemmaId] : null;
-          if (!entry) {
-            if (data === null) {
-              showToast("The concordance could not be opened just now. Check your connection and tap the word again.");
-            }
-            return;
+          openStrongsTooltip(el);
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+            e.preventDefault();
+            e.stopPropagation();
+            openStrongsTooltip(el);
           }
-          if (window.StudyCompetency) {
-            window.StudyCompetency.recordScriptureLookup(`Strong's ${lemmaId} (${entry.translit || entry.lemma || ''})`);
-          }
-          window.TermOverlay.open({ type: 'strongs', lemmaId, entry }, el);
         });
       });
     }

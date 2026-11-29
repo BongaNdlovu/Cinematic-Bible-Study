@@ -13,13 +13,13 @@ import { closeCitePanel, decorateCitations, escapeStudy, onCitePanelKey, referen
 import { celebrationFor, placeCheckpointPlates, renderQuiz, resetQuizQuestion, revealUnfinished, showSittingCelebration, sittingLabel, verifiedQuiz } from '/js/pages/study/quiz.js';
 import { buildHorizonCards, currentEpochIndex, setEpochInfo, syncHorizonLocks } from '/js/pages/study/horizon.js';
 import { S2_STATIONS, S7_STATIONS, applySittingMap, collapseSittingInsets, enterSittingPhase, expandSittingMap, lessonMapPack, playStation, refreshRailLabel, renderSheetMapPanel, resetSittingPath, restoreSheetStage, selectEmpire, setSittingYearOverride } from '/js/pages/study/sitting-map.js';
-import { activateGuideTarget, finishIntroGuide, hideSittingGuide, layoutEndSpotlight, setEndCardShownForSheet, showIntroGuide, sittingGuideMode, syncAdvanceButtons } from '/js/pages/study/sitting-guide.js';
+import { activateGuideTarget, finishIntroGuide, hideSittingGuide, layoutEndSpotlight, maybeShowEndGuide, setEndCardShownForSheet, showIntroGuide, sittingGuideMode, syncAdvanceButtons } from '/js/pages/study/sitting-guide.js';
 import { renderChristologyPlaque, renderLessonConnectBar, shareSitting } from '/js/pages/study/lesson-connect.js';
 import { renderToc, toggleTocDrawer } from '/js/pages/study/toc.js';
 import { wireStrongsTooltips } from '/js/pages/study/strongs.js';
 import { renderFacilitatorStrip, renderStudyGuide } from '/js/pages/study/study-guide.js';
 import { rememberSheetUrl, writeScrollPlace } from '/js/pages/study/scroll-place.js';
-import { bookOpened, mountSheetBook, placeReader, scrollHold } from '/js/pages/study/sheet-book.js';
+import { bookOpened, mountSheetBook, placeReader, plainText, scrollHold } from '/js/pages/study/sheet-book.js';
 import { closeArtifactModal, closeInfographic, openArtifactModal, openInfographic, renderSheetInstruments } from '/js/pages/study/instruments.js';
 import { journeyState, spineEmpireForSheet, updateSpine } from '/js/pages/study/spine.js';
 import { setReadMeterTime } from '/js/pages/study/read-meter.js';
@@ -172,10 +172,12 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
       if (savedSheet !== null) currentSheetIndex = parseInt(savedSheet, 10) || 0;
       const savedFont = localStorage.getItem('daniel_font_size_idx_v4');
       const manualFont = localStorage.getItem('daniel_font_manual_v1') === '1';
-      const legacyChosen = savedFont !== null && parseInt(savedFont, 10) !== 1;
+      const parsedFont = savedFont !== null ? parseInt(savedFont, 10) : NaN;
+      const validFont = !Number.isNaN(parsedFont);
+      const legacyChosen = validFont && parsedFont !== 1;
       if (manualFont || legacyChosen) {
         setFontAuto(false);
-        if (savedFont !== null) setCurrentFontIdx(Math.max(0, Math.min(fontSizes.length - 1, parseInt(savedFont, 10) || 1)));
+        if (validFont) setCurrentFontIdx(Math.max(0, Math.min(fontSizes.length - 1, parsedFont)));
         if (legacyChosen && !manualFont) localStorage.setItem('daniel_font_manual_v1', '1');
       }
       const savedThemeName = localStorage.getItem('daniel_theme_name_v1');
@@ -538,6 +540,17 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
       return null;
     }
 
+    export function renderSheetWorkbench(index) {
+      const wbContainer = document.getElementById('workbench-container');
+      if (wbContainer && window.StudyWorkbench) {
+        window.StudyWorkbench.renderWorkbench(index, wbContainer, () => {
+          updateNextGate();
+          document.dispatchEvent(new CustomEvent('quiz:changed', { detail: { workbench: true } }));
+          maybeShowEndGuide();
+        });
+      }
+    }
+
     export function loadSheet(index, opts) {
       if (index < 0 || index >= sheetsData.length) return;
       if (!canAccessSheet(index)) {
@@ -566,7 +579,7 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
       showSheetLoading(false);
       const flow = window.StudyTaskFlow;
       if (flow && typeof flow.closeNow === 'function') flow.closeNow();
-      rememberSheetUrl(index);
+      rememberSheetUrl(index, !!(opts && opts.restorePlace));
       currentSheetIndex = index;
       setEndCardShownForSheet(-1);
       hideSittingGuide();
@@ -618,28 +631,23 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
         if (!img.alt) img.alt = data.title || 'Study illustration';
       });
 
+      const scriptureRef = document.getElementById('sheet-scripture-ref');
+      const scriptureText = (scriptureRef && scriptureRef.textContent.trim()) || plainText(data.scripture);
+
       // Start sheet competency telemetry timer and record sheet passage
       if (window.StudyCompetency) {
         window.StudyCompetency.startSheetTimer(index);
-        const scriptureRef = document.getElementById('sheet-scripture-ref');
-        const pass = (scriptureRef && scriptureRef.textContent.trim()) || `Sheet ${index}`;
-        window.StudyCompetency.recordScriptureLookup(pass);
+        window.StudyCompetency.recordScriptureLookup(scriptureText || `Sheet ${index}`);
       }
 
-      const wbContainer = document.getElementById('workbench-container');
-      if (wbContainer && window.StudyWorkbench) {
-        window.StudyWorkbench.renderWorkbench(index, wbContainer, () => {
-          updateNextGate();
-          document.dispatchEvent(new CustomEvent('quiz:changed', { detail: { workbench: true } }));
-        });
-      }
+      renderSheetWorkbench(index);
 
       wireStrongsTooltips();
 
       const recapTitle = document.getElementById('recap-title');
       const recapBody = document.getElementById('recap-body');
       if (recapTitle) recapTitle.textContent = data.title;
-      if (recapBody) recapBody.textContent = (data.scripture || '') + ' — ' + (data.subtitle || '');
+      if (recapBody) recapBody.textContent = (scriptureText || '') + ' — ' + (data.subtitle || '');
       const yearId = STUDY_EPOCH_TO_YEAR[currentEpochIndex] || STUDY_EPOCH_TO_YEAR[epochIndex] || 'y605';
       const notes = document.getElementById('sheet-notes');
       if (notes) {
@@ -753,13 +761,14 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
     };
 
     export function offerCapstone(finishedSheet) {
-      if (finishedSheet !== 2) return;
+      if (finishedSheet !== 2) return false;
       const wb = window.StudyWorkbench;
-      if (!wb || typeof wb.renderCapstoneModal !== 'function') return;
-      if (typeof wb.getCapstoneData === 'function' && wb.getCapstoneData()) return;
+      if (!wb || typeof wb.renderCapstoneModal !== 'function') return false;
+      if (typeof wb.getCapstoneData === 'function' && wb.getCapstoneData()) return false;
       wb.renderCapstoneModal(function () {
         if (currentSheetIndex !== 3) loadSheet(3);
       });
+      return true;
     }
 
     export function completeAndAdvance() {
@@ -789,12 +798,15 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
         }
       }
       if (firstTime) showSittingCelebration(finishedSheet);
-      if (firstTime) offerCapstone(finishedSheet);
+      const capstoneOpened = firstTime ? offerCapstone(finishedSheet) : false;
 
-      if (currentSheetIndex < sheetsData.length - 1) {
-        loadSheet(currentSheetIndex + 1);
-        if (!celebrationFor(finishedSheet)) {
-          showToast('Unit mastered! Advancing to ' + (window.BAJourney ? window.BAJourney.sheetLabel(currentSheetIndex) : ('sheet ' + (currentSheetIndex + 1))) + '.');
+      if (finishedSheet < sheetsData.length - 1) {
+        const nextSheet = finishedSheet + 1;
+        if (!capstoneOpened) {
+          loadSheet(nextSheet);
+          if (!celebrationFor(finishedSheet)) {
+            showToast('Unit mastered! Advancing to ' + (window.BAJourney ? window.BAJourney.sheetLabel(nextSheet) : ('sheet ' + (nextSheet + 1))) + '.');
+          }
         }
       } else {
         if (!celebrationFor(finishedSheet)) {
@@ -841,10 +853,11 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
     });
 
     export const LEGACY_ID_MAP = {
-      assembled: 2, head: 2, chest: 5, thighs: 8, legs: 7, feet: 7, stone: 10,
-      lion: 7, bear: 7, leopard: 7, beast: 7, horn: 7, years1260: 7,
+      assembled: 0, lion: 1,
+      head: 2, chest: 2, thighs: 2, legs: 2, feet: 2, stone: 2,
+      dura: 3, stump: 4, ox_king: 4, bear: 6,
+      leopard: 7, beast: 7, horn: 7, years1260: 7, ancient: 7, son: 7,
       ram: 8, goat: 8, goat_broken: 8, goat_horn: 8,
-      dura: 3, stump: 4, ox_king: 4, ancient: 7, son: 7,
       decree: 9, kings: 10, michael: 10, sealed: 10
     };
 
@@ -1135,9 +1148,13 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
       });
       const btnToggleTeach = document.getElementById('btn-toggle-teach');
       if (btnToggleTeach) {
+        let teachFallback = false;
         btnToggleTeach.addEventListener('click', () => {
-          const current = localStorage.getItem('daniel_teach_mode') === '1';
-          localStorage.setItem('daniel_teach_mode', current ? '0' : '1');
+          let current = teachFallback;
+          try { current = localStorage.getItem('daniel_teach_mode') === '1'; } catch (e) {}
+          const next = !current;
+          teachFallback = next;
+          try { localStorage.setItem('daniel_teach_mode', next ? '1' : '0'); } catch (e) {}
           showToast(current ? 'Facilitator notes hidden' : 'Facilitator notes enabled');
           const curData = sheetsData[currentSheetIndex];
           if (curData) renderFacilitatorStrip(curData.facilitator);
@@ -1176,10 +1193,12 @@ import { loadStudyModule, openCertificateIfReady, studyModuleFailed, syncCertifi
         if (window.BAJourney && typeof window.BAJourney.load === 'function') {
           completedSheets = new Set((window.BAJourney.load().completedSheets || []).map(Number));
         }
+        renderSheetWorkbench(currentSheetIndex);
         renderToc();
         syncHorizonLocks();
         updateNextGate();
         syncCertificateCta();
+        document.dispatchEvent(new CustomEvent('quiz:changed', { detail: { synced: true } }));
       });
     });
 

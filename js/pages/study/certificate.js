@@ -5,6 +5,8 @@
   const ISSUE_WAIT_MS = 8000;
   const SERIAL_RE = /^SD-[0-9]{4}-[0-9A-F]{8}$/;
   let issuing = false;
+  let issueGen = 0;
+  let defaultDownloadLabel = "";
 
 
 
@@ -396,12 +398,18 @@
   function syncDownloadEnabled() {
     const node = els();
     if (!node.download || !node.input) return;
-    node.download.disabled = !sanitizeName(node.input.value);
+    node.download.disabled = issuing || !sanitizeName(node.input.value);
     refreshPreview();
   }
 
   function close() {
+    issueGen += 1;
+    issuing = false;
     const node = els();
+    if (node.download && defaultDownloadLabel) {
+      node.download.textContent = defaultDownloadLabel;
+    }
+    syncDownloadEnabled();
     if (node.panel) node.panel.hidden = true;
   }
 
@@ -462,19 +470,22 @@
     }
     if (issuing) return;
     issuing = true;
+    const gen = ++issueGen;
     saveName(name);
     setNote("");
-    const label = node.download ? node.download.textContent : "";
+    const label = (node.download && (defaultDownloadLabel || node.download.textContent)) || "";
+    if (node.download && !defaultDownloadLabel) defaultDownloadLabel = label;
     if (node.download) {
       node.download.disabled = true;
       node.download.textContent = "Preparing…";
     }
     issueNumber(name).then((issued) => {
+      if (gen !== issueGen) return;
       issuing = false;
       if (node.download) {
         node.download.textContent = label;
-        node.download.disabled = false;
       }
+      syncDownloadEnabled();
       if (node.panel && node.panel.hidden) return;
       const stamp = issued && issued.issued_at ? new Date(issued.issued_at) : new Date();
       const dated = (Number.isNaN(stamp.getTime()) ? new Date() : stamp).toLocaleDateString(undefined, {
@@ -501,7 +512,10 @@
 
   function openReviewPrompt(studentName) {
     const existing = document.getElementById("certificate-review-modal");
-    if (existing) existing.remove();
+    if (existing) {
+      if (typeof existing.__closeModal === "function") existing.__closeModal();
+      else existing.remove();
+    }
 
     const cohortName = (window.BAJourney && typeof window.BAJourney.getCohort === "function" && window.BAJourney.getCohort()) || "";
     const modal = document.createElement("div");
@@ -608,9 +622,18 @@
     const statusEl = document.getElementById("cert-review-status");
     const form = document.getElementById("cert-review-form");
 
+    function onReviewKey(ev) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        closeModal();
+      }
+    }
     function closeModal() {
+      document.removeEventListener("keydown", onReviewKey);
       modal.remove();
     }
+    modal.__closeModal = closeModal;
+    document.addEventListener("keydown", onReviewKey);
     if (closeBtn) closeBtn.addEventListener("click", closeModal);
     if (skipBtn) skipBtn.addEventListener("click", closeModal);
     modal.addEventListener("click", (e) => {
@@ -708,6 +731,7 @@
   function bindUi() {
     const node = els();
     if (!node.panel) return;
+    if (node.download) defaultDownloadLabel = node.download.textContent;
     if (node.input) {
       node.input.addEventListener("input", syncDownloadEnabled);
       node.input.addEventListener("keydown", (ev) => {

@@ -195,7 +195,7 @@ import { currentSheetIndex, sheetLoadTicket, sheetQuizComplete, showToast, sitti
       return inCard || document.getElementById(id);
     }
 
-    export function paintQuizOutcome(qIdx, selectedOptIdx, correctIdx, isCorrect, questionData, note, card) {
+    export function paintQuizOutcome(qIdx, selectedOptIdx, correctIdx, isCorrect, questionData, noteOrRes, card) {
       const feedback = quizNode(card, `q-${qIdx}-feedback`);
 
       questionData.options.forEach((_, optIdx) => {
@@ -215,19 +215,38 @@ import { currentSheetIndex, sheetLoadTicket, sheetQuizComplete, showToast, sitti
 
       if (!feedback) return;
       feedback.classList.remove('hidden');
-      const diagMsg =(!isCorrect && questionData.diagnostics && questionData.diagnostics[selectedOptIdx])
-        ? `<div class="mt-2.5 pt-2 border-t border-current/20 font-mono text-xs"><strong>Diagnostic Analysis:</strong> ${questionData.diagnostics[selectedOptIdx]}</div>`
+      const isObj = noteOrRes && typeof noteOrRes === 'object';
+      const rawNote = isObj ? noteOrRes.note : noteOrRes;
+      const rawExp = isObj ? noteOrRes.explanation : '';
+      const rawDiag = isObj ? noteOrRes.diagnostic : '';
+      const note = rawNote == null ? '' : String(rawNote);
+      const explanation = rawExp != null && String(rawExp) !== ''
+        ? String(rawExp)
+        : (questionData && questionData.explanation ? String(questionData.explanation) : '');
+      const diagnostic = rawDiag != null && String(rawDiag) !== ''
+        ? String(rawDiag)
+        : (!isCorrect && questionData && questionData.diagnostics && questionData.diagnostics[selectedOptIdx]
+          ? String(questionData.diagnostics[selectedOptIdx])
+          : '');
+      const diagMsg = (!isCorrect && diagnostic)
+        ? `<div class="${explanation ? 'mt-2.5 pt-2 border-t border-current/20 ' : ''}font-mono text-xs"><strong>Diagnostic Analysis:</strong> ${escapeStudy(diagnostic)}</div>`
         : '';
 
       if (isCorrect) {
         feedback.className = "mt-4 p-4 rounded-lg font-sans text-xs sm:text-sm leading-relaxed border border-emerald-500/50 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200";
-        feedback.innerHTML = `<strong>✓ Historicist Exegesis:</strong> ${questionData.explanation}${note ? `<div class="mt-2.5 pt-2 border-t border-current/20 font-mono text-xs">${escapeStudy(note)}</div>` : ''}${diagMsg}`;
+        const expHtml = explanation
+          ? `<strong>✓ Historicist Exegesis:</strong> ${escapeStudy(explanation)}`
+          : '<strong>✓ Understanding verified.</strong>';
+        feedback.innerHTML = `${expHtml}${note ? `<div class="mt-2.5 pt-2 border-t border-current/20 font-mono text-xs">${escapeStudy(note)}</div>` : ''}`;
         showToast("Correct! Understanding verified.");
       } else {
         feedback.className = "mt-4 p-4 rounded-lg font-sans text-xs sm:text-sm leading-relaxed border border-rose-500/50 bg-rose-50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200";
+        const expBlock = explanation ? `<div><strong>Key Doctrine:</strong> ${escapeStudy(explanation)}</div>` : '';
+        const bodyHtml = (expBlock || diagMsg)
+          ? `${expBlock}${diagMsg}`
+          : '<div><strong>Not quite right.</strong> Review the passage and try again.</div>';
         feedback.innerHTML = `
-          <div><strong>Key Doctrine:</strong> ${questionData.explanation}</div>
-          ${diagMsg}
+          ${bodyHtml}
           <div class="mt-3">
             <button type="button" class="px-3 py-1 rounded bg-rose-700 text-white text-xs font-semibold hover:bg-rose-800 transition-colors" data-quiz-retry>Try Again</button>
           </div>
@@ -356,7 +375,11 @@ import { currentSheetIndex, sheetLoadTicket, sheetQuizComplete, showToast, sitti
           });
         }
 
-        paintQuizOutcome(qIdx, selectedOptIdx, correctIdx, isCorrect, questionData, res.note, card);
+        paintQuizOutcome(qIdx, selectedOptIdx, correctIdx, isCorrect, questionData, {
+          note: res.note,
+          explanation: res.explanation,
+          diagnostic: res.diagnostic
+        }, card);
         document.dispatchEvent(new CustomEvent('quiz:changed', { detail: { q: qIdx, correct: isCorrect } }));
         updateNextGate();
         if (sheetQuizComplete()) {
@@ -365,6 +388,8 @@ import { currentSheetIndex, sheetLoadTicket, sheetQuizComplete, showToast, sitti
         }
         maybeShowEndGuide();
       }).catch(function () {
+        const isStale = askedTicket !== sheetLoadTicket || askedSheet !== currentSheetIndex || askedAnswers !== verifiedQuiz;
+        if (isStale) return;
         quizPending[qIdx] = false;
         questionData.options.forEach((_, optIdx) => {
           const btn = quizNode(card, `q-${qIdx}-opt-${optIdx}`);

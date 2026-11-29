@@ -200,6 +200,11 @@
     }
   }
 
+  function safeScore(val) {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
+  }
+
   // --- COMPONENT 4: Mini-Capstone ("The Apologist's Defense") ---
   function renderCapstoneModal(onMastered) {
     const existingModal = document.getElementById('capstone-modal');
@@ -207,7 +212,7 @@
 
     const modal = document.createElement('div');
     modal.id = 'capstone-modal';
-    modal.className = "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto";
+    modal.className = "fixed inset-0 z-[95] flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto";
     modal.innerHTML = `
       <div class="bg-paper-50 dark:bg-paper-950 border border-amber-600/50 rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto flex flex-col shadow-2xl p-6 sm:p-8 font-sans">
         <div class="flex items-center justify-between border-b border-paper-300 dark:border-paper-800 pb-4 mb-5">
@@ -265,44 +270,67 @@
 
     document.body.appendChild(modal);
 
-    modal.querySelector('#capstone-close-btn').addEventListener('click', () => modal.remove());
+    let advanceTimer = 0;
+    let closed = false;
+    const submitBtn = modal.querySelector('#capstone-submit-btn');
 
-    modal.querySelector('#capstone-submit-btn').addEventListener('click', () => {
+    modal.querySelector('#capstone-close-btn').addEventListener('click', () => {
+      closed = true;
+      if (advanceTimer) clearTimeout(advanceTimer);
+      modal.remove();
+      if (typeof onMastered === 'function') onMastered();
+    });
+
+    submitBtn.addEventListener('click', () => {
+      if (submitBtn.disabled) return;
       const p1 = (modal.querySelector('#capstone-part1').value || '').trim();
       const p2 = (modal.querySelector('#capstone-part2').value || '').trim();
       const fb = modal.querySelector('#capstone-eval-feedback');
 
       const evaluation = evaluateCapstoneRubric(p1, p2);
+      const score = safeScore(evaluation && evaluation.score);
       fb.classList.remove('hidden');
 
       if (evaluation.passed) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
         fb.className = "p-4 rounded-xl mb-4 text-xs font-sans leading-relaxed border border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200";
-        fb.innerHTML = `<strong>✓ Capstone Defense Approved (Rubric Score: ${evaluation.score}/100)!</strong> All load-bearing criteria met: Daniel 2:38 citation, contiguous four-metal succession, divided iron/clay era, and exile consecration.`;
+        fb.innerHTML = `<strong>✓ Capstone Defense Approved (Rubric Score: ${score}/100)!</strong> All load-bearing criteria met: Daniel 2:38 citation, contiguous four-metal succession, divided iron/clay era, and exile consecration.`;
 
         saveCapstoneMastery(evaluation);
-        setTimeout(() => {
+        advanceTimer = setTimeout(() => {
+          advanceTimer = 0;
+          if (closed) return;
           modal.remove();
           showDossierModal(evaluation, onMastered);
         }, 1200);
       } else {
         fb.className = "p-4 rounded-xl mb-4 text-xs font-sans leading-relaxed border border-rose-500/60 bg-rose-50 dark:bg-rose-950/40 text-rose-950 dark:text-rose-200";
-        fb.innerHTML = `<strong>Criteria Incomplete (Score: ${evaluation.score}/100):</strong><br>${evaluation.missing.join('<br>')}`;
+        fb.innerHTML = `<strong>Criteria Incomplete (Score: ${score}/100):</strong><br>${evaluation.missing.join('<br>')}`;
       }
     });
   }
 
-  function showDossierModal(evaluation, onProceed) {
+  function showDossierModal(evaluation, onProceed, opts) {
     const existing = document.getElementById('dossier-modal');
-    if (existing) existing.remove();
+    if (existing) {
+      if (typeof existing.__closeDossier === 'function') existing.__closeDossier();
+      else existing.remove();
+    }
 
-    const d = new Date(evaluation.timestamp || Date.now());
-    const dateStr = d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const ev = evaluation && typeof evaluation === 'object' ? evaluation : {};
+    const d = new Date(ev.timestamp || Date.now());
+    const dateStr = Number.isNaN(d.getTime())
+      ? new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+      : d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    const score = safeScore(ev.score);
 
     const modal = document.createElement('div');
     modal.id = 'dossier-modal';
-    modal.className = "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto";
+    modal.className = "fixed inset-0 z-[95] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto";
     modal.innerHTML = `
-      <div class="bg-paper-50 dark:bg-paper-950 border-2 border-amber-600/70 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl p-6 sm:p-8 font-sans printable-dossier">
+      <div class="bg-paper-50 dark:bg-paper-950 border-2 border-amber-600/70 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl p-6 sm:p-8 font-sans printable-dossier relative">
+        <button type="button" id="dossier-close-btn" aria-label="Close dossier" class="absolute top-4 right-4 text-ink-500 hover:text-ink-900 dark:text-paper-400 dark:hover:text-paper-100 p-2 font-mono text-xs">✕</button>
         <!-- Header -->
         <div class="text-center border-b border-paper-300 dark:border-paper-800 pb-5 mb-6">
           <div class="inline-block p-3 rounded-full bg-amber-500/15 border border-amber-600/40 text-3xl mb-3">📜</div>
@@ -311,7 +339,7 @@
             Historicist Foundations Mastery Dossier
           </h2>
           <p class="font-mono text-xs text-ink-500 dark:text-paper-400 mt-1">
-            Certified on ${dateStr} &bull; Score: ${evaluation.score}/100
+            Certified on ${dateStr} &bull; Score: ${score}/100
           </p>
         </div>
 
@@ -360,9 +388,32 @@
 
     document.body.appendChild(modal);
 
-    modal.querySelector('#dossier-print-btn').addEventListener('click', () => window.print());
-    modal.querySelector('#dossier-proceed-btn').addEventListener('click', () => {
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      }
+    }
+    function closeModal() {
+      document.removeEventListener('keydown', onKey);
       modal.remove();
+    }
+    modal.__closeDossier = closeModal;
+    document.addEventListener('keydown', onKey);
+
+    const closeBtn = modal.querySelector('#dossier-close-btn');
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    modal.querySelector('#dossier-print-btn').addEventListener('click', () => window.print());
+    const proceedBtn = modal.querySelector('#dossier-proceed-btn');
+    if (opts && opts.proceedLabel && proceedBtn) {
+      proceedBtn.textContent = String(opts.proceedLabel);
+    }
+    proceedBtn.addEventListener('click', () => {
+      closeModal();
       if (typeof onProceed === 'function') onProceed();
       else if (window.navigateSheet) window.navigateSheet(1);
     });

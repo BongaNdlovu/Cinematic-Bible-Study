@@ -39,7 +39,8 @@
       return 'not_authenticated';
     }
     if (code === '429' || message.indexOf('429') !== -1 ||
-        message.indexOf('rate limit') !== -1 || message.indexOf('Too Many Requests') !== -1) {
+        message.indexOf('rate_limit') !== -1 || message.indexOf('rate limit') !== -1 ||
+        message.indexOf('Too Many Requests') !== -1) {
       return 'rate_limit';
     }
     if (code === '403' || code === '42501' || message.indexOf('row-level security') !== -1) {
@@ -54,7 +55,7 @@
 
   /**
    * verify(sitting, qIdx, chosen) -> Promise
-   * Resolves { ok: true, correct: bool, correctIdx: number|null, note: string }
+   * Resolves { ok: true, correct: bool, correctIdx: number|null, note: string, explanation: string, diagnostic: string }
    * or { ok: false, error: cause } — callers must fail closed on !ok.
    */
   function verify(sitting, qIdx, chosen) {
@@ -65,7 +66,7 @@
     const client = authClient();
     if (!client) {
       if (hasQaMockSession()) {
-        return { ok: true, correct: true, correctIdx: Number(chosen), note: '' };
+        return { ok: true, correct: true, correctIdx: Number(chosen), note: '', explanation: '', diagnostic: '' };
       }
       return { ok: false, error: 'not_authenticated' };
     }
@@ -83,7 +84,9 @@
         ok: true,
         correct: data.correct,
         correctIdx: typeof data.correct_idx === 'number' ? data.correct_idx : null,
-        note: String(data.note || '')
+        note: String(data.note || ''),
+        explanation: String(data.explanation || ''),
+        diagnostic: String(data.diagnostic || '')
       };
     }).catch(function (err) {
       return { ok: false, error: errorCause(err) };

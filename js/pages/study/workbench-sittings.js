@@ -2,6 +2,18 @@
   'use strict';
   const { isSheetComplete, isTaskComplete, markTaskComplete } = window.WorkbenchStore;
 
+  function syncSittingStatus(container, sheet, statusId, onComplete) {
+    const st = container.querySelector(statusId);
+    if (!st) return;
+    if (isSheetComplete(sheet)) {
+      st.className = "font-mono text-xs px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 font-bold";
+      st.textContent = "✓ 2 of 2 Verified — Checkpoint Unlocked";
+      if (typeof onComplete === 'function') onComplete();
+    } else if (isTaskComplete(sheet, 'task1') || isTaskComplete(sheet, 'task2')) {
+      st.textContent = "1 of 2 Verified";
+    }
+  }
+
   // --- SHEET 0: Hermeneutic Metric & Classification Workbench ---
   function renderSheet0Workbench(container, onComplete) {
     const t1Done = isTaskComplete(0, 'task1');
@@ -181,13 +193,7 @@
     });
 
     function checkAllDone() {
-      const done = isSheetComplete(0);
-      const st = container.querySelector('#wb0-status');
-      if (done) {
-        st.className = "font-mono text-xs px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 font-bold";
-        st.textContent = "✓ 2 of 2 Verified — Checkpoint Unlocked";
-        if (typeof onComplete === 'function') onComplete();
-      }
+      syncSittingStatus(container, 0, '#wb0-status', onComplete);
     }
   }
 
@@ -353,13 +359,7 @@
     });
 
     function checkAllDone() {
-      const done = isSheetComplete(1);
-      const st = container.querySelector('#wb1-status');
-      if (done) {
-        st.className = "font-mono text-xs px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 font-bold";
-        st.textContent = "✓ 2 of 2 Verified — Checkpoint Unlocked";
-        if (typeof onComplete === 'function') onComplete();
-      }
+      syncSittingStatus(container, 1, '#wb1-status', onComplete);
     }
   }
 
@@ -520,13 +520,7 @@
     });
 
     function checkAllDone() {
-      const done = isSheetComplete(2);
-      const st = container.querySelector('#wb2-status');
-      if (done) {
-        st.className = "font-mono text-xs px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200 font-bold";
-        st.textContent = "✓ 2 of 2 Verified — Checkpoint Unlocked";
-        if (typeof onComplete === 'function') onComplete();
-      }
+      syncSittingStatus(container, 2, '#wb2-status', onComplete);
     }
   }
 
