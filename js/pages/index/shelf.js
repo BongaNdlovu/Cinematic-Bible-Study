@@ -226,9 +226,27 @@ function buildChrome() {
 }
 
 
+function lockTarget(i) {
+  const j = window.BAJourney || J;
+  if (signedIn() && j && typeof j.lockExplain === 'function') {
+    return j.lockExplain('sheet', i);
+  }
+  return {
+    title: '',
+    body: '',
+    href: 'account.html?next=' + encodeURIComponent('study.html?sheet=' + i),
+    action: 'Sign in to unlock'
+  };
+}
+
+let swapTimer = 0;
+
 function fillDossier(i, instant) {
+  clearTimeout(swapTimer);
+  swapTimer = 0;
   const v = VOLS[i];
   const ok = can(i), dn = done(i);
+  const lock = ok ? null : lockTarget(i);
   const apply = () => {
     $('#d-meta').textContent = 'Vol. ' + v.roman + ' · Cat. ' + v.cat;
     const badge = $('#d-badge');
@@ -244,9 +262,11 @@ function fillDossier(i, instant) {
     $('#d-binding').textContent = v.ex.binding;
     $('#d-contents').innerHTML = v.ex.pillars.map((p, k) => '<li><b>' + roman(k + 1) + '.</b><span>' + esc(p) + '</span></li>').join('');
     const go = $('#d-go');
-    go.href = ok ? sittingUrl(i) : 'account.html?next=' + encodeURIComponent('study.html?sheet=' + i);
+    go.href = ok ? sittingUrl(i) : lock.href;
+    if (lock && (lock.title || lock.body)) go.title = [lock.title, lock.body].filter(Boolean).join(' — ');
+    else go.removeAttribute('title');
     if (ok) warmSitting(i);
-    $('#d-go-text').textContent = ok ? (dn ? 'Reopen the sitting' : 'Enter the sitting') : 'Sign in to unlock';
+    $('#d-go-text').textContent = ok ? (dn ? 'Reopen the sitting' : 'Enter the sitting') : (lock.action || 'Continue');
     $('#d-journey').innerHTML = VOLS.map((w) => '<button type="button" data-i="' + w.i + '" class="' +
       (w.i === i ? 'current' : done(w.i) ? 'done' : can(w.i) ? '' : 'locked') + '" title="Vol. ' + esc(w.roman) + ' — ' + esc(w.title) + '" aria-label="Go to volume ' + esc(w.roman) + '"></button>').join('');
     $('#d-journey-text').textContent = doneCount() + ' of ' + N + ' completed';
@@ -257,9 +277,14 @@ function fillDossier(i, instant) {
     document.querySelectorAll('.cat-item').forEach((el) => el.classList.toggle('current', Number(el.dataset.i) === i));
     dossier.classList.remove('sh-swap');
   };
-  if (instant) apply();
-  else if (window.Cinema && !window.Cinema.reduced) window.Cinema.swap(apply, dossier.querySelector('.dossier-body') || dossier);
-  else { dossier.classList.add('sh-swap'); setTimeout(apply, 240); }
+  const reduced = REDUCED || !!(window.Cinema && window.Cinema.reduced);
+  if (instant || reduced) apply();
+  else if (window.Cinema && typeof window.Cinema.swap === 'function') {
+    window.Cinema.swap(apply, dossier.querySelector('.dossier-body') || dossier);
+  } else {
+    dossier.classList.add('sh-swap');
+    swapTimer = setTimeout(() => { swapTimer = 0; apply(); }, 240);
+  }
 }
 
 function setViewUI(v) {
@@ -282,7 +307,7 @@ function opensInNewTab(e) {
 }
 
 function sittingUrl(i) {
-  return 'study.html?sheet=' + i + '&preview=full';
+  return 'study.html?sheet=' + i;
 }
 
 function handOff(i) {
@@ -348,7 +373,7 @@ function warmSitting(i) {
 
 function enterSitting(i) {
   if (!can(i)) {
-    location.href = 'account.html?next=' + encodeURIComponent('study.html?sheet=' + i);
+    location.href = lockTarget(i).href;
     return;
   }
   setLast(i);
@@ -407,8 +432,10 @@ function wireUI() {
   sb.addEventListener('click', toggleSound);
   $('#btn-full').addEventListener('click', () => {
     try {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (body.requestFullscreen) body.requestFullscreen();
+      const p = document.fullscreenElement
+        ? (document.exitFullscreen ? document.exitFullscreen() : null)
+        : (body.requestFullscreen ? body.requestFullscreen() : null);
+      if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch (e) {}
   });
 
@@ -438,7 +465,7 @@ function wireUI() {
       else if (k >= '1' && k <= '5') api.setView(['cover', 'open', 'spine', 'back', 'edges'][Number(k) - 1]);
     } else {
       if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); api.focusStep(k === 'ArrowRight' ? 1 : -1); }
-      else if ((k === 'Enter' || k === ' ') && focusInside) { if (api.focused() >= 0) { e.preventDefault(); api.pull(api.focused()); } }
+      else if ((k === 'Enter' || k === ' ') && document.activeElement === glCanvas) { if (api.focused() >= 0) { e.preventDefault(); api.pull(api.focused()); } }
     }
   });
 }
@@ -1490,7 +1517,7 @@ async function startRoom() {
     shelfX += T + GAP;
     const spineFront = -0.5 - jr() * 0.9;
     const b = {
-      i, v, H, T, W, root, pivot, front, back, pages, spineMat, clothMat, paperMat, all, lockTint: locked ? 0.62 : 1,
+      i, v, H, T, W, root, pivot, front, back, pages, spineMat, clothMat, paperMat, all, ribbon, slip, lockTint: locked ? 0.62 : 1,
       x: cx, zc: spineFront - (W / 2 + bulge * T / 2), yawJ: (jr() - 0.5) * 0.02, rollJ: (jr() - 0.5) * 0.008,
       hover: 0, lean: 0, open: 0, mode: 'shelf', seq: null, hi: null, sig: 0,
       pos: new V3(), quat: new Q()
@@ -2001,6 +2028,8 @@ async function startRoom() {
   }
   function put() {
     if (selected < 0) return;
+    clearTimeout(swapTimer);
+    swapTimer = 0;
     noteInput();
     sendBack(selected);
     candleRig.gust = 0.8;
@@ -2031,6 +2060,9 @@ async function startRoom() {
   glCanvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (glCanvas.setPointerCapture) {
+      try { glCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+    }
     if (touches.size === 2) {
       const [a, b] = [...touches.values()];
       pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom;
@@ -2040,7 +2072,6 @@ async function startRoom() {
     if (selected >= 0) {
       dragging = true;
       orbit.vy = orbit.vp = 0;
-      glCanvas.setPointerCapture(e.pointerId);
       glCanvas.classList.add('is-grabbing');
     }
   });
@@ -2079,16 +2110,36 @@ async function startRoom() {
   const endPointer = (e) => {
     touches.delete(e.pointerId);
     if (touches.size < 2) pinch0 = 0;
-    if (dragging) { dragging = false; glCanvas.classList.remove('is-grabbing'); }
     if (downAt && !moved && e.type === 'pointerup') {
       const h = pick(e.clientX, e.clientY);
       if (h >= 0 && h !== selected) pull(h);
       else if (h < 0 && selected >= 0) put();
     }
-    downAt = null;
+    if (touches.size === 0) {
+      if (dragging) { dragging = false; glCanvas.classList.remove('is-grabbing'); }
+      downAt = null;
+    }
+  };
+  const endWindowPointer = (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.delete(e.pointerId);
+    if (touches.size < 2) pinch0 = 0;
+    if (touches.size === 0) {
+      if (dragging) { dragging = false; glCanvas.classList.remove('is-grabbing'); }
+      downAt = null;
+    }
   };
   glCanvas.addEventListener('pointerup', endPointer);
   glCanvas.addEventListener('pointercancel', endPointer);
+  glCanvas.addEventListener('lostpointercapture', endPointer);
+  window.addEventListener('pointerup', endWindowPointer);
+  window.addEventListener('pointercancel', endWindowPointer);
+  window.addEventListener('blur', () => {
+    touches.clear();
+    pinch0 = 0;
+    if (dragging) { dragging = false; glCanvas.classList.remove('is-grabbing'); }
+    downAt = null;
+  });
   glCanvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && selected < 0) hovered = -1; });
   glCanvas.addEventListener('dblclick', () => { if (selected >= 0) setView(view === 'open' ? 'cover' : 'open'); });
   glCanvas.addEventListener('wheel', (e) => {
@@ -2464,7 +2515,10 @@ async function startRoom() {
   setTimeout(warmPulledLights, 3600);
 
   function syncAccess() {
+    const last = getLast();
     for (const b of books) {
+      if (b.ribbon) b.ribbon.visible = last === b.i;
+      if (b.slip) b.slip.visible = done(b.i);
       const lockShade = can(b.i) ? 1 : 0.62;
       if (lockShade === b.lockTint) continue;
       b.spineMat.color.setScalar(lockShade);
@@ -2475,6 +2529,8 @@ async function startRoom() {
       }
       b.lockTint = lockShade;
     }
+    tagFor = -1;
+    if (selected >= 0) fillDossier(selected, true);
     noteInput();
   }
   api = { pull, put, step, setView: (v) => setView(v), focusStep, focused: () => focusIdx, syncAccess };
@@ -2530,6 +2586,7 @@ function watchForRefresh() {
   const refreshAccess = () => {
     buildChrome();
     if (api) api.syncAccess();
+    else if (selected >= 0) fillDossier(selected, true);
   };
   const auth = window.ScrollAuth;
   if (auth && typeof auth.ready === 'function') auth.ready().then(refreshAccess, () => {});

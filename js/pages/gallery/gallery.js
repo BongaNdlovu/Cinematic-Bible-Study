@@ -118,40 +118,51 @@ import * as THREE from 'three';
     camera.position.set(7.2, 5.4, 21.5);
     if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)) window.__galleryCamera = camera;
 
-    export const renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.25 : 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.appendChild(renderer.domElement);
-    renderer.domElement.setAttribute('tabindex', '0');
-    renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the Daniel 2 colossus');
+    export let renderer = null;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: false, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.25 : 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      container.appendChild(renderer.domElement);
+      renderer.domElement.setAttribute('tabindex', '0');
+      renderer.domElement.setAttribute('aria-label', 'Interactive 3D view of the Daniel 2 colossus');
+    } catch (err) {
+      renderer = null;
+    }
 
     // Dynamic Room Environment map for rich metallic sheen
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
-    roomEnv.dispose();
-    pmrem.dispose();
+    if (renderer) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const roomEnv = new RoomEnvironment();
+      scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+      roomEnv.dispose();
+      pmrem.dispose();
+    }
     scene.environmentIntensity = 0.38;
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
-    controls.target.set(0, 1.35, 0);
-    controls.minDistance = 0.08;
-    controls.maxDistance = 48.0;
-    controls.minPolarAngle = 0.04;
-    controls.maxPolarAngle = Math.PI - 0.04;
-    controls.zoomToCursor = false;
-    controls.zoomSpeed = 1.45;
-    controls.rotateSpeed = 0.92;
-    controls.panSpeed = 0.7;
-    controls.enablePan = true;
-    controls.screenSpacePanning = true;
+    const controls = renderer
+      ? new OrbitControls(camera, renderer.domElement)
+      : { target: new THREE.Vector3(0, 1.35, 0), minDistance: 0.08, maxDistance: 48.0, update() {} };
+    if (renderer) {
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.target.set(0, 1.35, 0);
+      controls.minDistance = 0.08;
+      controls.maxDistance = 48.0;
+      controls.minPolarAngle = 0.04;
+      controls.maxPolarAngle = Math.PI - 0.04;
+      controls.zoomToCursor = false;
+      controls.zoomSpeed = 1.45;
+      controls.rotateSpeed = 0.92;
+      controls.panSpeed = 0.7;
+      controls.enablePan = true;
+      controls.screenSpacePanning = true;
+    }
     let userHasAimed = false;
     let cameraTween = null;
     let autoSpin = false;
@@ -167,10 +178,12 @@ import * as THREE from 'three';
       const b360 = document.getElementById('btn-museum-360');
       if (b360) b360.classList.remove('active');
     }
-    controls.addEventListener('start', () => {
-      cameraTween = null;
-      pauseAutoOrbit();
-    });
+    if (renderer) {
+      controls.addEventListener('start', () => {
+        cameraTween = null;
+        pauseAutoOrbit();
+      });
+    }
 
 
     const reliefWallTex = createStoneReliefCanvas();
@@ -288,62 +301,67 @@ import * as THREE from 'three';
     const framePointer = new THREE.Vector2();
     let ptrDown = null;
     let lastTap = { t: 0, x: 0, y: 0 };
-    renderer.domElement.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== 0) return;
-      ptrDown = { x: ev.clientX, y: ev.clientY };
-    });
-    renderer.domElement.addEventListener('wheel', (ev) => {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      const steps = Math.max(1, Math.min(6, Math.abs(ev.deltaY) / 80));
-      const factor = ev.deltaY > 0 ? Math.pow(1.12, steps) : Math.pow(0.88, steps);
-      dollyByFactor(factor, ev.clientX, ev.clientY);
-    }, { passive: false, capture: true });
-    let lastTouchInspectAt = -Infinity;
-    renderer.domElement.addEventListener('dblclick', (ev) => {
-      ev.preventDefault();
-      const isTouchEcho = performance.now() - lastTouchInspectAt < TOUCH_DBLCLICK_ECHO_MS;
-      if (isTouchEcho) return;
-      inspectAtPointer(ev.clientX, ev.clientY);
-    });
-    renderer.domElement.addEventListener('pointerup', (ev) => {
-      if (!ptrDown) return;
-      const moved = Math.abs(ev.clientX - ptrDown.x) + Math.abs(ev.clientY - ptrDown.y);
-      ptrDown = null;
-      if (moved > 8) return;
-      const now = performance.now();
-      const dbl = now - lastTap.t < 320 && Math.abs(ev.clientX - lastTap.x) + Math.abs(ev.clientY - lastTap.y) < 18;
-      lastTap = { t: now, x: ev.clientX, y: ev.clientY };
-      if (dbl && ev.pointerType !== 'mouse') {
-        lastTouchInspectAt = now;
+    function bindRendererEvents() {
+      if (!renderer) return;
+      renderer.domElement.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        ptrDown = { x: ev.clientX, y: ev.clientY };
+      });
+      renderer.domElement.addEventListener('wheel', (ev) => {
+        if (ev.deltaY === 0) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        const steps = Math.max(1, Math.min(6, Math.abs(ev.deltaY) / 80));
+        const factor = ev.deltaY > 0 ? Math.pow(1.12, steps) : Math.pow(0.88, steps);
+        dollyByFactor(factor, ev.clientX, ev.clientY);
+      }, { passive: false, capture: true });
+      let lastTouchInspectAt = -Infinity;
+      renderer.domElement.addEventListener('dblclick', (ev) => {
+        ev.preventDefault();
+        const isTouchEcho = performance.now() - lastTouchInspectAt < TOUCH_DBLCLICK_ECHO_MS;
+        if (isTouchEcho) return;
         inspectAtPointer(ev.clientX, ev.clientY);
-        return;
-      }
-      const rect = renderer.domElement.getBoundingClientRect();
-      framePointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-      framePointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-      frameRaycaster.setFromCamera(framePointer, camera);
-      const frameHits = galleryFrameGroup.visible ? frameRaycaster.intersectObjects(galleryFrameGroup.children, true) : [];
-      if (frameHits.length) {
-        let obj = frameHits[0].object;
-        while (obj && !obj.userData.asset) obj = obj.parent;
-        if (obj && obj.userData.asset) {
-          AudioBus.play('select');
-          selectAsset(obj.userData.asset);
+      });
+      renderer.domElement.addEventListener('pointerup', (ev) => {
+        if (!ptrDown) return;
+        const moved = Math.abs(ev.clientX - ptrDown.x) + Math.abs(ev.clientY - ptrDown.y);
+        ptrDown = null;
+        if (moved > 8) return;
+        const now = performance.now();
+        const dbl = now - lastTap.t < 320 && Math.abs(ev.clientX - lastTap.x) + Math.abs(ev.clientY - lastTap.y) < 18;
+        lastTap = { t: now, x: ev.clientX, y: ev.clientY };
+        if (dbl && ev.pointerType !== 'mouse') {
+          lastTouchInspectAt = now;
+          inspectAtPointer(ev.clientX, ev.clientY);
           return;
         }
-      }
-      if (activeAssetKey === 'assembled' && assembledPartBody) {
-        const bodyHits = frameRaycaster.intersectObject(assembledPartBody, true);
-        if (bodyHits.length) {
-          const part = pickAssembledPart(bodyHits[0].point);
-          if (part) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        framePointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+        framePointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+        frameRaycaster.setFromCamera(framePointer, camera);
+        const frameHits = galleryFrameGroup.visible ? frameRaycaster.intersectObjects(galleryFrameGroup.children, true) : [];
+        if (frameHits.length) {
+          let obj = frameHits[0].object;
+          while (obj && !obj.userData.asset) obj = obj.parent;
+          if (obj && obj.userData.asset) {
             AudioBus.play('select');
-            selectAsset(part, { keepAngle: true });
+            selectAsset(obj.userData.asset);
+            return;
           }
         }
-      }
-    });
+        if (activeAssetKey === 'assembled' && assembledPartBody) {
+          const bodyHits = frameRaycaster.intersectObject(assembledPartBody, true);
+          if (bodyHits.length) {
+            const part = pickAssembledPart(bodyHits[0].point);
+            if (part) {
+              AudioBus.play('select');
+              selectAsset(part, { keepAngle: true });
+            }
+          }
+        }
+      });
+    }
+    bindRendererEvents();
 
 
     const haloTex = createCelestialHaloTexture();
@@ -402,7 +420,7 @@ import * as THREE from 'three';
     let brightnessScale = 1.0;
 
     function applyExposure() {
-      renderer.toneMappingExposure = rigExposure * brightnessScale;
+      if (renderer) renderer.toneMappingExposure = rigExposure * brightnessScale;
     }
 
     // Chiaroscuro: one hard key from the side, near-black fill, so half the figure falls into shadow.
@@ -468,7 +486,7 @@ import * as THREE from 'three';
     // --- BLOOM COMPOSER ---
     let museumComposer = null;
     let museumBloomPass = null;
-    if (!lowPower) {
+    if (renderer && !lowPower) {
       try {
         museumBloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.62, 0.84);
         museumComposer = new EffectComposer(renderer);
@@ -501,6 +519,15 @@ import * as THREE from 'three';
        timeout can abort that download via its own LoadingManager. */
 
     export const loadProgress = { totalAssets: 2, loadedCount: 0, label: 'Initializing…', failed: false };
+    function showMasterNodes() {
+      masterNodesVisible = true;
+      const btn = document.getElementById('btn-nodes-master');
+      if (btn) {
+        btn.classList.add('active');
+        btn.title = 'Hide annotation nodes';
+      }
+      syncNodes();
+    }
     let approachStarted = false;
     function beginHallApproach() {
       if (approachStarted) return;
@@ -513,10 +540,15 @@ import * as THREE from 'three';
       }
       const b360 = document.getElementById('btn-museum-360');
       if (b360) b360.classList.remove('active');
+      if (!renderer) {
+        showMasterNodes();
+        return;
+      }
       if (activeAssetKey && activeAssetKey !== 'assembled') {
         const data = ASSET_REGISTRY[activeAssetKey];
         if (data?.autoFrame) {
           if (currentSingleModel) frameLoadedModel(currentSingleModel);
+          showMasterNodes();
           return;
         }
         if (data?.camPos) {
@@ -524,6 +556,7 @@ import * as THREE from 'three';
           controls.target.set(...data.lookAt);
           controls.update();
           cameraTween = null;
+          showMasterNodes();
           return;
         }
       }
@@ -537,12 +570,7 @@ import * as THREE from 'three';
         lookAt,
         duration
       );
-      setTimeout(() => {
-        masterNodesVisible = true;
-        const btn = document.getElementById('btn-nodes-master');
-        if (btn) btn.classList.add('active');
-        syncNodes();
-      }, reducedMotion ? 400 : 2400);
+      setTimeout(showMasterNodes, reducedMotion ? 400 : 2400);
     }
     function hideLoadingOverlay() {
       const overlay = document.getElementById('loading-overlay');
@@ -658,7 +686,7 @@ import * as THREE from 'three';
         nodesSvg.appendChild(hitPath);
         nodesSvg.appendChild(line);
         nodesSvg.appendChild(dot1);
-        nodeSvgParts.set(node.id, { hitPath, line, dot1, cardH: 80 });
+        nodeSvgParts.set(node.id, { hitPath, line, dot1, cardH: 0 });
       });
     }
 
@@ -859,6 +887,7 @@ import * as THREE from 'three';
     }
 
     function dollyByFactor(factor, clientX, clientY) {
+      if (!renderer) return;
       pauseAutoOrbit();
       cameraTween = null;
       const live = getLiveArtifact();
@@ -959,6 +988,7 @@ import * as THREE from 'three';
     }
 
     function inspectAtPointer(clientX, clientY) {
+      if (!renderer) return;
       pauseAutoOrbit();
       cameraTween = null;
       const rect = renderer.domElement.getBoundingClientRect();
@@ -1028,9 +1058,40 @@ import * as THREE from 'three';
     }
 
     export let activeAssetKey = 'assembled';
+    export let mountedSingleKey = null;
     let currentSingleModel = null;
     export const loadedGLTFScenes = {};
     let pedestalVisible = false;
+
+    function clearSingleModel() {
+      releaseExhibitMaterials(singleModelContainer);
+      singleModelContainer.clear();
+      currentSingleModel = null;
+      mountedSingleKey = null;
+    }
+
+    function showFallbackStage(data) {
+      const stillStage = document.getElementById('still-stage');
+      const stillImg = document.getElementById('still-stage-img');
+      assembledContainer.visible = false;
+      singleModelContainer.visible = false;
+      altarPlatformGroup.visible = false;
+      clearSingleModel();
+      const fallbackSrc = data.still || data.plateImg || data.hallImg || data.thumb || '';
+      if (stillImg && fallbackSrc) {
+        stillImg.src = fallbackSrc;
+        stillImg.alt = data.title;
+      }
+      if (stillStage) stillStage.hidden = false;
+      if (!loadProgress.heroAssetCounted) {
+        loadProgress.heroAssetCounted = true;
+        loadProgress.loadedCount = renderer ? loadProgress.loadedCount + 1 : loadProgress.totalAssets;
+        loadProgress.label = `${data.title} ready`;
+        updateLoadingUI();
+      }
+      if (!renderer) hideLoadingOverlay();
+      updateTriangleReadout();
+    }
 
 
 
@@ -1136,14 +1197,16 @@ import * as THREE from 'three';
       rememberShownKey(key);
       if (window.Insights) window.Insights.track('gallery_view', null, { asset: key });
       const data = ASSET_REGISTRY[key] || ASSET_REGISTRY.head;
-      setHallBackdrop(data.hallImg || HALL_BACKDROPS[key] || data.plateImg);
-      setTimeout(() => {
-        const at = artifactOrder.indexOf(key);
-        [artifactOrder[at + 1], artifactOrder[at - 1]].forEach((near) => {
-          const d = near && ASSET_REGISTRY[near];
-          if (d) prefetchHall(d.hallImg || HALL_BACKDROPS[near] || d.plateImg);
-        });
-      }, 1500);
+      if (renderer) {
+        setHallBackdrop(data.hallImg || HALL_BACKDROPS[key] || data.plateImg);
+        setTimeout(() => {
+          const at = artifactOrder.indexOf(key);
+          [artifactOrder[at + 1], artifactOrder[at - 1]].forEach((near) => {
+            const d = near && ASSET_REGISTRY[near];
+            if (d) prefetchHall(d.hallImg || HALL_BACKDROPS[near] || d.plateImg);
+          });
+        }, 1500);
+      }
       AudioBus.play('select');
       markActiveCards(key);
 
@@ -1213,31 +1276,17 @@ import * as THREE from 'three';
       }
       if (data.camPos && data.lookAt && !opts.skipCamera && !data.autoFrame && !keepAngle) flyToPreset(data, opts);
 
-      const stillStage = document.getElementById('still-stage');
-      const stillImg = document.getElementById('still-stage-img');
-      if (data.still) {
-        assembledContainer.visible = false;
-        singleModelContainer.visible = false;
-        altarPlatformGroup.visible = false;
-        if (stillImg) {
-          stillImg.src = data.still;
-          stillImg.alt = data.title;
-        }
-        if (stillStage) stillStage.hidden = false;
-        if (!loadProgress.heroAssetCounted) {
-          loadProgress.heroAssetCounted = true;
-          loadProgress.loadedCount++;
-          loadProgress.label = `${data.title} ready`;
-          updateLoadingUI();
-        }
-        updateTriangleReadout();
+      if (!renderer || data.still) {
+        showFallbackStage(data);
         return;
       }
+      const stillStage = document.getElementById('still-stage');
       if (stillStage) stillStage.hidden = true;
 
       // Display Scene Mesh
       if (key === 'assembled') {
         singleModelContainer.visible = false;
+        clearSingleModel();
         assembledContainer.visible = true;
         altarPlatformGroup.visible = altarVisible;
         setupAssembledColossus();
@@ -1252,12 +1301,16 @@ import * as THREE from 'three';
       assembledContainer.visible = false;
       singleModelContainer.visible = true;
       altarPlatformGroup.visible = false;
+      if (mountedSingleKey !== key) {
+        clearSingleModel();
+        updateTriangleReadout();
+      }
 
       loadGLBAsset(key, (sceneObj) => {
         if (key !== activeAssetKey) return;
-        releaseExhibitMaterials(singleModelContainer);
-        singleModelContainer.clear();
+        clearSingleModel();
         currentSingleModel = sceneObj;
+        mountedSingleKey = key;
         normalizePart(currentSingleModel, data.targetHeight || 2.35);
         if (data.yaw) {
           currentSingleModel.rotation.y = data.yaw;
@@ -1273,6 +1326,7 @@ import * as THREE from 'three';
         if (data.organic) {
           currentSingleModel.traverse((child) => {
             if (!child.isMesh || !child.material) return;
+            child.userData.organic = true;
             const mats = Array.isArray(child.material) ? child.material : [child.material];
             mats.forEach((mat) => {
               if ('metalness' in mat) mat.metalness = Math.min(mat.metalness ?? 1, 0.16);
@@ -1290,6 +1344,11 @@ import * as THREE from 'three';
         fitOrbitLimits(currentSingleModel);
         if (keepAngle) applyKeepAngleCamera(currentSingleModel, opts.instant);
         else if (data.autoFrame) frameLoadedModel(currentSingleModel);
+      }, () => {
+        if (key === activeAssetKey) {
+          clearSingleModel();
+          updateTriangleReadout();
+        }
       });
     }
 
@@ -1348,9 +1407,11 @@ import * as THREE from 'three';
       assembledBuilt = true;
       applyStudyModeToMeshes(assembledContainer);
       updateTriangleReadout();
-      fitOrbitLimits(assembledContainer);
-      if (activeAssetKey === 'assembled' && userHasAimed) {
-        applyKeepAngleCamera(assembledContainer, true);
+      if (activeAssetKey === 'assembled') {
+        fitOrbitLimits(assembledContainer);
+        if (userHasAimed) {
+          applyKeepAngleCamera(assembledContainer, true);
+        }
       }
 
       if (!loadProgress.heroAssetCounted) {
@@ -1368,7 +1429,7 @@ import * as THREE from 'three';
     }
 
     // Load Azure Altar Dais
-    loadGLB(
+    if (renderer) loadGLB(
       MODELS_PREFIX + 'azure_altar.glb',
       (gltf) => {
         altarModel = gltf.scene;
@@ -1656,7 +1717,7 @@ import * as THREE from 'three';
     if (btnAltarToggle) {
       btnAltarToggle.addEventListener('click', () => {
         altarVisible = !altarVisible;
-        altarPlatformGroup.visible = altarVisible;
+        altarPlatformGroup.visible = altarVisible && activeAssetKey === 'assembled';
         btnAltarToggle.classList.toggle('active', altarVisible);
         btnAltarToggle.textContent = altarVisible ? 'Altar Dais: ON' : 'Altar Dais: OFF';
       });
@@ -1740,7 +1801,7 @@ import * as THREE from 'three';
       resizeQueued = false;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (renderer) renderer.setSize(window.innerWidth, window.innerHeight);
       if (museumComposer) museumComposer.setSize(window.innerWidth, window.innerHeight);
       if (window.innerWidth > 1024) {
         document.body.classList.remove('rail-open', 'narrative-open');
@@ -1962,6 +2023,7 @@ import * as THREE from 'three';
     });
 
     function animate(now) {
+      if (!renderer) return;
       if (document.hidden) {
         rafPaused = true;
         return;
@@ -2091,5 +2153,5 @@ import * as THREE from 'three';
       controls.target.set(...ASSET_REGISTRY[startAsset].lookAt);
       controls.update();
     }
-    animate(performance.now());
+    if (renderer) animate(performance.now());
 

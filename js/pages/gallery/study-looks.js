@@ -49,7 +49,8 @@ export function applyStudyModeToMeshes(rootObj) {
       if (orig && typeof orig.clone === 'function') {
         const mat = orig.clone();
         mat.wireframe = false;
-        mat.envMapIntensity = 1.45;
+        const isOrganic = !!(child.userData && child.userData.organic) || orig.envMapIntensity === 0.72;
+        mat.envMapIntensity = isOrganic ? 0.72 : 1.45;
         mat.needsUpdate = true;
         replaceMeshMaterial(child, mat);
       }
