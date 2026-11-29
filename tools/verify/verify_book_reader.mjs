@@ -183,6 +183,28 @@ async function visibleIdx(page, idx) {
     return { found: true, ok };
   }, idx);
 }
+async function waitVisibleIdx(page, idx, timeoutMs = 3000) {
+  if (idx < 0) return { ok: true, waitedMs: 0, detail: '' };
+  const started = Date.now();
+  const ok = await page.waitForFunction((i) => {
+    const vr = document.querySelector('.br-view').getBoundingClientRect();
+    const n = document.querySelector(`.br-flow > [data-br-i="${i}"]`);
+    if (!n) return false;
+    return Array.from(n.getClientRects()).some((r) => r.right > vr.left + 1 && r.left < vr.right - 1);
+  }, idx, { polling: 50, timeout: timeoutMs }).then(() => true, () => false);
+  const waitedMs = Date.now() - started;
+  if (ok) return { ok, waitedMs, detail: `waited ${waitedMs}ms` };
+  const where = await page.evaluate(() => {
+    const ve = document.querySelector('.br-view');
+    const vr = ve.getBoundingClientRect();
+    const st = window.BookReader.state();
+    const inView = Array.from(document.querySelectorAll('.br-flow > *'))
+      .filter((el) => Array.from(el.getClientRects()).some((r) => r.width > 0 && r.right > vr.left + 1 && r.left < vr.right - 1))
+      .map((el) => el.getAttribute('data-br-i'));
+    return `mode=${st.mode} step=${st.step}/${st.steps} scrollLeft=${Math.round(ve.scrollLeft)} Vw=${ve.clientWidth} inView=${inView.slice(0, 12).join(',')}`;
+  });
+  return { ok, waitedMs, detail: `not visible after ${waitedMs}ms; ${where}` };
+}
 
 async function shot(page, name) {
   if (!SHOTS) return;
@@ -512,14 +534,14 @@ async function m2(page, tag, vpName, sheet) {
   await page.setViewportSize({ width: other.w, height: other.h });
   await waitForMode(page, otherExpMode, other.w);
   const g1 = await geom(page);
-  const vis1 = anchorBefore >= 0 ? await visibleIdx(page, anchorBefore) : { ok: true };
+  const vis1 = await waitVisibleIdx(page, anchorBefore);
   check(tag, 'M2.7 resize flips the mode', g1.mode === g1.expMode && g1.mode !== cur.mode, `from=${cur.mode} to=${g1.mode}`);
-  check(tag, 'M2.7 resize keeps the anchor block visible', vis1.ok === true, `anchor=${anchorBefore}`);
+  check(tag, 'M2.7 resize keeps the anchor block visible', vis1.ok === true, `anchor=${anchorBefore} ${vis1.detail}`);
   await page.setViewportSize({ width: VP[vpName].w, height: VP[vpName].h });
   await waitForMode(page, cur.mode, VP[vpName].w);
   const g2 = await geom(page);
-  const vis2 = anchorBefore >= 0 ? await visibleIdx(page, anchorBefore) : { ok: true };
-  check(tag, 'M2.7 resize back restores the mode and the anchor', g2.mode === cur.mode && vis2.ok === true, `mode=${g2.mode}`);
+  const vis2 = await waitVisibleIdx(page, anchorBefore);
+  check(tag, 'M2.7 resize back restores the mode and the anchor', g2.mode === cur.mode && vis2.ok === true, `mode=${g2.mode} anchor=${anchorBefore} ${vis2.detail}`);
 
   await page.evaluate(() => { window.BookReader.goTo(0, { instant: true }); });
   await settle(page);
