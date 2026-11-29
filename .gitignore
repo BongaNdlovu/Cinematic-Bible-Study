@@ -68,3 +68,6 @@ skills-lock.json
 # One-off wiring check and a full book-reader QA log.
 __wiring_check.mjs
 qa_book_reader_full.log
+
+# Local video media scratch (never deployed; skipped by deploy-cloudflare-pages.ps1)
+videos/

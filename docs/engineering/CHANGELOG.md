@@ -32,7 +32,7 @@ Entry template:
 
 **Handbook updated:** 01, 02, 03, 04, 05, 06, 07, README, important-inventory, architecture-baseline.
 
-**Status:** committed on branch `docs/architecture-guide`, not yet merged/deployed.
+**Status:** merged to `master`; CI deploys after `test` and `test-browser`.
 
 ---
 
