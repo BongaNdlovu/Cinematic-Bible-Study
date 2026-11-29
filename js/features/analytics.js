@@ -109,6 +109,22 @@
     } catch (e) {}
   }
 
+  function removeSent(current, sent) {
+    const counts = new Map();
+    for (let i = 0; i < sent.length; i++) {
+      const k = JSON.stringify(sent[i]);
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const kept = [];
+    for (let i = 0; i < current.length; i++) {
+      const k = JSON.stringify(current[i]);
+      const n = counts.get(k) || 0;
+      if (n > 0) counts.set(k, n - 1);
+      else kept.push(current[i]);
+    }
+    return kept;
+  }
+
   function track(event, sitting, detail) {
     if (!event || optedOut() || !consented()) return;
     const sit = Number.isInteger(sitting) ? sitting : null;
@@ -221,7 +237,7 @@
       }));
     }).then(function (res) {
       if (res && !res.error) {
-        writeQueue(readQueue().slice(batch.length));
+        if (consented()) writeQueue(removeSent(readQueue(), batch));
         return;
       }
       refundFlushRows(slot.at, slot.n);
@@ -660,7 +676,10 @@
     const pair = clientAndUser();
     if (!pair.client) return;
     pair.client.from('exhibit_profiles').select('ref_code, referred_by').eq('user_id', user.id).maybeSingle().then(function (res) {
-      const row = res && res.data;
+      if (!res || res.error) return;
+      const cur = clientAndUser().user;
+      if (!cur || cur.id !== user.id) return;
+      const row = res.data;
       let code = row && row.ref_code;
       if (!code) {
         code = currentRefCode() || makeCode();
@@ -668,17 +687,13 @@
       }
       try { localStorage.setItem(REF_OWN, code); } catch (e) {}
       applyReferral(user, row);
-    }).catch(function () {
-      const code = currentRefCode() || makeCode();
-      try { localStorage.setItem(REF_OWN, code); } catch (e) {}
-      upsertProfile({ ref_code: code });
-      applyReferral(user, null);
-    });
+    }).catch(function () {});
   }
 
   function bootCards() {
     if (cardsReady) return;
     cardsReady = true;
+    if (!consented()) clearAnalyticsStorage();
     captureRef();
     resumeTracking();
     injectBeacon();

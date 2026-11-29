@@ -15,6 +15,7 @@
   var pool = {};
   var armed = false;
   var enabled = true;
+  var gestured = false;
   // Per-sound debounce. Tracking only the most recent sound would let
   // click -> notify -> click slip a second click through inside the window,
   // which is exactly what happens when a page plays both.
@@ -32,17 +33,22 @@
   }
 
   function prime() {
-    if (armed || typeof Audio === "undefined") return;
+    if (!enabled || armed || typeof Audio === "undefined") return;
     armed = true;
     Object.keys(SOUNDS).forEach(function (name) {
       var a = make(name);
+      a.muted = true;
       pool[name] = [a];
       // Warm the decoder without making a sound.
       var p = a.play();
-      if (p && p.catch) {
-        p.then(function () { a.pause(); a.currentTime = 0; }).catch(function () {});
+      if (p && p.then) {
+        p.then(
+          function () { a.pause(); a.currentTime = 0; a.muted = false; },
+          function () { a.muted = false; }
+        );
       } else {
         try { a.pause(); a.currentTime = 0; } catch (e) {}
+        a.muted = false;
       }
     });
   }
@@ -64,13 +70,19 @@
   }
 
   function play(name) {
-    if (!enabled || !armed || !SOUNDS[name]) return;
+    if (!enabled || !SOUNDS[name]) return;
+    if (!armed) {
+      if (!gestured) return;
+      prime();
+      if (!armed) return;
+    }
     var now = Date.now();
     // Debounce each sound independently so rapid repeat gestures do not stack.
     if (now - (lastAt[name] || 0) < 45) return;
     lastAt[name] = now;
     try {
       var a = voice(name);
+      a.muted = false;
       a.currentTime = 0;
       var p = a.play();
       if (p && p.catch) p.catch(function () {});
@@ -78,12 +90,18 @@
   }
 
   function arm() {
+    gestured = true;
+    if (!enabled) return;
     prime();
+    if (armed && typeof document !== "undefined") {
+      document.removeEventListener("pointerdown", arm, true);
+      document.removeEventListener("keydown", arm, true);
+    }
   }
 
   if (typeof document !== "undefined") {
-    document.addEventListener("pointerdown", arm, { once: true, capture: true });
-    document.addEventListener("keydown", arm, { once: true, capture: true });
+    document.addEventListener("pointerdown", arm, true);
+    document.addEventListener("keydown", arm, true);
   }
 
   window.UiSound = {
@@ -95,6 +113,7 @@
       try {
         if (window.localStorage) window.localStorage.setItem(KEY, enabled ? "on" : "off");
       } catch (e) {}
+      if (enabled && !armed) prime();
     }
   };
 })();

@@ -29,6 +29,8 @@
   let pulledFor = '';
   let pullTimer = null;
   let pullAttempt = 0;
+  let flushTimer = null;
+  let flushResolve = null;
   let lastPushAt = readLastPushAt();
 
   function schedulePull() {
@@ -372,7 +374,8 @@
       if (pullTimer) return Promise.resolve(null);
       return pullAndMerge().then(function () { return null; });
     }
-    if (Date.now() - lastPushAt < PUSH_GAP_MS) {
+    const last = Math.max(lastPushAt || 0, readLastPushAt());
+    if (last > 0 && Date.now() - last < PUSH_GAP_MS) {
       storeOutbox();
       scheduleRetry();
       return Promise.resolve(null);
@@ -400,7 +403,7 @@
         updated_at: new Date().toISOString()
       });
     }).then(function (res) {
-      if (res && res.moved) return null;
+      if ((res && res.moved) || moved()) return null;
       if (res && res.error) {
         const cause = errorCause(res.error);
         if (cause === 'not_authenticated') {
@@ -417,6 +420,7 @@
       notifyStudySynced();
       return payload;
     }).catch(function (err) {
+      if (moved()) return null;
       const cause = errorCause(err);
       if (cause === 'not_authenticated') {
         clearOutbox();
@@ -530,6 +534,7 @@
           if (retryTimer) clearTimeout(retryTimer);
           debounceTimer = null;
           retryTimer = null;
+          cancelFlushWait();
           retryAttempt = 0;
           pushAfterSync = false;
           pulledFor = '';
@@ -557,15 +562,46 @@
     return !!debounceTimer || readOutbox();
   }
 
+  function cancelFlushWait() {
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = null;
+    if (flushResolve) {
+      const done = flushResolve;
+      flushResolve = null;
+      done(null);
+    }
+  }
+
   function flushNow() {
     if (!hasPending()) return Promise.resolve(null);
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = null;
-    lastPushAt = 0;
+    const c = authClient();
+    const u = currentUser();
+    if (!c || !u) return Promise.resolve(null);
+    const last = Math.max(lastPushAt || 0, readLastPushAt());
+    const gap = Date.now() - last;
+    if (last > 0 && gap >= 0 && gap < PUSH_GAP_MS) {
+      storeOutbox();
+      const uid = String(u.id);
+      return new Promise(function (resolve) {
+        cancelFlushWait();
+        flushResolve = resolve;
+        flushTimer = armRetry(function () {
+          flushTimer = null;
+          flushResolve = null;
+          const nowUser = currentUser();
+          if (!nowUser || String(nowUser.id) !== uid || !hasPending()) return resolve(null);
+          resolve(pushLocalToRemote());
+        }, PUSH_GAP_MS - gap);
+      });
+    }
     return pushLocalToRemote();
   }
 
   function clearLocal() {
+    cancelFlushWait();
+    lastPushAt = 0;
     clearLocalStudyData();
     clearOutbox();
     try { localStorage.removeItem(ACCOUNT_KEY); } catch (e) {}

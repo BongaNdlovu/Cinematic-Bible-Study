@@ -31,10 +31,21 @@
     return !!(rec && rec[name] === true);
   }
 
+  function clearInsightsStorage() {
+    try {
+      localStorage.removeItem('baInsightsQueue');
+      localStorage.removeItem('baInsightsAnon');
+    } catch (e) {}
+    try {
+      sessionStorage.removeItem('baInsightsSession');
+    } catch (e) {}
+  }
+
   function set(choice) {
     const prev = get();
     const rec = { analytics: !!(choice && choice.analytics), ts: Date.now(), v: VERSION };
     store(rec);
+    if (!rec.analytics) clearInsightsStorage();
     if (!prev || prev.analytics !== rec.analytics) {
       window.dispatchEvent(new CustomEvent(EVENT, { detail: rec }));
     }

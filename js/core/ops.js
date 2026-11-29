@@ -41,6 +41,22 @@
     try { sessionStorage.setItem(QUEUE_KEY, JSON.stringify(q.slice(-MAX_QUEUE))); } catch (e) {}
   }
 
+  function removeSent(current, sent) {
+    const counts = new Map();
+    for (let i = 0; i < sent.length; i++) {
+      const k = JSON.stringify(sent[i]);
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const kept = [];
+    for (let i = 0; i < current.length; i++) {
+      const k = JSON.stringify(current[i]);
+      const n = counts.get(k) || 0;
+      if (n > 0) counts.set(k, n - 1);
+      else kept.push(current[i]);
+    }
+    return kept;
+  }
+
   function report(event, reason, extra) {
     if (!event) return;
     const q = readQueue();
@@ -81,7 +97,7 @@
       ? Promise.resolve(send())
       : pass.ready().then(function (isHuman) { return isHuman ? send() : { error: { message: "human_check" } }; });
     return sent.then(function (res) {
-      if (res && !res.error) writeQueue(readQueue().slice(batch.length));
+      if (res && !res.error) writeQueue(removeSent(readQueue(), batch));
     }).catch(function () {}).then(function () {
       flushing = false;
     });

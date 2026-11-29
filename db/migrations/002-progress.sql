@@ -214,11 +214,17 @@ alter table public.exhibit_progress
   add constraint exhibit_progress_cohort_len
     check (char_length(cohort) <= 200) not valid;
 
-alter table public.exhibit_study_data
-  drop constraint if exists exhibit_study_data_notes_size,
-  drop constraint if exists exhibit_study_data_bookmarks_size;
-alter table public.exhibit_study_data
-  add constraint exhibit_study_data_notes_size
-    check (octet_length(notes::text) <= 1228800) not valid,
-  add constraint exhibit_study_data_bookmarks_size
-    check (octet_length(bookmarks::text) <= 65536) not valid;
+do $$
+begin
+  if to_regclass('public.exhibit_study_data') is not null then
+    alter table public.exhibit_study_data
+      drop constraint if exists exhibit_study_data_notes_size,
+      drop constraint if exists exhibit_study_data_bookmarks_size;
+    alter table public.exhibit_study_data
+      add constraint exhibit_study_data_notes_size
+        check (octet_length(notes::text) <= 1228800) not valid,
+      add constraint exhibit_study_data_bookmarks_size
+        check (octet_length(bookmarks::text) <= 65536) not valid;
+  end if;
+end;
+$$;
