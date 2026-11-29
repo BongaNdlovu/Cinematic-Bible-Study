@@ -1,6 +1,6 @@
 # 2. How it works
 
-**Last verified:** 19 November 2026 (How syncing works, the Certificates row), 15 November 2026
+**Last verified:** 29 November 2026 (step 3 of Reading a sitting), 19 November 2026 (How syncing works, the Certificates row), 15 November 2026
 
 This chapter follows a visitor through the system: a request reaching the site, a page starting up, and the data being saved.
 
@@ -85,7 +85,7 @@ These checks decide what the interface offers. The real protection is in the dat
 
 1. `js/content/sheets/index.js` holds the list of 11 sittings and loads each sitting's text (`js/content/sheets/sheet-N.js`) only when it is opened.
 2. `js/pages/study/study-app.js` draws the sitting, its diagrams and its questions. `js/pages/study/book-reader.js` lays the sitting out as turning pages.
-3. An answer is sent to the database function `verify_quiz_answer` (`js/pages/study/quiz-gate.js`). **The answer key never reaches the browser.** It lives in `exhibit_quiz_keys`, which no client role can read. Guests cannot call the function; they are told to sign in.
+3. An answer is sent to the database function `verify_quiz_answer` (`js/pages/study/quiz-gate.js`). **The answer key never reaches the browser.** It lives in `exhibit_quiz_keys`, which no client role can read. Guests cannot call the function; they are told to sign in. Since 29 November 2026 the per-option notes ("Misconception: …") and each question's explanation also live only in `exhibit_quiz_keys`. The browser gets the question and its options. The reply carries the note for a wrong pick, or the explanation for a right one. Reason: the notes used to ship with the sitting, with the right option's slot left blank, so `diagnostics.indexOf("")` gave away all 55 answers (audit item 1).
 4. A reply that comes back after the reader has moved to another sitting is ignored (fix of 12 November 2026).
 5. When every question is right, the next sitting opens. `js/pages/study/task-flow.js` offers the questions as a step-by-step dialog.
 

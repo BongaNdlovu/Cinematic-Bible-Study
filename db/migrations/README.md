@@ -8,6 +8,7 @@ The files used to be `tools/supabase-*.sql`, with no order in their names. On 16
 
 - `007-progress-safety.sql` before `008-progress-safety-observe.sql`: the second says to run it "only after the UP section of supabase-progress-safety.sql".
 - `026-human-pass.sql` before `027-human-pass-enforce.sql`: the second calls `exhibit_require_human_pass()`, which the first creates.
+- `029-audit-fixes-2026-11.sql` before `030-drop-edge-rate-limit-bypass.sql`, with the deploy of `functions/_middleware.js` between them: 030 removes the exception that 029's `exhibit_report_edge()` replaces.
 - `011-pending-migrations.sql` is a bundle of `009-study-sync.sql` and `010-quiz-integrity.sql` for running both at once; it is not a separate change.
 - `008-progress-safety-observe.sql` is a check to run once, not a lasting change.
 
@@ -47,3 +48,5 @@ The files used to be `tools/supabase-*.sql`, with no order in their names. On 16
 | `026-human-pass.sql` | `tools/supabase-human-pass.sql` | 2026-11-13 |
 | `027-human-pass-enforce.sql` | `tools/supabase-human-pass-enforce.sql` | 2026-11-13 |
 | `028-drop-duplicate-events-index.sql` | new | 2026-11-19 |
+| `029-audit-fixes-2026-11.sql` | new | 2026-11-29 |
+| `030-drop-edge-rate-limit-bypass.sql` | new | 2026-11-29 |

@@ -69,16 +69,37 @@
         box.className = "human-pass-box";
         box.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:9999;";
         document.body.appendChild(box);
-        const done = function () { if (box.parentNode) box.parentNode.removeChild(box); };
+        let widgetId = null;
+        let finished = false;
+        const done = function () {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timer);
+          if (widgetId !== null && turnstile && typeof turnstile.remove === "function") {
+            try { turnstile.remove(widgetId); } catch (e) {}
+          }
+          if (box.parentNode) box.parentNode.removeChild(box);
+        };
         const timer = setTimeout(function () { done(); reject(new Error("turnstile_timeout")); }, SOLVE_TIMEOUT_MS);
-        turnstile.render(box, {
-          sitekey: key,
-          action: ACTION,
-          appearance: "interaction-only",
-          callback: function (token) { clearTimeout(timer); done(); resolve(token); },
-          "error-callback": function () { clearTimeout(timer); done(); reject(new Error("turnstile_error")); },
-          "expired-callback": function () { clearTimeout(timer); done(); reject(new Error("turnstile_expired")); }
-        });
+        try {
+          const id = turnstile.render(box, {
+            sitekey: key,
+            action: ACTION,
+            appearance: "interaction-only",
+            callback: function (token) { done(); resolve(token); },
+            "error-callback": function () { done(); reject(new Error("turnstile_error")); },
+            "expired-callback": function () { done(); reject(new Error("turnstile_expired")); }
+          });
+          if (id !== undefined && id !== null) {
+            widgetId = id;
+            if (finished && typeof turnstile.remove === "function") {
+              try { turnstile.remove(widgetId); } catch (e) {}
+            }
+          }
+        } catch (err) {
+          done();
+          reject(err);
+        }
       });
     });
   }
@@ -105,7 +126,12 @@
     if (signedIn()) return Promise.resolve(true);
     const need = missing(guestIds());
     if (!need.length) return Promise.resolve(true);
-    if (pending) return pending;
+    if (pending) {
+      return pending.then(function (ok) {
+        if (!ok) return false;
+        return missing(guestIds()).length ? ready() : true;
+      });
+    }
     pending = solve().then(function (token) {
       return grant(token, need);
     }).catch(function () {

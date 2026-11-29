@@ -39,20 +39,33 @@ function reportEdge(context, path, reason, elapsed) {
     if (now - lastEdgeReportAt < EDGE_REPORT_GAP_MS) return;
     lastEdgeReportAt = now;
   }
-  const job = fetch(SUPABASE_URL + "/rest/v1/exhibit_events", {
+  const key = context && context.env && context.env.HUMAN_PASS_KEY;
+  const url = key
+    ? SUPABASE_URL + "/rest/v1/rpc/exhibit_report_edge"
+    : SUPABASE_URL + "/rest/v1/exhibit_events";
+  const headers = {
+    apikey: SUPABASE_KEY,
+    Authorization: "Bearer " + SUPABASE_KEY,
+    "Content-Type": "application/json"
+  };
+  if (!key) headers.Prefer = "return=minimal";
+  const payload = key
+    ? {
+        p_page: String(path || "").slice(0, 60),
+        p_reason: String(reason || "unknown").slice(0, 40),
+        p_ms: typeof elapsed === "number" && Number.isFinite(elapsed) ? Math.round(elapsed) : null,
+        p_key: key
+      }
+    : {
+        event: "rate_limited",
+        anon_id: "edge-rate-limit",
+        page: String(path || "").slice(0, 60),
+        detail: { reason: reason, ms: elapsed }
+      };
+  const job = fetch(url, {
     method: "POST",
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: "Bearer " + SUPABASE_KEY,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal"
-    },
-    body: JSON.stringify({
-      event: "rate_limited",
-      anon_id: "edge-rate-limit",
-      page: String(path || "").slice(0, 60),
-      detail: { reason: reason, ms: elapsed }
-    })
+    headers: headers,
+    body: JSON.stringify(payload)
   }).catch(function () {});
   if (context && typeof context.waitUntil === "function") context.waitUntil(job);
 }
@@ -72,6 +85,7 @@ async function allowed(context, ip, path) {
       body: JSON.stringify({ ip: caller, path: path }),
       signal: AbortSignal.timeout(2000)
     });
+    if (!res.ok) throw new Error("gate_http_" + res.status);
     const data = await res.json();
     if (data.ok) return "allow";
     return data.first ? "deny_first" : "deny";
@@ -119,15 +133,28 @@ function extensionlessUrl(url) {
   return target;
 }
 
-function cspDirective(text) {
-  const raw = String(text || "").slice(0, 2048);
-  let parsed = null;
-  try { parsed = JSON.parse(raw); } catch (e) { return "unparsed"; }
-  const item = Array.isArray(parsed) ? parsed[0] : parsed;
-  const body = item && item["csp-report"] ? item["csp-report"] : (item && item.body ? item.body : item);
-  const name = body && (body["effective-directive"] || body["violated-directive"]);
+const CSP_REPORT_MAX = 32768;
+
+function cleanDirective(name) {
   const directive = String(name || "unknown").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
   return directive || "unknown";
+}
+
+function cspDirective(text) {
+  const full = String(text || "");
+  const capped = full.slice(0, CSP_REPORT_MAX);
+  if (full.length <= CSP_REPORT_MAX) {
+    try {
+      const parsed = JSON.parse(capped);
+      const item = Array.isArray(parsed) ? parsed[0] : parsed;
+      const body = item && item["csp-report"] ? item["csp-report"] : (item && item.body ? item.body : item);
+      return cleanDirective(body && (body["effective-directive"] || body["violated-directive"]));
+    } catch (e) {
+      return "unparsed";
+    }
+  }
+  const match = /"(?:effective-directive|violated-directive)"\s*:\s*"([^"]{1,80})"/.exec(capped);
+  return match ? cleanDirective(match[1]) : "unparsed";
 }
 
 async function takeReport(context, request) {

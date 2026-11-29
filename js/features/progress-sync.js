@@ -18,6 +18,8 @@
   let isSyncing = false;
   let pushAfterSync = false;
   let knownRevision = null;
+  let flushTimer = null;
+  let flushResolve = null;
   const UNSAFE_KEYS = ['__proto__', 'constructor', 'prototype'];
 
   function plainObject(value) {
@@ -29,40 +31,54 @@
     return out;
   }
 
+  function numOr(v, fallback) {
+    return typeof v === 'number' && !Number.isNaN(v) ? v : fallback;
+  }
+
+  function cleanSheets(list) {
+    return Array.from(new Set((Array.isArray(list) ? list : []).map(Number))).filter(function (n) {
+      return !Number.isNaN(n) && n >= 0 && n <= 10;
+    });
+  }
+
+  function mergeMaps(remoteMap, localMap, skipNull) {
+    const r = plainObject(remoteMap);
+    const l = plainObject(localMap);
+    const out = Object.assign({}, r);
+    Object.keys(l).forEach(function (k) {
+      if (skipNull ? (l[k] != null || !(k in out)) : (l[k] || !(k in out))) out[k] = l[k];
+    });
+    return out;
+  }
+
+  function readPushStamp(store) {
+    try {
+      const n = Number(store ? store.getItem(LAST_PUSH_KEY) : null);
+      return !Number.isNaN(n) && n > 0 ? n : 0;
+    } catch (e) { return 0; }
+  }
+
   function getLastPushAt() {
-    let sessionVal = 0;
-    let localVal = 0;
-    try {
-      const v = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(LAST_PUSH_KEY) : null;
-      const n = Number(v);
-      if (!Number.isNaN(n) && n > 0) sessionVal = n;
-    } catch (e) {}
-    try {
-      const v = typeof localStorage !== 'undefined' ? localStorage.getItem(LAST_PUSH_KEY) : null;
-      const n = Number(v);
-      if (!Number.isNaN(n) && n > 0) localVal = n;
-    } catch (e) {}
-    return Math.max(sessionVal, localVal);
+    return Math.max(
+      readPushStamp(typeof sessionStorage !== 'undefined' ? sessionStorage : null),
+      readPushStamp(typeof localStorage !== 'undefined' ? localStorage : null)
+    );
   }
 
   let lastPushAt = getLastPushAt();
 
   function setLastPushAt(ts) {
     lastPushAt = ts;
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem(LAST_PUSH_KEY, String(ts));
-      }
-    } catch (e) {}
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(LAST_PUSH_KEY, String(ts));
-      }
-    } catch (e) {}
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(LAST_PUSH_KEY, String(ts)); } catch (e) {}
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(LAST_PUSH_KEY, String(ts)); } catch (e) {}
+  }
+
+  function lastPushStamp() {
+    return Math.max(lastPushAt || 0, getLastPushAt());
   }
 
   function timeSinceLastPush() {
-    return Date.now() - Math.max(lastPushAt || 0, getLastPushAt());
+    return Date.now() - lastPushStamp();
   }
 
   function accountId(u) {
@@ -102,15 +118,15 @@
     return true;
   }
 
-  function saveJourneyQuietly(patch) {
+  function saveJourneyQuietly(patch, opts) {
     if (!window.BAJourney || typeof window.BAJourney.save !== 'function') return;
     const was = applyingMerge;
     applyingMerge = true;
-    try { window.BAJourney.save(patch); } catch (e) {} finally { applyingMerge = was; }
+    try { window.BAJourney.save(patch, opts); } catch (e) {} finally { applyingMerge = was; }
   }
 
   function clearLocalLearnerProgress() {
-    saveJourneyQuietly({ completedSheets: [], pathSheet: -1, sheet: 0, unlocked: [] });
+    saveJourneyQuietly({ completedSheets: [], pathSheet: -1, sheet: 0, unlocked: [], seenIntro: null, station: null, cohort: null });
     try { localStorage.setItem('daniel_historicist_mastery', '[]'); } catch (e) {}
     try { localStorage.setItem('daniel_workbench_v1', '{}'); } catch (e) {}
     try { localStorage.setItem('daniel_competency_telemetry_v1', '{}'); } catch (e) {}
@@ -119,148 +135,105 @@
 
   function applyCloudProgress(remote) {
     const remoteJourney = (remote && remote.journey) || {};
-    const remoteSheets = Array.isArray(remoteJourney.completedSheets)
-      ? remoteJourney.completedSheets
-      : (remote && Array.isArray(remote.mastery) ? remote.mastery : []);
-    const cleanSheets = Array.from(new Set(remoteSheets.map(Number))).filter(function (n) {
-      return !Number.isNaN(n) && n >= 0 && n <= 10;
-    });
+    const sheets = cleanSheets(Array.isArray(remoteJourney.completedSheets) ? remoteJourney.completedSheets : remote && remote.mastery);
     const patch = {
-      completedSheets: cleanSheets,
+      completedSheets: sheets,
       cohort: remote.cohort || remoteJourney.cohort || null,
-      sheet: typeof remoteJourney.sheet === 'number' ? remoteJourney.sheet : 0,
-      pathSheet: typeof remoteJourney.pathSheet === 'number' ? remoteJourney.pathSheet : -1,
+      sheet: numOr(remoteJourney.sheet, 0),
+      pathSheet: numOr(remoteJourney.pathSheet, -1),
       unlocked: Array.isArray(remoteJourney.unlocked) ? remoteJourney.unlocked : [],
       seenIntro: plainObject(remoteJourney.seenIntro),
       station: plainObject(remoteJourney.station)
     };
-    saveJourneyQuietly(patch);
-    try { localStorage.setItem('daniel_historicist_mastery', JSON.stringify(cleanSheets)); } catch (e) {}
+    saveJourneyQuietly({ seenIntro: null, station: null });
+    saveJourneyQuietly(patch, { replace: true });
+    try { localStorage.setItem('daniel_historicist_mastery', JSON.stringify(sheets)); } catch (e) {}
+    try { localStorage.setItem('daniel_workbench_v1', JSON.stringify((remote && remote.workbench) || {})); } catch (e) {}
+    try { localStorage.setItem('daniel_competency_telemetry_v1', JSON.stringify((remote && remote.telemetry) || {})); } catch (e) {}
     try {
-      localStorage.setItem('daniel_workbench_v1', JSON.stringify((remote && remote.workbench) || {}));
-    } catch (e) {}
-    try {
-      localStorage.setItem('daniel_competency_telemetry_v1', JSON.stringify((remote && remote.telemetry) || {}));
-    } catch (e) {}
-    try {
-      if (remote && remote.certificate_name) {
-        localStorage.setItem('daniel_certificate_name', remote.certificate_name);
-      } else {
-        localStorage.removeItem('daniel_certificate_name');
-      }
+      if (remote && remote.certificate_name) localStorage.setItem('daniel_certificate_name', remote.certificate_name);
+      else localStorage.removeItem('daniel_certificate_name');
     } catch (e) {}
   }
 
   function authClient() { return window.SiteCore.authClient(); }
-
   function currentUser() { return window.SiteCore.currentUser(); }
 
   function mergeJourneyFromCloud(remote) {
     let localHadNew = false;
-      try {
-        const localJourney = window.BAJourney && typeof window.BAJourney.load === 'function'
-          ? window.BAJourney.load()
-          : JSON.parse(localStorage.getItem('baJourney') || '{}');
-        const localSheets = Array.isArray(localJourney.completedSheets) ? localJourney.completedSheets : [];
-        const remoteJourney = (remote && remote.journey) || {};
-        const remoteSheets = Array.isArray(remoteJourney.completedSheets)
-          ? remoteJourney.completedSheets
-          : (Array.isArray(remote && remote.mastery) ? remote.mastery : []);
-        
-        const unionSheets = Array.from(new Set([...localSheets, ...remoteSheets])).map(Number).filter(n => !Number.isNaN(n) && n >= 0 && n <= 10);
-        
-        if (localSheets.some(function (n) { return !remoteSheets.map(Number).includes(Number(n)); })) {
-          localHadNew = true;
-        }
-  
-        const mergedCohort = localJourney.cohort || remote.cohort || remoteJourney.cohort || null;
-        const localSheet = typeof localJourney.sheet === 'number' ? localJourney.sheet : 0;
-        const remoteSheet = typeof remoteJourney.sheet === 'number' ? remoteJourney.sheet : 0;
-        const localPath = typeof localJourney.pathSheet === 'number' ? localJourney.pathSheet : -1;
-        const remotePath = typeof remoteJourney.pathSheet === 'number' ? remoteJourney.pathSheet : -1;
-        const localUnlocked = Array.isArray(localJourney.unlocked) ? localJourney.unlocked : [];
-        const remoteUnlocked = Array.isArray(remoteJourney.unlocked) ? remoteJourney.unlocked : [];
-        const unionUnlocked = Array.from(new Set(localUnlocked.concat(remoteUnlocked).filter(Boolean)));
-        const localPlaceAhead = localSheet > remoteSheet || localPath > remotePath;
-        const localUnlockedNew = localUnlocked.some(function (u) { return remoteUnlocked.indexOf(u) === -1; });
-        if (localPlaceAhead || localUnlockedNew) localHadNew = true;
-  
-        if (window.BAJourney && typeof window.BAJourney.save === 'function') {
-          window.BAJourney.save({
-            completedSheets: unionSheets,
-            cohort: mergedCohort,
-            sheet: Math.max(localSheet, remoteSheet),
-            pathSheet: Math.max(localPath, remotePath),
-            unlocked: unionUnlocked
-          });
-        }
-        localStorage.setItem('daniel_historicist_mastery', JSON.stringify(unionSheets));
-      } catch (e) {}
+    try {
+      const localJourney = window.BAJourney && typeof window.BAJourney.load === 'function'
+        ? window.BAJourney.load() : JSON.parse(localStorage.getItem('baJourney') || '{}');
+      const localSheets = Array.isArray(localJourney.completedSheets) ? localJourney.completedSheets : [];
+      const remoteJourney = (remote && remote.journey) || {};
+      const remoteSheets = Array.isArray(remoteJourney.completedSheets) ? remoteJourney.completedSheets : (Array.isArray(remote && remote.mastery) ? remote.mastery : []);
+      const unionSheets = cleanSheets(localSheets.concat(remoteSheets));
+      if (localSheets.some(function (n) { return !remoteSheets.map(Number).includes(Number(n)); })) localHadNew = true;
+      const mergedCohort = localJourney.cohort || remote.cohort || remoteJourney.cohort || null;
+      const localSheet = numOr(localJourney.sheet, 0), remoteSheet = numOr(remoteJourney.sheet, 0);
+      const localPath = numOr(localJourney.pathSheet, -1), remotePath = numOr(remoteJourney.pathSheet, -1);
+      const localUnlocked = Array.isArray(localJourney.unlocked) ? localJourney.unlocked : [];
+      const remoteUnlocked = Array.isArray(remoteJourney.unlocked) ? remoteJourney.unlocked : [];
+      const unionUnlocked = Array.from(new Set(localUnlocked.concat(remoteUnlocked).filter(Boolean)));
+      const localSeen = plainObject(localJourney.seenIntro), remoteSeen = plainObject(remoteJourney.seenIntro);
+      const localStation = plainObject(localJourney.station), remoteStation = plainObject(remoteJourney.station);
+      if (localSheet > remoteSheet || localPath > remotePath ||
+          localUnlocked.some(function (u) { return remoteUnlocked.indexOf(u) === -1; }) ||
+          Object.keys(localSeen).some(function (k) { return !!localSeen[k] && !remoteSeen[k]; }) ||
+          Object.keys(localStation).some(function (k) { return localStation[k] != null && localStation[k] !== remoteStation[k]; })) {
+        localHadNew = true;
+      }
+      if (window.BAJourney && typeof window.BAJourney.save === 'function') {
+        window.BAJourney.save({
+          completedSheets: unionSheets,
+          cohort: mergedCohort,
+          sheet: Math.max(localSheet, remoteSheet),
+          pathSheet: Math.max(localPath, remotePath),
+          unlocked: unionUnlocked,
+          seenIntro: mergeMaps(remoteSeen, localSeen, false),
+          station: mergeMaps(remoteStation, localStation, true)
+        });
+      }
+      localStorage.setItem('daniel_historicist_mastery', JSON.stringify(unionSheets));
+    } catch (e) {}
     return localHadNew;
   }
 
   function mergeWorkbenchFromCloud(remote) {
     let localHadNew = false;
-      try {
-        const localWb = plainObject(JSON.parse(localStorage.getItem('daniel_workbench_v1') || '{}'));
-        const remoteWb = plainObject(remote && remote.workbench);
-        const mergedWb = Object.assign({}, remoteWb);
-        Object.keys(localWb).forEach(function (sheetId) {
-          if (!mergedWb[sheetId]) mergedWb[sheetId] = {};
-          Object.keys(plainObject(localWb[sheetId])).forEach(function (taskId) {
-            if (localWb[sheetId][taskId]) {
-              if (!(remoteWb[sheetId] && remoteWb[sheetId][taskId])) {
-                localHadNew = true;
-              }
-              mergedWb[sheetId][taskId] = true;
-            }
-          });
+    try {
+      const localWb = plainObject(JSON.parse(localStorage.getItem('daniel_workbench_v1') || '{}'));
+      const remoteWb = plainObject(remote && remote.workbench);
+      Object.keys(localWb).forEach(function (sheetId) {
+        Object.keys(plainObject(localWb[sheetId])).forEach(function (taskId) {
+          if (localWb[sheetId][taskId] && !(remoteWb[sheetId] && remoteWb[sheetId][taskId])) localHadNew = true;
         });
-        localStorage.setItem('daniel_workbench_v1', JSON.stringify(mergedWb));
-      } catch (e) {}
+      });
+      localStorage.setItem('daniel_workbench_v1', JSON.stringify(taskUnion(remoteWb, localWb)));
+    } catch (e) {}
     return localHadNew;
   }
 
   function mergeTelemetryFromCloud(remote) {
     let localHadNew = false;
-      try {
-        const localTel = plainObject(JSON.parse(localStorage.getItem('daniel_competency_telemetry_v1') || '{}'));
-        const remoteTel = plainObject(remote && remote.telemetry);
-        const mergedArtifacts = Array.from(new Set([
-          ...(localTel.verifiedArtifacts || []),
-          ...(remoteTel.verifiedArtifacts || [])
-        ]));
-        if ((localTel.verifiedArtifacts || []).some(function (a) { return !(remoteTel.verifiedArtifacts || []).includes(a); })) {
-          localHadNew = true;
-        }
-        const mergedLookups = Array.from(new Set([
-          ...(localTel.scriptureLookups || []),
-          ...(remoteTel.scriptureLookups || [])
-        ]));
-        if ((localTel.scriptureLookups || []).some(function (l) { return !(remoteTel.scriptureLookups || []).includes(l); })) {
-          localHadNew = true;
-        }
-        const mergedTel = Object.assign({}, remoteTel, localTel, {
-          verifiedArtifacts: mergedArtifacts,
-          scriptureLookups: mergedLookups,
-          capstone: localTel.capstone || remoteTel.capstone || null
-        });
-        if (localTel.capstone && !remoteTel.capstone) localHadNew = true;
-        localStorage.setItem('daniel_competency_telemetry_v1', JSON.stringify(mergedTel));
-      } catch (e) {}
+    try {
+      const localTel = plainObject(JSON.parse(localStorage.getItem('daniel_competency_telemetry_v1') || '{}'));
+      const remoteTel = plainObject(remote && remote.telemetry);
+      if ((localTel.verifiedArtifacts || []).some(function (a) { return !(remoteTel.verifiedArtifacts || []).includes(a); })) localHadNew = true;
+      if ((localTel.scriptureLookups || []).some(function (l) { return !(remoteTel.scriptureLookups || []).includes(l); })) localHadNew = true;
+      if (localTel.capstone && !remoteTel.capstone) localHadNew = true;
+      localStorage.setItem('daniel_competency_telemetry_v1', JSON.stringify(telemetryUnion(localTel, remoteTel)));
+    } catch (e) {}
     return localHadNew;
   }
 
   function mergeCertificateNameFromCloud(remote) {
     let localHadNew = false;
-      try {
-        const localCertName = localStorage.getItem('daniel_certificate_name') || '';
-        if (localCertName && remote && !remote.certificate_name) {
-          localHadNew = true;
-        } else if (!localCertName && remote && remote.certificate_name) {
-          localStorage.setItem('daniel_certificate_name', remote.certificate_name);
-        }
-      } catch (e) {}
+    try {
+      const localCertName = localStorage.getItem('daniel_certificate_name') || '';
+      if (localCertName && remote && !remote.certificate_name) localHadNew = true;
+      else if (!localCertName && remote && remote.certificate_name) localStorage.setItem('daniel_certificate_name', remote.certificate_name);
+    } catch (e) {}
     return localHadNew;
   }
 
@@ -342,13 +315,7 @@
         applyingMerge = false;
         const restored = restoreStashFor(uid);
         const localHadNew = mergedRemote || restored;
-
-        try {
-          if (typeof window !== "undefined") {
-            window.dispatchEvent(new CustomEvent('ba-progress-synced'));
-          }
-        } catch (e) {}
-
+        notifyProgressSynced();
         settleSync();
         if (localHadNew || readOutbox()) {
           syncNow();
@@ -409,9 +376,7 @@
   }
 
   function sheetUnion(left, right) {
-    return Array.from(new Set([].concat(left || [], right || []).map(Number))).filter(function (n) {
-      return !Number.isNaN(n) && n >= 0 && n <= 10;
-    });
+    return cleanSheets([].concat(left || [], right || []));
   }
 
   function taskUnion(remoteWb, localWb) {
@@ -428,8 +393,7 @@
 
   function keepText(preferred, fallback) {
     const chosen = preferred == null ? '' : String(preferred).trim();
-    if (chosen) return chosen;
-    return fallback == null ? '' : String(fallback);
+    return chosen || (fallback == null ? '' : String(fallback));
   }
 
   function telemetryUnion(localTel, remoteTel) {
@@ -448,10 +412,16 @@
     const sheets = sheetUnion(localJourney.completedSheets, remoteJourney.completedSheets || (remote && remote.mastery));
     const cohort = keepText(localJourney.cohort || (local && local.cohort), (remote && remote.cohort) || remoteJourney.cohort) || null;
     const unlocked = Array.from(new Set([].concat(remoteJourney.unlocked || [], localJourney.unlocked || [])));
-    const seenIntro = Object.assign({}, plainObject(remoteJourney.seenIntro), plainObject(localJourney.seenIntro));
-    const station = Object.assign({}, plainObject(remoteJourney.station), plainObject(localJourney.station));
     return {
-      journey: Object.assign({}, remoteJourney, localJourney, { completedSheets: sheets, cohort: cohort, unlocked: unlocked, seenIntro: seenIntro, station: station }),
+      journey: Object.assign({}, remoteJourney, localJourney, {
+        completedSheets: sheets,
+        cohort: cohort,
+        unlocked: unlocked,
+        seenIntro: mergeMaps(remoteJourney.seenIntro, localJourney.seenIntro, false),
+        station: mergeMaps(remoteJourney.station, localJourney.station, true),
+        sheet: Math.max(numOr(localJourney.sheet, 0), numOr(remoteJourney.sheet, 0)),
+        pathSheet: Math.max(numOr(localJourney.pathSheet, -1), numOr(remoteJourney.pathSheet, -1))
+      }),
       mastery: sheets,
       workbench: taskUnion(remote && remote.workbench, local && local.workbench),
       telemetry: telemetryUnion(local && local.telemetry, remote && remote.telemetry),
@@ -460,50 +430,27 @@
     };
   }
 
-  function reportSaveMiss(cause, ms) {
-    if (window.SiteErrors && typeof window.SiteErrors.show === 'function') {
-      window.SiteErrors.show(SAVE_MISS, 'save');
-    }
-    if (window.SiteOps && typeof window.SiteOps.report === 'function') {
-      window.SiteOps.report('save_failed', cause || 'error', { ms: ms, cause: cause || 'error' });
-    }
+  function reportSyncMiss(msg, op, extra) {
+    if (window.SiteErrors && typeof window.SiteErrors.show === 'function') window.SiteErrors.show(msg, 'save');
+    if (window.SiteOps && typeof window.SiteOps.report === 'function') window.SiteOps.report(op, extra.cause || 'error', extra);
   }
-
-  function reportPullMiss(cause) {
-    if (window.SiteErrors && typeof window.SiteErrors.show === 'function') {
-      window.SiteErrors.show(PULL_MISS, 'save');
-    }
-    if (window.SiteOps && typeof window.SiteOps.report === 'function') {
-      window.SiteOps.report('progress_pull_failed', cause || 'error', { cause: cause || 'error' });
-    }
-  }
+  function reportSaveMiss(cause, ms) { reportSyncMiss(SAVE_MISS, 'save_failed', { ms: ms, cause: cause || 'error' }); }
+  function reportPullMiss(cause) { reportSyncMiss(PULL_MISS, 'progress_pull_failed', { cause: cause || 'error' }); }
 
   function storeOutbox(payload, expectedRevision) {
-    try {
-      localStorage.setItem(OUTBOX_KEY, JSON.stringify({
-        payload: payload,
-        expectedRevision: expectedRevision
-      }));
-    } catch (e) {}
+    try { localStorage.setItem(OUTBOX_KEY, JSON.stringify({ payload: payload, expectedRevision: expectedRevision })); } catch (e) {}
     notePending(true);
   }
 
   function notePending(pending) {
-    if (window.SiteErrors && typeof window.SiteErrors.setPendingSource === 'function') {
-      window.SiteErrors.setPendingSource('progress', pending);
-    }
+    if (window.SiteErrors && typeof window.SiteErrors.setPendingSource === 'function') window.SiteErrors.setPendingSource('progress', pending);
   }
 
   function readOutbox() {
     try {
-      const raw = localStorage.getItem(OUTBOX_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed || !parsed.payload) return null;
-      return parsed;
-    } catch (e) {
-      return null;
-    }
+      const parsed = JSON.parse(localStorage.getItem(OUTBOX_KEY) || 'null');
+      return parsed && parsed.payload ? parsed : null;
+    } catch (e) { return null; }
   }
 
   function clearSaveMiss() {
@@ -577,7 +524,16 @@
       if (journey.cohort) patch.cohort = journey.cohort;
       if (typeof journey.sheet === 'number') patch.sheet = journey.sheet;
       if (typeof journey.pathSheet === 'number') patch.pathSheet = journey.pathSheet;
-      if (window.BAJourney && typeof window.BAJourney.save === 'function') window.BAJourney.save(patch);
+      if (Array.isArray(journey.unlocked)) patch.unlocked = journey.unlocked;
+      if (journey.seenIntro && typeof journey.seenIntro === 'object' && !Array.isArray(journey.seenIntro)) {
+        patch.seenIntro = plainObject(journey.seenIntro);
+      }
+      if (journey.station && typeof journey.station === 'object' && !Array.isArray(journey.station)) {
+        patch.station = plainObject(journey.station);
+      }
+      if (window.BAJourney && typeof window.BAJourney.save === 'function') {
+        window.BAJourney.save(patch, { replace: true });
+      }
       localStorage.setItem('daniel_historicist_mastery', JSON.stringify(merged.mastery || []));
       localStorage.setItem('daniel_workbench_v1', JSON.stringify(merged.workbench || {}));
       localStorage.setItem('daniel_competency_telemetry_v1', JSON.stringify(merged.telemetry || {}));
@@ -642,8 +598,10 @@
   }
 
   function settleSave(client, expectedRevision, payload) {
+    const uid = accountId(currentUser());
     const started = Date.now();
     return saveCall(client, expectedRevision, payload).then(function (res) {
+      if (accountMoved(uid)) return null;
       const ms = Date.now() - started;
       if (res && res.error) return queueFailure(payload, expectedRevision, errorCause(res.error), ms);
       if (!res || !res.data) return queueFailure(payload, expectedRevision, 'error', ms);
@@ -662,6 +620,7 @@
       clearSaveMiss();
       return res.data;
     }).catch(function (err) {
+      if (accountMoved(uid)) return null;
       const ms = Date.now() - started;
       const cause = errorCause(err);
       return queueFailure(payload, expectedRevision, cause, ms);
@@ -759,16 +718,52 @@
     return !!debounceTimer || !!readOutbox();
   }
 
+  function cancelFlushWait() {
+    if (flushTimer) clearTimeout(flushTimer);
+    flushTimer = null;
+    if (flushResolve) {
+      const done = flushResolve;
+      flushResolve = null;
+      done(null);
+    }
+  }
+
   function flushNow() {
     if (!hasPending()) return Promise.resolve(null);
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = null;
     const c = authClient();
-    if (!c || !currentUser()) return Promise.resolve(null);
-    if (!isSyncing) return pushFresh(c);
-    const payload = collectPayload();
-    if (payload) storeOutbox(payload, knownRevision);
-    return Promise.resolve(null);
+    const u = currentUser();
+    if (!c || !u) return Promise.resolve(null);
+    if (isSyncing) {
+      const payload = collectPayload();
+      if (payload) storeOutbox(payload, knownRevision);
+      return Promise.resolve(null);
+    }
+    const last = lastPushStamp();
+    const gap = Date.now() - last;
+    if (last > 0 && gap >= 0 && gap < PUSH_GAP_MS) {
+      const payload = collectPayload();
+      if (payload) storeOutbox(payload, knownRevision);
+      const uid = accountId(u);
+      return new Promise(function (resolve) {
+        cancelFlushWait();
+        flushResolve = resolve;
+        flushTimer = armRetry(function () {
+          flushTimer = null;
+          flushResolve = null;
+          const nextClient = authClient();
+          if (!nextClient || accountMoved(uid) || !hasPending()) return resolve(null);
+          if (isSyncing) {
+            const p = collectPayload();
+            if (p) storeOutbox(p, knownRevision);
+            return resolve(null);
+          }
+          resolve(pushFresh(nextClient));
+        }, PUSH_GAP_MS - gap);
+      });
+    }
+    return pushFresh(c);
   }
 
   function clearLocal() {
@@ -776,6 +771,8 @@
     debounceTimer = null;
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
+    cancelFlushWait();
+    lastPushAt = 0;
     clearLocalLearnerProgress();
     knownRevision = null;
     try { localStorage.removeItem(OUTBOX_KEY); } catch (e) {}

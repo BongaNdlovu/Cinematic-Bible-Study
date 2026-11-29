@@ -1,6 +1,6 @@
 # 4. Security
 
-**Last verified:** 19 November 2026 (the CSP row, Moderator second step, Local server, sign-out keys), 18 November 2026 (Supabase Auth settings under Sign-in and roles, the Security tests table, and the Secrets section with its exposure check), 16 November 2026 (Privacy and consent section, account deletion and device storage, and the helper notes under Sign-in and roles), 15 November 2026 (Sign-in and roles section). The live database facts below come from read-only queries run on 12 November 2026. Everything else comes from the repository.
+**Last verified:** 29 November 2026 (Guest human check, edge reports, Answer checking), 19 November 2026 (the CSP row, Moderator second step, Local server, sign-out keys), 18 November 2026 (Supabase Auth settings under Sign-in and roles, the Security tests table, and the Secrets section with its exposure check), 16 November 2026 (Privacy and consent section, account deletion and device storage, and the helper notes under Sign-in and roles), 15 November 2026 (Sign-in and roles section). The live database facts below come from read-only queries run on 12 November 2026. Everything else comes from the repository.
 
 ## The model in one paragraph
 
@@ -49,7 +49,9 @@ Guests write study events, error reports and survey answers straight to Supabase
 | 1 | `js/core/human-pass.js` | When a guest first has something to save, the page loads Cloudflare Turnstile (site key `turnstileSiteKey` in `js/core/auth-config.js`, action `guest-pass`, managed mode, shown only if a click is needed). |
 | 2 | `functions/_middleware.js` (`/__human-pass`) | Rate-limited by the edge gate. Checks the token with Cloudflare `siteverify` using `TURNSTILE_SECRET`; the action and hostname must match. Accepts at most 2 well-formed guest IDs, never `edge-rate-limit`. |
 | 3 | `exhibit_grant_human_pass()` (`db/migrations/026-human-pass.sql`) | Grants a 12-hour pass only when the caller sends `HUMAN_PASS_KEY`, whose sha256 hash is in `exhibit_edge_keys`. |
-| 4 | `exhibit_require_human_pass()` triggers (`db/migrations/027-human-pass-enforce.sql`) | Before insert on `exhibit_events` and `exhibit_surveys`: a row with no account needs a live pass, or it is refused with `human_check`. The edge's own `rate_limited` reports are the one exception. |
+| 4 | `exhibit_require_human_pass()` triggers (`db/migrations/027-human-pass-enforce.sql`) | Before insert on `exhibit_events` and `exhibit_surveys`: a row with no account needs a live pass, or it is refused with `human_check`. The edge's own `rate_limited` reports are the one exception (see below). |
+
+**Edge reports (since 29 November 2026).** The edge's rate-limit and CSP reports now go through `exhibit_report_edge()` (`db/migrations/029-audit-fixes-2026-11.sql`). It needs `HUMAN_PASS_KEY`, like `exhibit_grant_human_pass()`, and marks its own insert with the `exhibit.edge_report` setting. `db/migrations/030-drop-edge-rate-limit-bypass.sql` then removes the old exception, which let any script with the public key post `rate_limited` rows under `anon_id = 'edge-rate-limit'` without a pass and fill that ID's 60-a-minute bucket (audit item 5). Order: run 029, deploy `functions/_middleware.js`, then run 030. Without `HUMAN_PASS_KEY` the middleware still posts straight to `exhibit_events`; after 030 those rows are refused.
 
 `analytics.js` and `ops.js` keep a refused batch and try again later, as for any failed insert. No client role can read `exhibit_human_passes` or `exhibit_edge_keys`. The secrets live only in Cloudflare (`TURNSTILE_SECRET`, `HUMAN_PASS_KEY`) and as a hash in the database.
 
@@ -148,9 +150,9 @@ Function permissions checked live: guests (`anon`) **can** call `exhibit_public_
 
 ## Answer checking
 
-- The answer key was removed from the client bundle (`tools/audit/scrub_quiz_keys.mjs`) and lives in `exhibit_quiz_keys`.
-- `verify_quiz_answer(int, int, int)` (sitting, question, choice) returns right or wrong, and a note. It only reveals the correct choice when the answer is right (audit fix, November 2026). It is rate-limited to 60 checks a minute per user (`exhibit_take_slot('quiz', 60, '1 minute')`).
-- `tools/verify/verify_quiz_integrity.mjs` checks that none of the 55 questions (11 sittings × 5) carries a `correct` field in the client data.
+- The answer key was removed from the client bundle (`tools/audit/scrub_quiz_keys.mjs`) and lives in `exhibit_quiz_keys`. Since 29 November 2026 the per-option notes (`diagnostics`) and the `explanation` live there too (`db/migrations/029-audit-fixes-2026-11.sql`). Before, the notes shipped with each sitting and the blank slot marked the right option, so all 55 answers could be read in the browser (audit item 1).
+- `verify_quiz_answer(int, int, int)` (sitting, question, choice) returns right or wrong, and a note. It only reveals the correct choice when the answer is right (audit fix, November 2026). Since migration 029 it also returns `explanation` for a right answer and `diagnostic`, the note for the option picked, for a wrong one. It is rate-limited to 60 checks a minute per user (`exhibit_take_slot('quiz', 60, '1 minute')`).
+- `tools/verify/verify_quiz_integrity.mjs` checks that none of the 55 questions (11 sittings × 5) carries a `correct` field in the client data. `tests/unit/audit-fixes-2026-11-29-core.test.mjs` checks that `js/content/sheets-data.js` ships no `diagnostics`, `explanation` or `correct`, and that migration 029 seeds all 55 rows with one blank note at the right option. PT-08 in `npm run test:security` checks the shipped `js/content/sheets/*` files.
 
 ## Database write limits
 
