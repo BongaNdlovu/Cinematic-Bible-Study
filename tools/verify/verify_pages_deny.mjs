@@ -8,6 +8,10 @@ const cf = fs.readFileSync(path.join(ROOT, "tools/deploy-cloudflare-pages.ps1"),
 
 assert(cf.includes(" docs"), "Cloudflare stage must exclude the docs folder");
 assert(cf.includes("README.md"), "Cloudflare stage must exclude README.md");
+assert(cf.includes("ARCHITECTURE.md"), "Cloudflare stage must exclude ARCHITECTURE.md");
+assert(cf.includes("SECURITY_ARCHITECTURE.md"), "Cloudflare stage must exclude SECURITY_ARCHITECTURE.md");
+assert(cf.includes("PERFORMANCE.md"), "Cloudflare stage must exclude PERFORMANCE.md");
+assert(cf.includes("UI.md"), "Cloudflare stage must exclude UI.md");
 assert(cf.includes("package.json"), "Cloudflare stage must exclude package.json");
 assert(cf.includes("package-lock.json"), "Cloudflare stage must exclude package-lock.json");
 assert(cf.includes("server.py"), "Cloudflare stage must exclude server.py");
@@ -56,7 +60,7 @@ function routed(p) {
 const protectedPaths = [
   "/docs/plan.md", "/tools/deploy-cloudflare-pages.ps1", "/db/migrations/010-quiz-integrity.sql", "/tests/unit/middleware.test.mjs", "/backups/db.sql", "/workers/exhibit-rate-gate/src/index.js",
   "/qa/proofs/x.png", "/originals/a.glb", "/_factcheck/meta.json", "/_mig/index.json", "/functions/_middleware.js",
-  "/README.md", "/package.json", "/package-lock.json", "/server.py", "/vercel.json", "/wrangler.toml",
+  "/README.md", "/ARCHITECTURE.md", "/SECURITY_ARCHITECTURE.md", "/PERFORMANCE.md", "/UI.md", "/package.json", "/package-lock.json", "/server.py", "/vercel.json", "/wrangler.toml",
   "/start_website.bat", "/middleware.js", "/__wiring_check.mjs", "/.env", "/.git/config"
 ];
 for (const p of protectedPaths) assert(routed(p), "_routes.json must keep " + p + " behind the middleware");

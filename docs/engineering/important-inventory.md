@@ -1,24 +1,45 @@
-# `!important` in the study stylesheets
+# `!important` CSS Inventory
 
-**Last verified:** 16 November 2026
+**Last verified:** 29 November 2026 (measured via `node tools/count_important.mjs` and site-wide scan across all 44 CSS files).
 
-Step 3.3 of the architecture plan: take stock before reducing. Nothing was changed. Every `!important` forces the next rule that wants to win to use one too, so the aim is to remove the root rules first and the rest after.
+Every `!important` declaration escalates specificity debt and forces downstream overrides to repeat `!important`. This inventory tracks current counts so reduction passes target root causes first.
 
-**How it was counted:** every declaration marked `!important` in `css/pages/study/parts/*.css`, sorted by where it sits (its media query) and what it targets (its selector). The plan's figure of 299 counted lines with `!important` in the old `css/study-page.css`. Counted as declarations there are 314, because some lines hold more than one.
+---
 
-| Group | Declarations | Why it is there |
-|---|---|---|
-| Print (`@media print`) | 61 | Print must beat the screen styles. Usually kept. |
-| Reduced motion (`@media (prefers-reduced-motion: reduce)`) | 37 | Turns animation and transitions off whatever else set them. Usually kept. |
-| Theme overrides (`paper-mode`, `white-mode`, `charcoal-mode`, `night-mode`, `html.dark`) | 78 | Each theme fights the default colours. A theme built on CSS custom properties would need none of these. |
-| Full-screen diagrams (`.is-full`, `dfx-`) | 7 | The full-screen shell fights the in-page layout. |
-| The two root rules | 2 | `.article-body p` (`font-size`, `css/pages/study/parts/01-article.css`) and `.article-body h4` (`font-size`, `css/pages/study/parts/10-desk.css`). |
-| Everything else | 129 | See below. |
+## 1. Study Cascade (`css/pages/study/parts/*.css`) — 313 Declarations
 
-**Everything else, by property:** `font-size` 48, `margin` 27, `line-height` 18, `display` 12, `font-family` 5, `color` 5, others 14. By file: `04-story.css` 45, `07-mindmap.css` 33, `11-lesson-blocks.css` 12, `12-bible-and-player.css` 9, `20-themes-and-projection.css` 8, `19-sitting-page.css` 7, `21-timeline.css` 7, and 8 in three other files.
+Measured with `node tools/count_important.mjs` (previously 314 on 16 November 2026; 1 full-screen diagram rule removed):
 
-**What this suggests (not checked rule by rule):** the 48 `font-size` declarations sit mostly in the story reader and mind map, whose text is inside `.article-body`. They most likely fight the two root rules, which set `font-size` with `!important` on every paragraph and `h4` in a lesson. Removing those two root rules is the step most likely to free the most declarations. It changes behaviour, so it is a separate, later step with its own screenshots.
+| Category | Declarations | Assessment |
+|---|---:|---|
+| Print (`@media print`) | 61 | Legitimate print-override rules (retain) |
+| Reduced motion (`@media (prefers-reduced-motion: reduce)`) | 37 | Legitimate accessibility hard-stop (retain) |
+| Theme overrides (`paper-mode`, `white-mode`, `charcoal-mode`, `night-mode`, `html.dark`) | 78 | **Primary removable target** — migrating themes to semantic CSS custom properties eliminates these |
+| Full-screen diagrams (`.is-full`, `dfx-`) | 6 | Fights in-page layout specificity |
+| Root article font-size rules | 2 | `.article-body p` (`01-article.css`) and `.article-body h4` (`10-desk.css`) — drives downstream `font-size !important` cascades |
+| Other declarations | 129 | Breakdown below |
 
-The plan expected most of the 299 to fight `.article-body p` and `h4`. The count does not support that. At most about 50 of 314 are likely to (the `font-size` ones). The two biggest real sources are the themes (78) and print plus reduced motion (98), and the last two are mostly legitimate.
+**`Other` breakdown by property:** `font-size` (48), `margin` (27), `line-height` (18), `display` (12), `font-family` (5), `color` (5), `margin-bottom` (2), `transform` (2), `padding` (2), plus 1 each of `margin-top`, `left`, `top`, `opacity`, `position`, `padding-top`, `grid-template-columns`, `width`.
 
-**Re-count:** `node tools/count_important.mjs` prints these groups. Run it after each reduction step and update this page.
+**`Other` breakdown by file:** `04-story.css` (45), `07-mindmap.css` (33), `11-lesson-blocks.css` (12), `12-bible-and-player.css` (9), `20-themes-and-projection.css` (8), `19-sitting-page.css` (7), `21-timeline.css` (7), `13-audio.css` (3), `14-infographics-and-glossary.css` (3), `10-desk.css` (2).
+
+---
+
+## 2. Site-Wide Total (All 44 Stylesheets) — 590 Declarations
+
+| Scope | Declarations | Notes |
+|---|---:|---|
+| `css/pages/study/parts/*.css` (24 files) | 313 | Tracked by `tools/count_important.mjs` |
+| `css/pages/study/book-reader.css` | 109 | Book column pagination and print/mobile locks |
+| `css/core/site.css` | 41 | Shared layout & utility overrides |
+| `css/pages/map/map.css` | 31 | Leaflet overrides & map HUD controls |
+| Remaining 17 CSS files | 96 | Distributed across gallery, shelf, dashboard, desk, task-flow, and feature styles |
+| **Total** | **590** | Do not add new `!important` rules to resolve selector specificity conflicts |
+
+---
+
+## Reduction Order
+
+1. Tokenize the 4 study reading themes (`charcoal`, `paper`, `white`, `night`) onto semantic custom properties (`--bg`, `--surface`, `--ink`, `--muted`, `--accent`) to eliminate the 78 theme-override declarations.
+2. Remove the 2 root `font-size !important` rules (`.article-body p` in `01-article.css`, `.article-body h4` in `10-desk.css`) alongside Playwright visual verification, unlocking removal of the ~48 downstream `font-size !important` rules in `04-story.css` and `07-mindmap.css`.
+3. Re-run `node tools/count_important.mjs` after each reduction PR and update this inventory.

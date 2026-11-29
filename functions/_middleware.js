@@ -266,6 +266,10 @@ async function handle(context) {
     path.startsWith("/_factcheck") ||
     path.startsWith("/_mig") ||
     path === "/README.md" ||
+    path === "/ARCHITECTURE.md" ||
+    path === "/SECURITY_ARCHITECTURE.md" ||
+    path === "/PERFORMANCE.md" ||
+    path === "/UI.md" ||
     path === "/package.json" ||
     path === "/package-lock.json" ||
     path === "/server.py" ||

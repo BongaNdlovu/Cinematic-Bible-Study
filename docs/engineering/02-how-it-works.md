@@ -1,6 +1,6 @@
 # 2. How it works
 
-**Last verified:** 29 November 2026 (step 3 of Reading a sitting), 19 November 2026 (How syncing works, the Certificates row), 15 November 2026
+**Last verified:** 29 November 2026 (full pass against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`)
 
 This chapter follows a visitor through the system: a request reaching the site, a page starting up, and the data being saved.
 
@@ -11,8 +11,8 @@ Browser
   │  HTML, JS, CSS, images, 3D models  (static files)
   ▼
 Cloudflare Pages ──── only a few paths ───▶ functions/_middleware.js
-  │                                            │  /csp-report, /__rate,
-  │                                            │  private paths → 404
+  │                                            │  /csp-report, /__human-pass,
+  │                                            │  /__rate, private paths → 404
   │                                            ▼
   │                                     exhibit-rate-gate Worker
   │                                     (Durable Object, per-IP counters)
@@ -38,9 +38,10 @@ There is **no application server**. Pages are plain files. Everything personal g
 
 `_routes.json` sends only these to the middleware:
 
-- `/csp-report`: browsers post CSP violations here. The middleware rate-limits them (10 a minute per IP) and logs the violated directive to `exhibit_events`.
+- `/csp-report`: browsers post CSP violations here. The middleware rate-limits them (10 a minute per IP) and logs only the sanitized violated directive name via `exhibit_report_edge()` using `HUMAN_PASS_KEY`.
+- `/__human-pass`: verifies a guest's Cloudflare Turnstile token (`action: "guest-pass"`, exact hostname match) using `TURNSTILE_SECRET` and issues a 12-hour guest write pass via `exhibit_grant_human_pass()` using `HUMAN_PASS_KEY`.
 - `/__rate`: a secret-protected proxy to the rate gate. It answers `403` without the `RATE_GATE_SECRET` bearer token.
-- Private paths (`/docs/*`, `/tools/*`, `/tests/*`, `/functions/*`, `/server.py`, `/wrangler.toml`, dotfiles, and others): always `404`, even though the deploy bundle does not contain them.
+- Private paths (`/docs/*`, `/tools/*`, `/db/*`, `/tests/*`, `/functions/*`, `/README.md`, `/ARCHITECTURE.md`, `/SECURITY_ARCHITECTURE.md`, `/PERFORMANCE.md`, `/UI.md`, `/server.py`, `/wrangler.toml`, dotfiles, and others): always `404` (`Cache-Control: no-store`), even though the deploy bundle already strips them.
 
 Keeping pages out of `_routes.json` is a deliberate choice, enforced by `tools/verify/verify_pages_deny.mjs`. Page views never spend the Functions request quota. The middleware also has code for page rate limits and for removing `.html` from URLs, but that code does not run for pages today. See [Security](04-security.md#edge-rate-limits).
 

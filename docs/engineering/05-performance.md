@@ -1,6 +1,6 @@
 # 5. Performance
 
-**Last verified:** 29 November 2026 (the Model cache row), 19 November 2026 (the globe row, Shelf book maps, stylesheet merging and the audit performance table), 16 November 2026
+**Last verified:** 29 November 2026 (full pass against `origin/master` `7e7a53a`; concise reference in [`PERFORMANCE.md`](../../PERFORMANCE.md))
 
 This chapter covers what keeps the site fast: caching, how files load, how the 3D scenes manage memory, and the size budgets that tests enforce.
 
@@ -28,7 +28,7 @@ This chapter covers what keeps the site fast: caching, how files load, how the 3
 
 It also updates the CSP hashes of any inline script whose text changed. `tools/verify/verify_hash_release.mjs` tests it.
 
-A file is hashed only after the files it references, so its name changes when they do. Files that reference each other in a cycle (the gallery's ES modules import `app.js` and `app.js` imports them) cannot be ordered, so they are hashed together, and since 16 November 2026 each one's hash also covers the text of every file in that batch. Without that, a change to one module would leave the others' names unchanged while their contents (the new import names) changed, and a browser holding the old copy under the one-year `immutable` cache would ask for files that no longer exist. `verify_hash_release.mjs` checks that a change anywhere in a cycle renames the whole cycle.
+A file is hashed only after the files it references, so its name changes when they do. Files that reference each other in a cycle (the gallery's ES modules import `gallery.js` and `gallery.js` imports them) cannot be ordered, so they are hashed together, and since 16 November 2026 each one's hash also covers the text of every file in that batch. Without that, a change to one module would leave the others' names unchanged while their contents (the new import names) changed, and a browser holding the old copy under the one-year `immutable` cache would ask for files that no longer exist. `verify_hash_release.mjs` checks that a change anywhere in a cycle renames the whole cycle.
 
 ES module imports between site files use root paths (`'/js/pages/gallery/tour.js'`): the tool rewrites references by their full path, so it would miss `./tour.js`.
 
@@ -73,7 +73,7 @@ JavaScript and HTML are **not** minified. Their comments ship to readers as writ
 ## 2. Loading
 
 - **Pages are plain files.** No server code runs for a page view (see [How it works](02-how-it-works.md#1-a-request-reaches-the-site)).
-- **Scripts are deferred.** On `study.html`, 37 of the 39 external scripts use `defer`. The two that do not are `book-open.js` (the book-opening intro) and `consent.js` (the consent banner). Both run as soon as they are parsed.
+- **Module entry loading (since 16 November 2026):** Every page with page-specific logic loads one `<script type="module" src="js/pages/<page>/main.js">` (deferred automatically by HTML spec) after the minimal classic pre-parse scripts (`vendor/sentry/…`, `sentry.js`, `core.js`, `cinema.js`, `consent.js`, plus `book-open.js` and `vendor/supabase/supabase.js` on `study.html`). Only `book-open.js` and `consent.js` run synchronously during HTML parsing so the opening curtain and consent state apply before first paint.
 - **Content loads when needed:**
 
 | What | When it loads | Code |
@@ -120,7 +120,7 @@ JavaScript and HTML are **not** minified. Their comments ship to readers as writ
 
 ## 6. Motion and battery
 
-- `prefers-reduced-motion` is honoured in 17 stylesheets, and in the scripts that animate: `cinema.js`, `study-app.js`, `map.js`, the gallery and the home shelf.
+- `prefers-reduced-motion` is honoured in **31 stylesheets** (measured 29 November 2026 across all 44 CSS files), and in the scripts that animate: `cinema.js`, `study-app.js`, `map.js`, the gallery and the home shelf.
 - The home notes carousel stops while hovered, focused, paused or when the tab is hidden (`stopped()` in `js/pages/index/home.js`).
 - The focus timer counts wall-clock time, so background-tab throttling cannot slow it (12 November 2026).
 

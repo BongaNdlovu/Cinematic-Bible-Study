@@ -1,6 +1,6 @@
 # 1. Overview
 
-**Last verified:** 18 November 2026
+**Last verified:** 29 November 2026 (`origin/master` at `7e7a53a` + live Supabase `ttlrspnfadmxkoyqvofh`)
 
 ## What the site is for
 
@@ -46,13 +46,11 @@ The site credits Fanelesibonge Ndlovu as its creator (`index.html` footer).
 | Not found | `404.html` | Everyone |
 | Old shelf link | `shelf.html` | Redirects to `index.html` |
 
-## Current state (12 November 2026)
+## Current state (29 November 2026)
 
-- The audit fixes of 12 November 2026 are live: commit `f9db265` passed CI and was deployed and smoke-tested that day. See [`docs/archive/2026-11-12-FIX-REPORT.md`](../archive/2026-11-12-FIX-REPORT.md).
-- Four further state fixes went live the same day (commit `27d9499`, CI deploy and smoke test passed).
-- The known-issue fixes (see [CHANGELOG.md](CHANGELOG.md)) were pushed to `master` for deployment the same day.
-- Lint is clean. The main suite passes, 73 of 73 unit tests pass, and 22 of 22 security audit checks pass (all run 12 November 2026, including the state fixes).
-- In the live database, all 18 tables in the `public` schema have row-level security switched on (read-only query, 12 November 2026).
+- The 46-item audit fixes (PRs #59–#65) and migrations `001`–`030` (including re-applied `019`, `029`, and `030`) are live and verified against production (`origin/master` `7e7a53a`, smoke test 22/22 passing). See [`docs/audits/2026-11-29-audit-verification.md`](../audits/2026-11-29-audit-verification.md) and [`docs/audits/2026-11-29-friction-and-organization-audit.md`](../audits/2026-11-29-friction-and-organization-audit.md).
+- Verification posture: `oxlint` clean (`complexity <= 44`, `max-lines <= 800`, `max-lines-per-function <= 100`), `npm run test:unit` 283/283 passing, `npm test` 25/25 regression checks passing, `npm run test:browser` 37/37 Playwright checks in CI (0 quarantined), and `npm run test:security` 23/23 penetration checks.
+- Live database (`ttlrspnfadmxkoyqvofh`, Postgres 17): all **20 tables** in `public` have row-level security enabled (`relrowsecurity = true`); all 55 `exhibit_quiz_keys` rows verified byte-for-byte; all `exhibit_*` security and performance advisors cleared.
 
 ### Open questions
 

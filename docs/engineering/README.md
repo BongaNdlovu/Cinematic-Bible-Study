@@ -1,59 +1,72 @@
-# Engineering handbook — The Shelf of Daniel
+# Engineering Handbook — The Shelf of Daniel
 
-This handbook is the single place a developer or senior engineer reads to understand the site: what it is for, how it works, how the code is laid out, how it is secured, how it stays fast, and how its interface is built.
+This handbook is the authoritative deep-dive engineering reference for **The Shelf of Daniel**: system boundaries, data flows, directory conventions, security invariants, performance engineering, UI architecture, and release operations.
 
-**Last verified against the code:** 12 November 2026 (`master` at `f9db265`, plus any uncommitted changes listed at the top of [CHANGELOG.md](CHANGELOG.md)).
+**Last verified against code and live Supabase:** 29 November 2026 (`origin/master` at `7e7a53a`, post-migrations `019`, `029`, `030`, plus changes on `docs/architecture-guide`).
 
-## Reading order
+> **Quick-start root briefs:** For concise single-file orientation (and AI agent onboarding), start with [`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md), [`PERFORMANCE.md`](../../PERFORMANCE.md), and [`UI.md`](../../UI.md). Plain-English versions live in [`docs/simple-english/`](../simple-english/ARCHITECTURE.md).
 
-| # | Chapter | Read it when you want to know… |
+---
+
+## Reading Order
+
+| # | Chapter | Read it when you need… |
 |---|---|---|
-| 1 | [Overview](01-overview.md) | What the site is, who it is for, and its current state |
-| 2 | [How it works](02-how-it-works.md) | What happens from a page load to a saved answer |
-| 3 | [Project structure](03-project-structure.md) | Where any file lives and where new work goes |
-| 4 | [Security](04-security.md) | Every protection layer, and the decisions behind it |
-| 5 | [Performance](05-performance.md) | Caching, loading, 3D memory, and the budgets tests enforce |
-| 6 | [User interface](06-ui.md) | Pages, shared components, themes, motion, and accessibility |
-| 7 | [Develop, test, release](07-develop-test-release.md) | Running locally, the test suites, CI, deploys, and the database |
-| — | [`!important` inventory](important-inventory.md) | Where the 314 `!important` declarations in the study stylesheets are, and why |
-| — | [Architecture baseline](architecture-baseline.md) | The measured sizes the architecture plan is compared against |
-| — | [Changelog](CHANGELOG.md) | What changed, when, and which chapters it touched |
+| 1 | [Overview](01-overview.md) | Product scope, user roles, runtime topology, and current production state |
+| 2 | [How it works](02-how-it-works.md) | End-to-end request lifecycle, auth, sync protocols, and analytics cutoffs |
+| 3 | [Project structure](03-project-structure.md) | Exact directory layout, module loading rules, and where new code belongs |
+| 4 | [Security](04-security.md) | Threat model, CSP, edge rate limits, Turnstile pass, MFA, RLS, and secrets |
+| 5 | [Performance](05-performance.md) | Release pipeline, caching, lazy loading, WebGL memory management, and budgets |
+| 6 | [User interface](06-ui.md) | Page anatomy, reading-progress meter, themes, z-index ladder, motion, and a11y |
+| 7 | [Develop, test, release](07-develop-test-release.md) | Local server, lint/unit/browser/security suites, CI/CD, backups, and migrations |
+| — | [`!important` inventory](important-inventory.md) | Breakdown of the 313 `!important` declarations in `css/pages/study/parts/` (590 site-wide) |
+| — | [Architecture baseline](architecture-baseline.md) | Measured baseline (16 Nov 2026) and current codebase metrics |
+| — | [Changelog](CHANGELOG.md) | Chronological record of every site change, rationale, and updated chapters |
 
-Older documents (audits, fix plans, specs) are history and live in `docs/archive/`, each named with the date it was written (the date in its old name, or the date it was first committed). `docs/` holds only `engineering/` and `archive/`. When they disagree with this handbook, the handbook wins. [`docs/archive/2026-09-10-ARCHITECTURE.md`](../archive/2026-09-10-ARCHITECTURE.md) is kept for its detailed tables; its own introduction points here.
+### Structure of `docs/`
 
-## Words
-
-| Word | Use it for | Notes |
-|---|---|---|
-| **sitting** | One of the 11 lessons, as readers see them ("Sitting 3") | Use it in every new name, file, function, comment and doc (plan step 5.5, decided 16 November 2026). Older code also says *sheet*, *lesson*, *exhibit* and *volume* for the same thing; on 17 November 2026, lines containing each word in `js/`, `css/` and the pages numbered 564 (*sheet*), 760 (*sitting*), 513 (*lesson*), 31 (*exhibit*) and 23 (*volume*), counted with `git grep -ciw`. Rename old code only when you are changing it anyway. **Never rename** a browser storage key (`daniel_historicist_sheet`, `baNote-…`; the full list is `tools/storage-keys.mjs`), a URL parameter (`?sheet=`), a database table or column, or a field in `js/content/sheets-data.js`: readers' saved progress and old links depend on those names. |
-| **core**, **feature**, **content**, **page** | The four kinds of code folder | See [the layout rule](03-project-structure.md#the-layout-rule) |
-
-## Keeping this handbook current
-
-The handbook is only useful if it matches the code. Every change to the site updates it **in the same change**, not later.
-
-**For every change:**
-
-1. Add an entry at the top of [CHANGELOG.md](CHANGELOG.md): the date, what changed, why, and which chapters you updated.
-2. Update every chapter the change touches. Use this table to find them:
-
-| If the change touches… | Update |
+| Subdirectory | Purpose |
 |---|---|
-| A page, a route, or what a visitor can do | 01 Overview, 02 How it works, 06 UI |
-| A file or folder (added, moved, removed) | 03 Project structure |
-| Sign-in, access rules, headers, CSP, rate limits, the database, privacy or consent | 04 Security |
-| Caching, asset size, loading order, 3D models, telemetry volume | 05 Performance |
-| Layout, components, themes, motion, keyboard or screen-reader behaviour | 06 UI |
-| Scripts, tests, CI, deploy, or SQL migrations | 07 Develop, test, release |
+| `docs/engineering/` | Living engineering handbook (chapters `01`–`07`, inventories, `CHANGELOG.md`) — **canonical** |
+| `docs/audits/` | Dated verification, friction, and organization audit reports |
+| `docs/simple-english/` | Jargon-free plain-English counterparts of the root briefs and latest audit |
+| `docs/archive/` | Historical specs, older fix plans, and superseded architecture docs (read-only history; handbook wins on any conflict) |
 
-3. Change the **Last verified** date at the top of each chapter you checked.
-4. Write only what you checked in the code, a test, or a tool. If something was not checked, say "not checked". Do not guess numbers.
+---
 
-**Before merging:** read the diff of `docs/engineering/` next to the code diff. A code change with no handbook or changelog change needs a reason in the commit message.
+## Domain Terminology
 
-## Writing style for these pages
+| Term | Meaning | Rules |
+|---|---|---|
+| **sitting** | One of the 11 course units ("Sitting 0" – "Sitting 10") | Mandate for all new filenames, symbols, comments, and docs (decided 16 Nov 2026). Legacy code also uses *sheet*, *lesson*, *exhibit*, and *volume*. Rename legacy internal code only when modifying that area anyway. **Never rename** frozen external/persistence identifiers: browser storage keys (`tools/storage-keys.mjs`), URL query parameters (`?sheet=`, `?asset=`, `?next=`), database tables/columns (`exhibit_*`), or fields in `js/content/sheets-data.js`. |
+| **core**, **features**, **content**, **pages** | The four test-enforced code layers | Enforced by `tests/unit/structure.test.mjs`; see [The layout rule](03-project-structure.md#the-layout-rule). |
 
-- Plain English, short sentences, one idea per paragraph.
-- Tables for anything with more than three parallel items.
-- Name files as repo-relative paths in backticks, for example `js/core/auth.js`.
-- Record decisions together with their reason, so a later reader does not "fix" them by mistake.
+---
+
+## Keeping This Handbook Current
+
+Documentation that drifts from code becomes a liability. Every site change updates this handbook **in the same commit/PR**:
+
+1. Prepend an entry to [CHANGELOG.md](CHANGELOG.md) with date, rationale, changed paths, and affected chapters.
+2. Update every chapter touched by the change:
+
+| Change Area | Chapters to Update |
+|---|---|
+| Pages, routes, or user-facing capabilities | `01-overview.md`, `02-how-it-works.md`, `06-ui.md` |
+| Added, split, moved, or deleted files/folders | `03-project-structure.md` |
+| Auth, access rules, headers, CSP, rate limits, DB/RLS, privacy | `04-security.md` |
+| Caching, bundling, asset budgets, 3D memory, telemetry pacing | `05-performance.md` |
+| Layout, components, themes, z-index, motion, a11y | `06-ui.md` |
+| npm scripts, test suites, CI/CD, deploys, backups, migrations | `07-develop-test-release.md`, `db/migrations/README.md` |
+
+3. Update the **Last verified** date at the top of each checked chapter.
+4. State only facts verified against code, tests, tools, or live queries. Mark unverified items explicitly as "Not checked".
+
+---
+
+## Editorial Standard
+
+- Direct, high-signal technical prose: short sentences, concrete invariants, zero filler.
+- Structured tables for comparisons, matrices, and inventories.
+- Repo-relative file paths in backticks (e.g., `js/core/auth.js`).
+- Document *why* non-obvious constraints exist so future engineers and AI agents do not "fix" deliberate safeguards.

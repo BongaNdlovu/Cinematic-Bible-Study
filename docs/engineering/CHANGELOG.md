@@ -14,6 +14,28 @@ Entry template:
 
 ---
 
+## 2026-11-29 — Documentation overhaul, plain-English briefs, and 5 JS monolith splits
+
+**Why:** root and handbook docs had drifted behind the 11-page layout, live Supabase migrations (`001`–`030`), and post-audit security/performance changes; five code files still bypassed `.oxlintrc.json`'s `max-lines: 800` ceiling.
+
+**What changed:**
+
+- **Architecture & reference docs:** added four root engineering briefs (`ARCHITECTURE.md`, `SECURITY_ARCHITECTURE.md`, `PERFORMANCE.md`, `UI.md`), the friction/organization audit (`docs/audits/2026-11-29-friction-and-organization-audit.md`), and five plain-English counterparts under `docs/simple-english/`. Wired deploy exclusions and edge 404 guards in `tools/deploy-cloudflare-pages.ps1`, `_routes.json`, `functions/_middleware.js`, and `tools/verify/verify_pages_deny.mjs`.
+- **Existing docs synchronized:** rewrote `README.md` (11 pages, doc map, terminology crosswalk, current lint ceilings) and refreshed `qa-e2e/README.md`, `db/migrations/README.md` (live production ledger `001`–`030`), `docs/engineering/README.md`, `important-inventory.md` (`313` in `parts/`, `590` site-wide), `01`–`07`, and `architecture-baseline.md`.
+- **Retired all 5 code monolith overrides in `.oxlintrc.json` (`max-lines: 800`):**
+  - `js/features/desk.js` (`1,110 → 784` lines): moved DOM shell/card builders, thread/inbox painters, confirmation helpers, and receipt storage into `js/features/desk-rows.js` (`73 → 427` lines).
+  - `js/pages/study/study-app.js` (`1,227 → 731` lines): extracted `js/pages/study/sheet-diagrams.js` (`176` lines) and `js/pages/study/study-controls.js` (`281` lines); pointed `js/pages/study/diagrams/fullscreen.js` at `sheet-diagrams.js` to drop its back-import to `study-app.js`.
+  - `js/pages/study/book-reader.js` (`1,604 → 800` lines): extracted `js/pages/study/book-reader-dom.js` (`335` lines) and `js/pages/study/book-reader-chrome.js` (`312` lines); imported in `js/pages/study/main.js` and loaded before `book-reader.js` in `tests/unit/audit-fixes-2026-11-29-study.test.mjs`.
+  - `js/pages/gallery/gallery.js` (`2,157 → 796` lines): extracted four acyclic leaf modules: `gallery-audio.js` (`64`), `gallery-stage.js` (`364`), `gallery-camera.js` (`200`), and `gallery-ui.js` (`373`).
+  - `js/pages/index/shelf.js` (`2,663 → 662` lines): extracted `shelf-data-defaults.js` (`96`), `shelf-textures.js` (`618`), `shelf-room.js` (`412`), and `shelf-motion.js` (`308`).
+- Only the two static data catalogs (`js/content/sheets-data.js`, `js/pages/gallery/artifact-registry.js`) remain in `.oxlintrc.json`'s `max-lines` override. All 12 new split modules pass both `max-lines: 800` and `max-lines-per-function: 100` with zero overrides.
+
+**Handbook updated:** 01, 02, 03, 04, 05, 06, 07, README, important-inventory, architecture-baseline.
+
+**Status:** committed on branch `docs/architecture-guide`, not yet merged/deployed.
+
+---
+
 ## 2026-11-29 — `verify_book_reader` M2.7 waits for the anchor instead of a fixed pause
 
 **Why:** the browser job failed on PRs #59, #60 and #63 with 1 of 2,056 checks: `[s1/desktop] M2.7 resize keeps the anchor block visible` (twice) and `[s1/mobile] M2.7 resize back restores the mode and the anchor` (once). Each re-run passed. #59 and #60 change no reader code. The 22 November entry below is likely the same failure; its check was not named then.

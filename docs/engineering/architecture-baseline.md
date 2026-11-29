@@ -71,3 +71,24 @@ This is the "before" for the architecture improvement plan (Phase 0, step 0.6). 
 **Not measured:** the screenshot set (the before-and-after pictures the plan uses to prove a CSS or layout move changed nothing). `tools/verify/screenshot_study.mjs` is the existing script that takes study-page pictures; no set was captured.
 
 **Checked against the plan:** `css/study-page.css` is 8,775 lines, `mount` in `js/map/map.js` is 1,610 lines, `startRoom` in `js/home/shelf.js` is 1,276, `create` in `js/study/mindmap.js` is 1,216, and `signedIn` is defined in 6 files. All match the plan.
+
+---
+
+## Current snapshot (29 November 2026)
+
+Measured with `node tools/measure_baseline.mjs` after the November architecture splits and the 29 November monolith retirement (`desk.js`, `study-app.js`, `book-reader.js`, `gallery.js`, `shelf.js`).
+
+| Metric | 16 Nov 2026 Baseline | 29 Nov 2026 Current | Delta |
+|---|---:|---:|---:|
+| JS files (`js/**/*.js`) | 65 | 129 | +64 modules |
+| Total JS lines | 44,770 | 41,196 | −3,574 |
+| CSS files (`css/**/*.css`) | 20 | 44 | +24 stylesheets |
+| Total CSS lines | 21,785 | 20,253 | −1,532 |
+| Parsed JS functions | 3,401 | 3,326 | −75 |
+| Largest code JS file | `study-app.js` (6,273) | `book-reader.js` (800) | −87.2% |
+| `.oxlintrc.json` `max-lines` overrides | — (introduced 17 Nov: 7) | 2 (data catalogs only) | −5 code monoliths |
+
+**Largest files by lines (29 Nov 2026):**
+- Static data catalogs (exempt from `max-lines: 800`): `js/content/sheets-data.js` (6,564 lines, compiled into 11 chunks), `js/pages/gallery/artifact-registry.js` (1,687 lines).
+- Largest stylesheets: `css/pages/gallery/gallery.css` (1,813), `css/pages/map/map.css` (1,582), `css/pages/study/book-reader.css` (1,225), `css/pages/study/parts/04-story.css` (1,037), `css/pages/index/shelf.css` (978), `css/core/site.css` (954).
+- Largest code JS files: `js/pages/study/book-reader.js` (800), `js/pages/map/map.js` (797), `js/pages/gallery/gallery.js` (796), `js/features/progress-sync.js` (795), `js/pages/study/story.js` (795), `js/features/reviews.js` (793), `js/pages/account/account.js` (793). Every non-catalog JS file in `js/` is now `<= 800` lines.

@@ -1,6 +1,6 @@
 # 4. Security
 
-**Last verified:** 29 November 2026 (Guest human check, edge reports, Answer checking), 19 November 2026 (the CSP row, Moderator second step, Local server, sign-out keys), 18 November 2026 (Supabase Auth settings under Sign-in and roles, the Security tests table, and the Secrets section with its exposure check), 16 November 2026 (Privacy and consent section, account deletion and device storage, and the helper notes under Sign-in and roles), 15 November 2026 (Sign-in and roles section). The live database facts below come from read-only queries run on 12 November 2026. Everything else comes from the repository.
+**Last verified:** 29 November 2026 (full pass against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
 
 ## The model in one paragraph
 
@@ -87,7 +87,7 @@ on conflict (name) do update set key_hash = excluded.key_hash;
 | `all` | Any other non-static path | 240 a minute |
 | (none) | `/assets/`, `/js/`, `/css/`, `/vendor/`, `/models/`, `/bible/` | Not counted |
 
-**What actually uses the gate today:** only `/csp-report` and the `/__rate` proxy. Page paths are deliberately left out of `_routes.json`, so page views never invoke Functions and never spend the Functions quota. `tools/verify/verify_pages_deny.mjs` enforces this. As a result, the `account` and `all` buckets, and the middleware's page-serving branch (`servePage`), are not used for pages today. Supabase's own Auth rate limits protect sign-in (see `docs/archive/2026-09-10-ARCHITECTURE.md` for the configured values).
+**What actually uses the gate today:** `/csp-report` (`report` bucket, 10/min), `/__human-pass` (`all` bucket, 240/min), and `/__rate` (`all` bucket, 240/min). Page paths are deliberately left out of `_routes.json`, so page views never invoke Functions and never spend the Functions quota. `tools/verify/verify_pages_deny.mjs` enforces this. As a result, the `account` bucket and the middleware's page-serving branch (`servePage`) are not used for pages today. Supabase's own Auth rate limits and Turnstile protect sign-in.
 
 If the gate cannot be reached, a page read is still served. A non-GET request, `/csp-report` included, gets `503`. Gate outages are reported to `exhibit_events` as `limit_unavailable`, at most once a minute per isolate.
 
@@ -121,32 +121,34 @@ If the gate cannot be reached, a page read is still served. A non-GET request, `
 
 The client-side role checks (`ScrollAuth.isModerator()`, `journey.js` `isAdmin()`) only decide what the interface shows. Every moderator action is checked again in the database.
 
-## Row-level security (live database, 12 November 2026)
+## Row-level security (live database, verified 29 November 2026)
 
-All 18 tables in the `public` schema have row-level security switched on. A table with **0 policies** cannot be reached by clients at all. Only `security definer` functions or the service role can use it.
+All **20 tables** in the `public` schema have row-level security switched on (`relrowsecurity = true`). Migration `029` consolidated own-row + moderator policies per action and wrapped `auth.uid()` in `(select auth.uid())` (initplan optimization), clearing all `exhibit_*` security and performance advisors. A table with **0 policies** cannot be reached by clients at all; only `SECURITY DEFINER` functions or the service role can access it.
 
-| Table | Policies | Notes |
+| Table | Policies (Post-`029`) | Notes |
 |---|---:|---|
-| `exhibit_progress` | 4 | Own row only. Moderators can read. Saved through `save_exhibit_progress`. |
-| `exhibit_study_data` | 4 | Own row only |
-| `exhibit_profiles` | 4 | Own row only. Moderators can read. |
-| `exhibit_reviews` | 5 | Own rows. New and edited notes are forced back to pending. The public reads approved notes only, through `exhibit_public_reviews()`. |
-| `exhibit_events` | 2 | Insert (rate-gated). Moderators can read. |
-| `exhibit_surveys` | 2 | Insert (rate-gated). Moderators can read. Anonymous reading is revoked. |
-| `exhibit_notices` | 3 | Operator notices |
-| `exhibit_notice_receipts` | 1 | Own read and hidden state |
-| `exhibit_help_notes` | 2 | Notes to the operator. Authors are hidden from other readers. |
-| `exhibit_help_replies` | 0 | Functions only |
-| `exhibit_certificates` | 0 | Functions only (`issue_exhibit_certificate`) |
-| `exhibit_quiz_keys` | 0 | **The answer key.** Functions only. |
-| `exhibit_quiz_passes` | 0 | Functions only |
-| `exhibit_moderators` | 0 | Functions only |
-| `exhibit_password_failures` | 0 | Functions only |
-| `exhibit_write_slots` | 0 | Per-user write counters, functions only |
-| `exhibit_migrations` | 0 | Functions only |
-| `site_notices` | 4 | **Not used by any code in this repo.** Its origin was not checked. |
+| `exhibit_progress` | 3 | `read_progress` (own or mod), `insert_own_progress`, `update_own_progress`. Saved through `save_exhibit_progress`. |
+| `exhibit_study_data` | 3 | `read_study_data` (own or mod), `insert_own_study_data`, `update_own_study_data`. |
+| `exhibit_profiles` | 3 | `read_profiles` (own or mod), `insert_own_profile`, `update_own_profile`. |
+| `exhibit_reviews` | 3 | `read_reviews` (own or mod), `insert_own_reviews`, `update_reviews` (own or mod). Non-mod edits forced back to pending (`exhibit_reviews_force_pending`). `anon` `SELECT` revoked; public reads via `exhibit_public_reviews()`. |
+| `exhibit_events` | 2 | `insert_events` (rate-gated + human-pass trigger), `moderator_read_events`. |
+| `exhibit_surveys` | 2 | `insert_survey` (rate-gated + human-pass trigger), `moderator_read_surveys`. `anon` `SELECT` revoked. |
+| `exhibit_notices` | 3 | `read_notices` (column grant hides `author_id`), `insert_notices` (mod), `delete_notices` (mod). Indexed by `exhibit_notices_author_idx`. |
+| `exhibit_notice_receipts` | 1 | `read_own_receipts`; mutated only via `exhibit_notice_receipt_set()`. |
+| `exhibit_help_notes` | 2 | `insert_help`, `delete_help` (mod; self-delete permitted via `exhibit.account_delete = '1'`). Reads via `exhibit_help_mine()` / `exhibit_help_inbox()` / `exhibit_help_thread()`. |
+| `exhibit_help_replies` | 0 | Functions only (`exhibit_help_reply()`) |
+| `exhibit_certificates` | 0 | Functions only (`issue_exhibit_certificate()`) |
+| `exhibit_quiz_keys` | 0 | **The answer key (55 rows + diagnostics + explanations).** Functions only (`verify_quiz_answer()`). |
+| `exhibit_quiz_passes` | 0 | Authoritative server-recorded quiz passes; functions only |
+| `exhibit_moderators` | 0 | Confirmed moderator emails; functions only |
+| `exhibit_human_passes` | 0 | 12-hour Turnstile guest passes; functions only (`exhibit_grant_human_pass()`) |
+| `exhibit_edge_keys` | 0 | SHA-256 hash of `HUMAN_PASS_KEY`; functions only |
+| `exhibit_password_failures` | 0 | Functions only (`supabase_auth_admin`) |
+| `exhibit_write_slots` | 0 | Per-user write counters (`exhibit_take_slot`); functions only |
+| `exhibit_migrations` | 0 | Backfill marker; functions only |
+| `site_notices` | 4 | **Unused legacy table** (no code in this repo touches it; confirm before dropping). |
 
-Function permissions checked live: guests (`anon`) **can** call `exhibit_public_reviews` and **cannot** call `verify_quiz_answer`.
+Function permissions verified live (post-`029` & `030`): only 4 `SECURITY DEFINER` RPCs are `anon`-callable (`exhibit_public_reviews`, `exhibit_public_review_count`, key-gated `exhibit_grant_human_pass`, key-gated `exhibit_report_edge`). `verify_quiz_answer` and `is_review_moderator` are `authenticated`-only; all trigger functions have `EXECUTE` revoked from `public`, `anon`, and `authenticated`.
 
 ## Answer checking
 
@@ -185,7 +187,7 @@ Function permissions checked live: guests (`anon`) **can** call `exhibit_public_
 | Secret | Lives in | Used by |
 |---|---|---|
 | `RATE_GATE_SECRET` | Cloudflare Pages environment | `/__rate` |
-| `TURNSTILE_SECRET`, `HUMAN_PASS_KEY` | Cloudflare Pages environment (`context.env` in `functions/_middleware.js`) | `/__human-pass`. Without either, it answers `503` |
+| `TURNSTILE_SECRET`, `HUMAN_PASS_KEY` | Cloudflare Pages environment (`context.env` in `functions/_middleware.js`) | `/__human-pass` (503 if either is missing) and `exhibit_report_edge()` for `/csp-report` & edge rate-limit telemetry (`HUMAN_PASS_KEY` required post-`030`) |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub Actions secrets, `production` environment | The deploy job |
 | `SUPABASE_DB_URL`, `BACKUP_PASSPHRASE` | GitHub Actions secrets | `.github/workflows/db-backup.yml`. It stops if either is missing |
 | Supabase publishable key, Turnstile site key, Sentry DSNs | In the code, **on purpose** | All three are designed to be public |
