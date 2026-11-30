@@ -8,8 +8,15 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const MANIFEST_PATH = path.join(ROOT, "vendor", "MANIFEST.json");
 
+const TEXT_EXTS = new Set([".js", ".mjs", ".cjs", ".css", ".json", ".svg", ".txt", ".md", ".map"]);
+
 function sha256File(absPath) {
-  return crypto.createHash("sha256").update(fs.readFileSync(absPath)).digest("hex");
+  const raw = fs.readFileSync(absPath);
+  const ext = path.extname(absPath).toLowerCase();
+  const payload = TEXT_EXTS.has(ext)
+    ? Buffer.from(raw.toString("utf8").replace(/\r\n/g, "\n"), "utf8")
+    : raw;
+  return crypto.createHash("sha256").update(payload).digest("hex");
 }
 
 function walkVendor(dir) {

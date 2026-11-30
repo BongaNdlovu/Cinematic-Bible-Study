@@ -6,127 +6,127 @@
       "path": "vendor/leaflet/leaflet.css",
       "package": "leaflet",
       "version": "1.9.4",
-      "sha256": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
+      "sha256": "337bfca5cabd03b39815b2700febe2b3b7edf55921c59cd49f88ecb328212303"
     },
     {
       "path": "vendor/leaflet/leaflet.js",
       "package": "leaflet",
       "version": "1.9.4",
-      "sha256": "3104b526504d0d61fd3099a4521e87f732ccc3174dec54e08de6ba8bde3e15ff"
+      "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
     },
     {
       "path": "vendor/sentry/bundle.tracing.replay.feedback.min.js",
       "package": "@sentry/browser",
       "version": "11.9.0",
-      "sha256": "1b5d506af6903818038232f2dc1f98fba74a92a92c3ff74c8137e9223da67290"
+      "sha256": "c29937ac2977e89609da3983d5b9405cdd59b22e78e39f4273dd1c44f46bb583"
     },
     {
       "path": "vendor/supabase/supabase.js",
       "package": "@supabase/supabase-js",
       "version": "2.116.0",
-      "sha256": "118e46708b26a7913386c7740284fd28bd92f37e00cb59e5a58be8aea7ef34bd"
+      "sha256": "84ee9bf45695c1dd3ba1595b6bcfb0f09672434631351ffc8ebe9140545d5ff6"
     },
     {
       "path": "vendor/three/build/three.core.min.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "34cf3ab6cff3de9fb78105990282c2916f5c099d1028193d9eb5abbf4c410265"
+      "sha256": "295a28f4a9786dd24a2a357a4ce90921eb041127e53a508335b9a0556c1e0875"
     },
     {
       "path": "vendor/three/build/three.module.min.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "821364f8e59040d428c831c6fb8e7ea190553d9add4969019af27fe12b88e4dd"
+      "sha256": "979c1ae4b0579c9901eacf797602c0b46df129d87102c6443d14be4a1f790b70"
     },
     {
       "path": "vendor/three/examples/jsm/controls/OrbitControls.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "2a2a5e362bda2577da4b8d04be3f55988dfd044a0d96a36e7da85ed5589ea28f"
+      "sha256": "e1cdf5833c6e0aa095bd1a4f67dffe68f35677a992e1fb26fe374b5b759ce267"
     },
     {
       "path": "vendor/three/examples/jsm/environments/RoomEnvironment.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "24b53e835e0415496787b769a145189e18f3d6d4421f95dfa74176ecd0e89eb7"
+      "sha256": "c20f0b4677f6128a138d7152b85cbef9091f4f45cdfa05adca04d40c1697c7ae"
     },
     {
       "path": "vendor/three/examples/jsm/libs/meshopt_decoder.module.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "3bbc229d8589db85d9c50c23821df2648f3c82c5c8b6428e6315d0b0da2a801d"
+      "sha256": "784315b6959c85459eab77f51776158cc381d7e7d77b919ff7c4935f088a7c5c"
     },
     {
       "path": "vendor/three/examples/jsm/loaders/GLTFLoader.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "35d5b996fb0bcbed2d25b847f975e84f685f9e3db0b52de91d47ee4698dd77ed"
+      "sha256": "a2d45c28c56774cc789b99154e914c34db3197f9ea2b89fee27600cc2509b14f"
     },
     {
       "path": "vendor/three/examples/jsm/postprocessing/EffectComposer.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "f7b8492de995d0b424d92ed8d02df05b4a135acecef209aef498893e569c8ee8"
+      "sha256": "4b8c855f28eed2570bed898adc0ab89c585a8a281ecb6d905c09d00697f9f50a"
     },
     {
       "path": "vendor/three/examples/jsm/postprocessing/MaskPass.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "69320db4496d38bf39678641faed2380c3b7a5385f890e7ebf7f5931d7c962bb"
+      "sha256": "7cd08eee9d5d6f5578beaddbdcbe9c384f6873810af27f22ab7db3ceeb127aa3"
     },
     {
       "path": "vendor/three/examples/jsm/postprocessing/OutputPass.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "950a64ce9cac3145b0b7cb1d27565b74acc528a1805829da3e6ca253fc713ffa"
+      "sha256": "f5b81c96e76b6b28b4b3ba8c41c4aeb982b1e03f3d82883242d951b2ab082fa2"
     },
     {
       "path": "vendor/three/examples/jsm/postprocessing/Pass.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "eff21980a81726073dc6bc8fe7682919ca9e07b7ef3494923c3fb7d4ae41ab4b"
+      "sha256": "444b409c235ead986893c472e720da1b779a56985c7d10b279c7944b52bd61c5"
     },
     {
       "path": "vendor/three/examples/jsm/postprocessing/RenderPass.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "281db26081bdf2c766cb278ad1aeb2764e65218ff5d8a441cb93da346f50b423"
+      "sha256": "fd91229aacc5830e3984b0f2bdefcf566163ea028f4c1f1ab233fa6665a133ac"
     },
     {
       "path": "vendor/three/examples/jsm/postprocessing/ShaderPass.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "f20b9c20d93fdd4bd708b38732e8acfe3acd4441b3f510f5d47d11e6bfe3c689"
+      "sha256": "e2500a5913b26bbf5148ceaae644c6edcff06a18b01494ee37bf856353d2ab9d"
     },
     {
       "path": "vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "547f4e1e959024e3af85ce3bf3b833f2fd3821e21d5897712c4a35e31c025078"
+      "sha256": "9751d74e06537e298f089e1502c1c4d78e88e39a73e99028b06c9ffdae37511a"
     },
     {
       "path": "vendor/three/examples/jsm/shaders/CopyShader.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "4f5f4144609b0e4f8e3b5775723e743dbc3b89a7f945321f77801658b5b94baa"
+      "sha256": "a33057d5ac91c43304c186ac0e8816e62bb2ed471d3a00ff3018dfd5c0389718"
     },
     {
       "path": "vendor/three/examples/jsm/shaders/LuminosityHighPassShader.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "defd5558ebf217de21275573c7e4365cbe62da34e46bd7f86ca2517a909536b6"
+      "sha256": "5044f780b6e6cf863947f64c36fe1587132f7fbe395ada863cd1e5f0388dcf1e"
     },
     {
       "path": "vendor/three/examples/jsm/shaders/OutputShader.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "7dca689f87a98cfafc24221cc854fd68821ff04fbcfacd0e4e4a8867b8515350"
+      "sha256": "353479f77a8d7e2629d49ccac9fc2f5dbfdda5442e0adf867b00377a2fcb0cb2"
     },
     {
       "path": "vendor/three/examples/jsm/utils/BufferGeometryUtils.js",
       "package": "three",
       "version": "0.181.2",
-      "sha256": "3c791672cadb6796d633adc62445a10357da3ad2f816abda928dafd29817b514"
+      "sha256": "fda7e946b8e0b5ab39b779206589e7a1079a22eb24efb89d7223e03fdfb1f751"
     }
   ]
 }
