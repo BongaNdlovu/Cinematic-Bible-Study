@@ -18,7 +18,7 @@ html[data-bko] #book-open {
   --bko-turn: cubic-bezier(0.45, 0.05, 0.22, 1);
   position: fixed;
   inset: 0;
-  z-index: 2147482000;
+  z-index: var(--z-book-open, 2147482000);
   display: block;
   overflow: hidden;
   contain: strict;

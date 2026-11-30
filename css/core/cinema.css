@@ -70,7 +70,7 @@
   right: 0;
   top: 0;
   height: 1px;
-  z-index: 2147483000;
+  z-index: var(--z-transition-sweep, 2147483000);
   pointer-events: none;
   background: linear-gradient(90deg, transparent, var(--cx-gold) 35%, var(--cx-gold-soft) 50%, var(--cx-gold) 65%, transparent);
   box-shadow: 0 0 18px 2px rgba(229, 185, 59, 0.55);

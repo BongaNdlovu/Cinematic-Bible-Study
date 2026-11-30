@@ -122,8 +122,8 @@
 
     /* --- Mobile Study Desk Optimization (~390px) --- */
     @media (max-width: 480px) {
-      .study-topbar {
-        position: relative !important;
+      header.study-topbar {
+        position: relative;
       }
       .study-topbar-inner {
         flex-wrap: wrap;
@@ -135,14 +135,14 @@
         justify-content: space-between;
         overflow-x: auto;
       }
-      .header-competency-pill {
-        display: none !important;
+      .study-topbar .header-competency-pill {
+        display: none;
       }
-      .sitting-main {
-        padding-top: 12px !important;
+      main.sitting-main {
+        padding-top: 12px;
       }
-      .workbench-card {
-        padding: 12px !important;
+      div.workbench-card {
+        padding: 12px;
       }
       .workbench-card > .flex {
         flex-wrap: wrap;
@@ -150,57 +150,95 @@
         gap: 8px;
       }
       .workbench-card .grid {
-        grid-template-columns: 1fr !important;
+        grid-template-columns: 1fr;
       }
       .workbench-card input,
       .workbench-card select,
       .workbench-card textarea {
-        width: 100% !important;
+        width: 100%;
       }
-      .task-box {
-        padding: 12px !important;
+      div.task-box {
+        padding: 12px;
       }
     }
-    /* Readable ink for every study theme */
-    body.charcoal-mode,
+    /* Semantic theme tokens for all four reading themes */
+    body.charcoal-mode {
+      --th-bg: #151412;
+      --th-surface: rgba(18, 16, 14, 0.92);
+      --th-ink: #eee9df;
+      --th-muted: #d2c7b0;
+      --th-strong: #fff6dd;
+      --th-border: rgba(201, 162, 39, 0.34);
+      --th-accent: #fbbf24;
+      --th-input-bg: #161410;
+      --th-input-ink: #eee9df;
+      --th-placeholder: #b7aa94;
+      --th-chrome-bg: rgba(21, 20, 18, 0.96);
+      --th-chrome-border: rgba(201, 162, 39, 0.28);
+    }
     body.night-mode {
-      --read-fg: #eee9df;
-      --read-muted: #d2c7b0;
-      --read-strong: #fff6dd;
-      --read-accent: #fbbf24;
-      --read-panel: rgba(18, 16, 14, 0.92);
-      --read-border: rgba(201, 162, 39, 0.34);
-      --read-input-bg: #161410;
-      --read-input-fg: #eee9df;
+      --th-bg: #0a0a0c;
+      --th-surface: rgba(18, 16, 14, 0.92);
+      --th-ink: #eee9df;
+      --th-muted: #d2c7b0;
+      --th-strong: #fff6dd;
+      --th-border: rgba(201, 162, 39, 0.34);
+      --th-accent: #fbbf24;
+      --th-input-bg: #161410;
+      --th-input-ink: #eee9df;
+      --th-placeholder: #b7aa94;
+      --th-chrome-bg: rgba(10, 10, 12, 0.96);
+      --th-chrome-border: rgba(201, 162, 39, 0.28);
     }
     body.paper-mode {
-      --read-fg: #1c1917;
-      --read-muted: #44403c;
-      --read-strong: #111111;
-      --read-accent: #7a5610;
-      --read-panel: #fffdf6;
-      --read-border: rgba(120, 90, 40, 0.32);
-      --read-input-bg: #fffdf8;
-      --read-input-fg: #1c1917;
+      --th-bg: #f3ebda;
+      --th-surface: #fffdf6;
+      --th-card-bg: #fffaf0;
+      --th-card-shadow: 0 10px 24px -14px rgba(60, 40, 10, 0.22);
+      --th-ink: #1c1917;
+      --th-muted: #44403c;
+      --th-strong: #111111;
+      --th-border: rgba(120, 90, 40, 0.32);
+      --th-accent: #7a5610;
+      --th-input-bg: #fffdf8;
+      --th-input-ink: #1c1917;
+      --th-placeholder: #78716c;
     }
     body.white-mode {
-      --read-fg: #171717;
-      --read-muted: #3f3f46;
-      --read-strong: #0a0a0a;
-      --read-accent: #713f12;
-      --read-panel: #ffffff;
-      --read-border: rgba(0, 0, 0, 0.16);
-      --read-input-bg: #ffffff;
-      --read-input-fg: #171717;
+      --th-bg: #ffffff;
+      --th-surface: #ffffff;
+      --th-card-bg: #f7f7f7;
+      --th-card-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.14);
+      --th-ink: #171717;
+      --th-muted: #3f3f46;
+      --th-strong: #0a0a0a;
+      --th-border: rgba(0, 0, 0, 0.16);
+      --th-accent: #713f12;
+      --th-input-bg: #ffffff;
+      --th-input-ink: #171717;
+      --th-placeholder: #78716c;
     }
-    body.night-mode header,
+    body.charcoal-mode,
+    body.night-mode,
+    body.paper-mode,
+    body.white-mode {
+      --read-fg: var(--th-ink);
+      --read-muted: var(--th-muted);
+      --read-strong: var(--th-strong);
+      --read-accent: var(--th-accent);
+      --read-panel: var(--th-surface);
+      --read-border: var(--th-border);
+      --read-input-bg: var(--th-input-bg);
+      --read-input-fg: var(--th-input-ink);
+    }
+    body.night-mode.night-mode header,
     body.night-mode .study-topbar,
     body.night-mode #pomo-dock,
     body.night-mode #toc-drawer,
-    body.night-mode footer {
-      background: rgba(10, 10, 12, 0.96) !important;
-      border-color: rgba(201, 162, 39, 0.28) !important;
-      color: var(--read-fg);
+    body.night-mode.night-mode footer {
+      background: var(--th-chrome-bg);
+      border-color: var(--th-chrome-border);
+      color: var(--th-ink);
     }
     body.night-mode .sitting-spine,
     body.night-mode .horizon-panel,
@@ -209,8 +247,8 @@
     body.night-mode .sheet-verify,
     body.night-mode .sitting-path {
       background: rgba(12, 12, 16, 0.88);
-      border-color: var(--read-border);
-      color: var(--read-fg);
+      border-color: var(--th-border);
+      color: var(--th-ink);
     }
     body.charcoal-mode .article-body,
     body.night-mode .article-body,
@@ -224,7 +262,7 @@
     body.night-mode .article-body li,
     body.paper-mode .article-body li:where(:not(.tlx *)),
     body.white-mode .article-body li:where(:not(.tlx *)) {
-      color: var(--read-fg) !important;
+      color: var(--th-ink);
     }
     body.charcoal-mode .article-body h3,
     body.charcoal-mode .article-body h4,
@@ -238,21 +276,20 @@
     body.night-mode .article-body strong,
     body.paper-mode .article-body strong,
     body.white-mode .article-body strong {
-      color: var(--read-strong) !important;
+      color: var(--th-strong);
     }
-    /* The story stage stays a dark gold inset in paper and white themes. The
-       detail line is a <p> inside .article-body, so it needs the restore as
-       much as the title and copy do: without it the body colour wins and the
-       text turns near-black on a fixed #080807 stage. */
+    /* The story stage stays a dark gold inset in paper and white themes. Higher
+       selector specificity beats the body.paper-mode .article-body p rule cleanly
+       without needing !important. */
     body.paper-mode .story-stage .story-title,
     body.white-mode .story-stage .story-title,
     body.paper-mode .story-stage .story-text,
     body.white-mode .story-stage .story-text {
-      color: #f6efdf !important;
+      color: #f6efdf;
     }
     body.paper-mode .story-stage .story-detail,
     body.white-mode .story-stage .story-detail {
-      color: #a89c85 !important;
+      color: #a89c85;
     }
     body.paper-mode .story-stage .story-kicker,
     body.white-mode .story-stage .story-kicker,
@@ -268,31 +305,31 @@
     body.white-mode .story-stage .story-play,
     body.paper-mode .story-stage .story-step.is-active,
     body.white-mode .story-stage .story-step.is-active {
-      color: #d5b16a !important;
+      color: #d5b16a;
     }
     body.paper-mode .story-stage .story-live,
     body.white-mode .story-stage .story-live,
     body.paper-mode .story-stage .story-step,
     body.white-mode .story-stage .story-step,
-    body.paper-mode .story-read-count,
-    body.white-mode .story-read-count {
-      color: #b9ad94 !important;
+    body.paper-mode .story-read .story-read-count,
+    body.white-mode .story-read .story-read-count {
+      color: #b9ad94;
     }
-    body.paper-mode .story-read-note,
-    body.white-mode .story-read-note {
-      color: #cfc2a8 !important;
+    body.paper-mode .story-read .story-read-note,
+    body.white-mode .story-read .story-read-note {
+      color: #cfc2a8;
     }
-    body.paper-mode .story-read-hint,
-    body.white-mode .story-read-hint {
-      color: #a79d87 !important;
+    body.paper-mode .story-read .story-read-hint,
+    body.white-mode .story-read .story-read-hint {
+      color: #a79d87;
     }
-    body.paper-mode .story-fullscreen,
-    body.white-mode .story-fullscreen,
-    body.paper-mode .story-back,
-    body.white-mode .story-back,
-    body.paper-mode .story-read-nav button,
-    body.white-mode .story-read-nav button {
-      color: #f2d797 !important;
+    body.paper-mode .story-stage .story-fullscreen,
+    body.white-mode .story-stage .story-fullscreen,
+    body.paper-mode .story-read .story-back,
+    body.white-mode .story-read .story-back,
+    body.paper-mode .story-read .story-read-nav button,
+    body.white-mode .story-read .story-read-nav button {
+      color: #f2d797;
     }
     body.charcoal-mode .article-body em,
     body.night-mode .article-body em,
@@ -302,16 +339,16 @@
     body.night-mode .part-subtitle,
     body.paper-mode .part-subtitle,
     body.white-mode .part-subtitle {
-      color: var(--read-muted);
+      color: var(--th-muted);
     }
     body.paper-mode .part-header h3,
     body.white-mode .part-header h3 {
-      color: var(--read-strong);
+      color: var(--th-strong);
       text-shadow: none;
     }
     body.charcoal-mode .part-header h3,
     body.night-mode .part-header h3 {
-      color: var(--read-strong);
+      color: var(--th-strong);
     }
     body.paper-mode .sitting-spine,
     body.white-mode .sitting-spine,
@@ -321,44 +358,41 @@
     body.white-mode .step-rail button,
     body.paper-mode .step-rail strong,
     body.white-mode .step-rail strong {
-      color: var(--read-fg);
+      color: var(--th-ink);
     }
     body.paper-mode .sitting-spine,
     body.white-mode .sitting-spine,
     body.paper-mode .step-rail button,
     body.white-mode .step-rail button {
-      background: var(--read-panel);
-      border-color: var(--read-border);
+      background: var(--th-surface);
+      border-color: var(--th-border);
     }
-    body.charcoal-mode input,
-    body.charcoal-mode textarea,
-    body.charcoal-mode select,
-    body.night-mode input,
-    body.night-mode textarea,
-    body.night-mode select,
-    body.paper-mode input,
-    body.paper-mode textarea,
-    body.paper-mode select,
-    body.white-mode input,
-    body.white-mode textarea,
-    body.white-mode select {
-      color: var(--read-input-fg) !important;
-      background-color: var(--read-input-bg) !important;
-      border-color: var(--read-border);
-      caret-color: var(--read-input-fg);
+    body.charcoal-mode.charcoal-mode input,
+    body.charcoal-mode.charcoal-mode textarea,
+    body.charcoal-mode.charcoal-mode select,
+    body.night-mode.night-mode input,
+    body.night-mode.night-mode textarea,
+    body.night-mode.night-mode select,
+    body.paper-mode.paper-mode input,
+    body.paper-mode.paper-mode textarea,
+    body.paper-mode.paper-mode select,
+    body.white-mode.white-mode input,
+    body.white-mode.white-mode textarea,
+    body.white-mode.white-mode select {
+      color: var(--th-input-ink);
+      background-color: var(--th-input-bg);
+      border-color: var(--th-border);
+      caret-color: var(--th-input-ink);
     }
     body.charcoal-mode input::placeholder,
     body.charcoal-mode textarea::placeholder,
     body.night-mode input::placeholder,
-    body.night-mode textarea::placeholder {
-      color: #b7aa94;
-      opacity: 1;
-    }
+    body.night-mode textarea::placeholder,
     body.paper-mode input::placeholder,
     body.paper-mode textarea::placeholder,
     body.white-mode input::placeholder,
     body.white-mode textarea::placeholder {
-      color: #78716c;
+      color: var(--th-placeholder);
       opacity: 1;
     }
     body.charcoal-mode .workbench-card,
@@ -369,23 +403,23 @@
     body.night-mode .task-box,
     body.paper-mode .task-box,
     body.white-mode .task-box {
-      color: var(--read-fg);
+      color: var(--th-ink);
     }
     body.paper-mode .quiz-option,
     body.white-mode .quiz-option {
-      color: var(--read-fg);
-      background: var(--read-panel);
-      border-color: var(--read-border);
+      color: var(--th-ink);
+      background: var(--th-surface);
+      border-color: var(--th-border);
     }
     body.paper-mode .cite-kicker,
     body.white-mode .cite-kicker,
     body.paper-mode .cite-open,
     body.white-mode .cite-open {
-      color: var(--read-accent);
+      color: var(--th-accent);
     }
     body.paper-mode .cite-open:hover,
     body.white-mode .cite-open:hover {
-      color: var(--read-strong);
+      color: var(--th-strong);
     }
     body.paper-mode .cite-summary:hover,
     body.white-mode .cite-summary:hover {
@@ -404,41 +438,27 @@
     }
     body.paper-mode .sitting-guide-card,
     body.white-mode .sitting-guide-card {
-      background: var(--read-panel);
-      color: var(--read-fg);
-      border-color: var(--read-border);
+      background: var(--th-surface);
+      color: var(--th-ink);
+      border-color: var(--th-border);
     }
     body.paper-mode .sitting-guide-card p,
     body.paper-mode .sitting-guide-card li,
     body.white-mode .sitting-guide-card p,
     body.white-mode .sitting-guide-card li {
-      color: var(--read-muted);
+      color: var(--th-muted);
     }
     body.paper-mode .sitting-guide-card small,
     body.white-mode .sitting-guide-card small {
-      color: var(--read-accent);
+      color: var(--th-accent);
     }
     body.charcoal-mode,
     body.paper-mode,
     body.white-mode,
     body.night-mode {
-      transition: none !important;
-    }
-    body.charcoal-mode {
-      background-color: #151412 !important;
-      color: #eee9df !important;
-    }
-    body.paper-mode {
-      background-color: #f3ebda !important;
-      color: #1c1917 !important;
-    }
-    body.white-mode {
-      background-color: #ffffff !important;
-      color: #171717 !important;
-    }
-    body.night-mode {
-      background-color: #0a0a0c !important;
-      color: #eee9df !important;
+      transition: none;
+      background-color: var(--th-bg);
+      color: var(--th-ink);
     }
     body.charcoal-mode .lesson-toc-list a,
     body.night-mode .lesson-toc-list a,
@@ -448,33 +468,33 @@
     body.night-mode .article-body a,
     body.paper-mode .article-body a,
     body.white-mode .article-body a {
-      color: var(--read-fg) !important;
+      color: var(--th-ink);
     }
     body.charcoal-mode .lesson-toc-list a:hover,
     body.night-mode .lesson-toc-list a:hover,
     body.paper-mode .lesson-toc-list a:hover,
     body.white-mode .lesson-toc-list a:hover {
-      color: var(--read-accent) !important;
+      color: var(--th-accent);
     }
     body.paper-mode .governing-principle p,
     body.white-mode .governing-principle p {
-      color: var(--read-fg) !important;
+      color: var(--th-ink);
     }
     body.paper-mode .instrument-tabs button,
     body.white-mode .instrument-tabs button {
-      color: var(--read-fg) !important;
+      color: var(--th-ink);
     }
     body.paper-mode .instrument-tabs button.active,
     body.white-mode .instrument-tabs button.active {
-      color: var(--read-accent) !important;
+      color: var(--th-accent);
     }
     body.charcoal-mode .instrument-tabs button,
     body.night-mode .instrument-tabs button {
-      color: var(--read-muted) !important;
+      color: var(--th-muted);
     }
     body.charcoal-mode .instrument-tabs button.active,
     body.night-mode .instrument-tabs button.active {
-      color: var(--read-accent) !important;
+      color: var(--th-accent);
     }
 
     @media (max-width: 640px) {
@@ -499,7 +519,7 @@
     html.dark .text-ink-500,
     html.dark .text-ink-600,
     html.dark .text-ink-700 {
-      color: #e7decc !important;
+      color: #e7decc;
     }
 
     /* Role colors stay readable after the shared light-theme text rules. */
@@ -597,27 +617,9 @@
     body.white-mode .source-card,
     body.white-mode .checkpoint-card,
     body.white-mode .sheet-christology {
-      background: #fffaf0;
-      color: var(--read-fg);
-      box-shadow: 0 10px 24px -14px rgba(60, 40, 10, 0.22);
-    }
-    body.white-mode .framework-card,
-    body.white-mode .principle-card,
-    body.white-mode .next-sitting-card,
-    body.white-mode .caution-card,
-    body.white-mode .historical-note,
-    body.white-mode .level-text,
-    body.white-mode .level-history,
-    body.white-mode .level-interpretation,
-    body.white-mode .level-christ,
-    body.white-mode .biblical-case,
-    body.white-mode .layer-stack,
-    body.white-mode .qa-card,
-    body.white-mode .source-card,
-    body.white-mode .checkpoint-card,
-    body.white-mode .sheet-christology {
-      background: #f7f7f7;
-      box-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.14);
+      background: var(--th-card-bg);
+      color: var(--th-ink);
+      box-shadow: var(--th-card-shadow);
     }
     body.paper-mode .scripture-meta strong,
     body.white-mode .scripture-meta strong,

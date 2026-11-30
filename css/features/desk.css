@@ -2,13 +2,13 @@
   position: fixed;
   left: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 45;
+  z-index: var(--z-desk, 45);
   font-family: var(--cx-ui, Inter, system-ui, sans-serif);
   color: var(--cx-text, #ece3d0);
 }
-.desk-root.is-open { z-index: 120; }
-body.cmap-page .desk-root { z-index: 2300; }
-body.cmap-page .desk-root.is-open { z-index: 2400; }
+.desk-root.is-open { z-index: var(--z-desk-open, 120); }
+body.cmap-page .desk-root { z-index: var(--z-map-desk, 2300); }
+body.cmap-page .desk-root.is-open { z-index: var(--z-map-desk-open, 2400); }
 
 .desk-root button.desk-launcher {
   display: inline-flex;

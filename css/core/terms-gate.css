@@ -3,7 +3,7 @@
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 5010;
+  z-index: var(--z-terms-gate, 5010);
   width: min(580px, calc(100% - 24px));
   padding: 12px 16px;
   border: 1px solid rgba(220, 80, 70, 0.65);
@@ -95,7 +95,7 @@
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 5008;
+  z-index: var(--z-sync-chip, 5008);
   max-width: calc(100% - 24px);
   padding: 8px 16px;
   border: 1px solid rgba(212, 175, 55, 0.5);
@@ -201,7 +201,7 @@ img.is-img-fallback {
 
 .account-hub {
   position: relative;
-  z-index: 40;
+  z-index: var(--z-nav, 40);
   width: min(840px, calc(100% - 32px));
   margin: 40px auto 80px;
 }
