@@ -30,3 +30,7 @@ jobs:
       - run: npm ci
       - name: Security penetration audit
         run: npm run test:security
+      - name: Live database RLS drift check
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: node tools/security/verify_db_drift.mjs

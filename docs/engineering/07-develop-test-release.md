@@ -123,7 +123,7 @@ On a push to `master` only, after **test** and **test-browser** pass:
 4. **smoke**: waits 30 s, then runs `tools/smoke.mjs` against the live site.
 5. **alert**: opens a GitHub issue ("Alert: … is failing") if any step failed, and closes it when the site recovers (`tools/ci/alert.mjs`). It waits for `test`, `test-browser`, `deploy` and `smoke`. Before 19 November 2026 it did not wait for `test-browser`, so a failed browser test skipped the deploy and the smoke test and then closed an open alert as if all were well.
 
-`.github/workflows/security-checks.yml` runs `npm run test:security` every Monday at 04:00 UTC and on manual `workflow_dispatch`.
+`.github/workflows/security-checks.yml` runs `npm run test:security` and then `node tools/security/verify_db_drift.mjs` every Monday at 04:00 UTC and on manual `workflow_dispatch`. The drift step reads the `SUPABASE_DB_URL` repository secret and skips cleanly (exit 0) when it is not set.
 
 `.github/workflows/health.yml` runs the smoke test every 15 minutes, with the same alert and recovery issues.
 
@@ -152,7 +152,7 @@ On a push to `master` only, after **test** and **test-browser** pass:
 
 ## Database changes
 
-- Migrations are SQL files in `db/migrations/`, numbered in the order to run them (since 16 November 2026). They are run **by hand** in the Supabase SQL editor. Nothing applies them automatically, though `node tools/security/verify_db_drift.mjs` (when `SUPABASE_DB_URL` is set) inspects live RLS, policies, triggers, and `search_path` for drift. `db/migrations/README.md` records the verified live production status for `001`–`030` (applied on `ttlrspnfadmxkoyqvofh`) and pending `031-retention-and-cleanup.sql`.
+- Migrations are SQL files in `db/migrations/`, numbered in the order to run them (since 16 November 2026). They are run **by hand** in the Supabase SQL editor. Nothing applies them automatically, though `node tools/security/verify_db_drift.mjs` (when `SUPABASE_DB_URL` is set) inspects live RLS, policies, triggers, and `search_path` for drift. `db/migrations/README.md` records the live production status for `001`–`031` (applied on `ttlrspnfadmxkoyqvofh`; `031` owner-reported, not re-verified in a live check).
 - Run a migration **before** deploying the client that depends on it. For example, the answer check fails closed until `verify_quiz_answer` exists.
 - **29 November 2026 order (completed):** `029-audit-fixes-2026-11.sql` ran before deploy, and `030-drop-edge-rate-limit-bypass.sql` ran after deploy once the signed edge-report middleware was live. Do not re-run `011-pending-migrations.sql` on a live database without checking what it replaces.
 - Never rename `save_exhibit_progress(bigint, jsonb)`. A breaking change ships as a new function, together with the client that uses it.

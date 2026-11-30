@@ -17,7 +17,7 @@
 | **Supabase Project** | `ttlrspnfadmxkoyqvofh` ("Cinematic Bible Study", Postgres 17, `eu-west-1`, Free Plan) |
 | **Repo Base Audited** | Local `master` (2026-11-30 hardening pass on top of `origin/master` `eca299a`, 46-item audit PRs #59–#65, and 5 monolith splits) |
 | **Primary Stack** | Vanilla ES2024 JS (142 `.js` files + 1 JSON override), plain CSS + precompiled Tailwind for study (44 files), 11 static HTML pages, Three.js `0.181.2`, Leaflet, Supabase JS, Sentry Browser & Cloudflare SDKs, Cloudflare Pages Functions + Durable Object Worker (with 15-min keep-alive cron), Python `server.py` (local dev) |
-| **Scale** | 11 HTML pages · 11 sittings (55 quiz questions) · 20 `public` Postgres tables (all RLS-enabled) · 31 SQL migrations (`001`–`030` applied; `031` pending) · 39 unit test suites (310 tests) · 28 `npm test` checks · 37 Playwright browser checks (3-way sharded in CI) · 23 penetration tests |
+| **Scale** | 11 HTML pages · 11 sittings (55 quiz questions) · 20 `public` Postgres tables (all RLS-enabled) · 31 SQL migrations (`001`–`031` applied; `031` owner-reported, not re-verified in a live check) · 39 unit test suites (310 tests) · 28 `npm test` checks · 37 Playwright browser checks (3-way sharded in CI) · 23 penetration tests |
 | **Last Verified** | 2026-11-30 (against repository code, `npm run lint`, `npm run test:unit`, `npm test`, and live Supabase introspection) |
 
 **Mental model in one paragraph:**
@@ -167,7 +167,7 @@ flowchart LR
 ├── bible/                    kjv.json, strongs-daniel.json, sheet-passages.json (lazy-loaded)
 ├── models/                   Meshopt + WebP compressed .glb models (models/originals/ gitignored)
 ├── vendor/                   21 pinned third-party files + MANIFEST.json (canonical LF SHA-256 verified in CI)
-├── db/migrations/            001–031 numbered SQL scripts + README.md (001–030 applied; 031 pending; never deployed)
+├── db/migrations/            001–031 numbered SQL scripts + README.md (001–031 applied; never deployed)
 ├── tests/unit/               39 node:test suites (310 tests via npm run test:unit)
 ├── tools/                    Deploy, CSS merge/minify, asset hashing, verify/* (incl. verify-headers.mjs), security/* (incl. verify_db_drift.mjs), smoke
 ├── docs/                     engineering/ (7 handbook chapters + CHANGELOG), audits/, simple-english/, archive/
@@ -296,14 +296,14 @@ All **20 tables** in `public` have RLS enabled (`relrowsecurity = true`). Tables
 | `exhibit_edge_keys` | 0 (functions only) | SHA-256 hash of `HUMAN_PASS_KEY` (`name = 'human_pass'`) |
 | `exhibit_password_failures` | 0 (functions only) | Backing table for `hook_password_verification_attempt` (`supabase_auth_admin` only) |
 | `exhibit_migrations` | 0 (functions only) | One-off backfill marker (`quiz_passes_backfill`) |
-| `site_notices` | 4 legacy policies | **Unused by any code in this repo** (pending removal via `031-retention-and-cleanup.sql`) |
+| `site_notices` | 4 legacy policies | **Unused by any code in this repo** (dropped by `031-retention-and-cleanup.sql`, applied 2026-11-30; owner-reported, not re-verified in a live check) |
 
 ### Key RPCs & Scheduled Jobs
 - **`anon` + `authenticated` callable:** `exhibit_public_reviews(int)`, `exhibit_public_review_count()` (also used as 15-min keep-alive by both Cloudflare Worker `scheduled()` and `health.yml`).
 - **`anon`-only (edge-key protected):** `exhibit_grant_human_pass(text[], text)`, `exhibit_report_edge(text, text, int, text)`.
 - **`authenticated` callable:** `save_exhibit_progress(bigint, jsonb)` (`SECURITY INVOKER`), `verify_quiz_answer(int, int, int)`, `issue_exhibit_certificate(text)`, `exhibit_delete_my_account()`, `exhibit_notice_receipt_set(uuid, bool, bool)`, `exhibit_help_mine()`, `exhibit_help_thread(uuid)`, `exhibit_help_reply(uuid, text)`, `exhibit_help_seen(uuid)`, `is_review_moderator()`, `exhibit_shows_authenticator()`, plus moderator-gated `exhibit_help_inbox()`, `exhibit_graduates()`, `exhibit_participation(timestamptz, timestamptz)`.
 - **`pg_cron` jobs:**
-  - `exhibit-prune-anon` (`17 3 * * *`): deletes unsigned events > 90 days (caps total unsigned events at 200k), `rate_limited` events > 7 days, unsigned surveys > 180 days; pending migration `031-retention-and-cleanup.sql` extends this to prune signed-in `exhibit_events` > 540 days as well.
+  - `exhibit-prune-anon` (`17 3 * * *`): deletes unsigned events > 90 days (caps total unsigned events at 200k), `rate_limited` events > 7 days, unsigned surveys > 180 days; migration `031-retention-and-cleanup.sql` (applied 2026-11-30) extends this to prune signed-in `exhibit_events` > 540 days as well.
   - `exhibit-prune-test-rows` (`23 * * * *`): removes unsigned `pen_probe` / `live_insert_probe` rows left by test harnesses.
 
 ### Migrations (`db/migrations/001`–`031`)
@@ -312,7 +312,7 @@ Migrations are run manually in the Supabase SQL Editor (nothing applies them aut
 - `019-account-deletion.sql`: Re-applied and verified 2026-11-29 (restored `exhibit_help_before_delete()` self-deletion bypass).
 - `029-audit-fixes-2026-11.sql`: Applied and verified 2026-11-29 (all 55 `exhibit_quiz_keys` rows byte-for-byte verified, `verify_quiz_answer`, `exhibit_report_edge`, `exhibit_reviews_force_pending` `search_path`, `exhibit_notices_author_idx`, consolidated initplan RLS policies, tightened function grants).
 - `030-drop-edge-rate-limit-bypass.sql`: Applied and verified 2026-11-29 after PR #64 (`46303581706`) deployed updated `functions/_middleware.js` — removed the legacy `anon_id = 'edge-rate-limit'` bypass from `exhibit_require_human_pass()`.
-- `031-retention-and-cleanup.sql`: **Pending** (authored 2026-11-30; ready to run in Supabase SQL Editor — preserves all `017-anon-retention.sql` rules, adds 540-day signed-in event retention, and drops confirmed-unused `public.site_notices`).
+- `031-retention-and-cleanup.sql`: **Applied 2026-11-30** in the Supabase SQL Editor (owner-reported, not re-verified in a live check — preserves all `017-anon-retention.sql` rules, adds 540-day signed-in event retention, and drops confirmed-unused `public.site_notices`).
 
 ---
 
@@ -392,11 +392,11 @@ npm run rollback
 
 | Severity | Item | Detail & Mitigation |
 |---|---|---|
-| 🟡 Watch | **Manual SQL migrations (drift check added)** | `db/migrations/*.sql` are still applied by hand in the Supabase SQL Editor (`031-retention-and-cleanup.sql` is pending). Run `node tools/security/verify_db_drift.mjs` (with `SUPABASE_DB_URL`) to audit live RLS/policies/triggers automatically. |
+| 🟡 Watch | **Manual SQL migrations (drift check added)** | `db/migrations/*.sql` are still applied by hand in the Supabase SQL Editor (`001`–`031` applied). `node tools/security/verify_db_drift.mjs` runs weekly in `.github/workflows/security-checks.yml` and audits live RLS when the `SUPABASE_DB_URL` secret is set (it skips cleanly without it). |
 | 🟡 Watch | **60-day GitHub scheduled workflow pause (keep-alive mitigated)** | Public repos with 60 days of no commits have `health.yml`, `security-checks.yml`, and `db-backup.yml` auto-disabled by GitHub. Supabase keep-alive is now backed by the Cloudflare Workers Cron Trigger (`*/15 * * * *` in `workers/exhibit-rate-gate/wrangler.toml`, immune to GitHub's pause — deploy the worker to activate), while weekly backups still depend on GitHub Actions remaining enabled. |
 | 🟡 Watch | **`test-browser` CI timing sensitivity** | `test-browser` is now 3-way sharded in `ci.yml` (`--shard=1/3..3/3`) to cut wall-clock latency on software WebGL runners. In new Playwright checks, wait on `domcontentloaded` + concrete DOM state rather than `load` (which waits on 7 external Google Fonts requests). |
 | 🟢 Mitigated | **`npm run test:security` coverage** | Runs weekly (Monday 04:00 UTC) and on demand via `.github/workflows/security-checks.yml`; still run it locally before merging security changes. |
-| 🟢 Mitigated | **Legacy surfaces & probes** | `tools/verify/verify_pending_migrations.mjs` now expects `401`/`403` on `exhibit_reviews`; `031-retention-and-cleanup.sql` is ready to drop unused `public.site_notices`; `/__rate` is intentionally retained for active smoke/rate-gate/penetration probes. |
+| 🟢 Mitigated | **Legacy surfaces & probes** | `tools/verify/verify_pending_migrations.mjs` now expects `401`/`403` on `exhibit_reviews`; `031-retention-and-cleanup.sql` (applied 2026-11-30) drops unused `public.site_notices`; `/__rate` is intentionally retained for active smoke/rate-gate/penetration probes. |
 | 🟢 Healthy | **Static + RLS + SHA-pinned CI + Vendor Manifest posture** | Zero secrets in client bundle, 21 runtime vendor files SHA-256 verified via `vendor/MANIFEST.json`, strict DAG in `js/pages/gallery/`, root-path import AST guard, 100% RLS across all 20 tables, server-side quiz grading with scrubbed diagnostics/explanations, Turnstile human pass (`15/min` + `Origin`/`Content-Type` guards), encrypted weekly backups. |
 
 ---

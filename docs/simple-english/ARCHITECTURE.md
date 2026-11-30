@@ -27,7 +27,7 @@ There is **no traditional web server** running our own custom backend code 24/7.
 - **11 study sittings** with **55 quiz questions** total (5 questions per sitting).
 - **142 JavaScript code files** and **44 CSS design files** written directly by hand (no big JavaScript framework like React).
 - **26 compressed 3D models** (like the Daniel 2 statue and vision symbols) shown using Three.js.
-- **20 database tables** in Supabase — every single one locked down with database access rules (31 migrations: `001`–`030` applied, `031` pending).
+- **20 database tables** in Supabase — every single one locked down with database access rules (31 migrations, all applied; `031` was applied on 30 November 2026).
 - **Automated safety checks:** 39 unit test suites (310 checks), 28 project checks, 37 real-browser tests (split across 3 parallel CI jobs), 23 security attack tests (weekly in CI), and 22 live-site health checks.
 
 ---
@@ -111,7 +111,7 @@ Before anyone (human or AI) changes a single line of code, these rules protect r
 
 ## 7. Current Watch-Outs (Plain Summary)
 
-1. **Database updates are still run by hand (drift detector added):** SQL changes in `db/migrations/` (including pending `031-retention-and-cleanup.sql`) are still pasted into Supabase manually, though we now have a read-only checker (`tools/security/verify_db_drift.mjs`) that flags live security/policy drift automatically.
+1. **Database updates are still run by hand (drift detector added):** SQL changes in `db/migrations/` are still pasted into Supabase manually, though we now have a read-only checker (`tools/security/verify_db_drift.mjs`) that flags live security/policy drift automatically.
 2. **GitHub pauses scheduled jobs after 60 quiet days (keep-alive mitigated):** Our new Cloudflare Workers 15-minute timer keeps Supabase awake independently (once deployed), though weekly GitHub backups (`db-backup.yml`) and `health.yml` still need re-enabling if the repo goes 60 days without a commit.
 3. **Browser tests are now 3× faster in CI:** `test-browser` splits the 37 Playwright checks across 3 parallel GitHub runners (`--shard=1/3..3/3`), and `security-checks.yml` now runs our 23 penetration tests weekly automatically.
-4. **Pending one-time SQL cleanup:** `db/migrations/031-retention-and-cleanup.sql` is ready to run in the Supabase SQL Editor to add 540-day signed-in event retention and drop the unused `site_notices` table (`verify_pending_migrations.mjs` is already fixed, and `/__rate` is intentionally kept for active probes).
+4. **One-time SQL cleanup done:** `db/migrations/031-retention-and-cleanup.sql` was run in the Supabase SQL Editor on 30 November 2026 to add 540-day signed-in event retention and drop the unused `site_notices` table (`verify_pending_migrations.mjs` is already fixed, and `/__rate` is intentionally kept for active probes).

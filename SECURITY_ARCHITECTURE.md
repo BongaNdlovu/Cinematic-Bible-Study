@@ -4,7 +4,7 @@
 >
 > **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PERFORMANCE.md`](PERFORMANCE.md) · [`UI.md`](UI.md) · Deep dive: [`docs/engineering/04-security.md`](docs/engineering/04-security.md)
 
-**Last verified:** 2026-11-30 (against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`, with `031` pending).
+**Last verified:** 2026-11-30 (against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, owner-reported, not re-verified in a live check).
 
 ---
 
@@ -109,7 +109,7 @@ Applied to `/*` by Cloudflare Pages:
   - `exhibit_progress` & `exhibit_study_data`: `1 update / 6 s` per row; progress JSON `<= 64 KB`, cert name `<= 120`, cohort `<= 200`, notes `<= 1.2 MB`, bookmarks `<= 64 KB`.
   - `exhibit_reviews`: `3 inserts/day`, `20 edits/day` (non-mod edits forced back to `approved = false`).
   - `exhibit_profiles`: `30 writes/hr`. `verify_quiz_answer`: `60 checks/min`. `exhibit_help_notes`: `3/day`; `exhibit_help_replies`: `20/day` reader / `200/day` mod. `exhibit_certificates`: `5/day`.
-- **Automated retention (`pg_cron`):** `exhibit_prune_anon()` (`17 3 * * *`: unsigned events > 90 d or > 200k cap, `rate_limited` > 7 d, unsigned surveys > 180 d; pending migration `031-retention-and-cleanup.sql` adds 540-day signed-in event retention and drops confirmed-unused `public.site_notices`) and `exhibit_prune_test_rows()` (`23 * * * *`).
+- **Automated retention (`pg_cron`):** `exhibit_prune_anon()` (`17 3 * * *`: unsigned events > 90 d or > 200k cap, `rate_limited` > 7 d, unsigned surveys > 180 d; migration `031-retention-and-cleanup.sql` (applied 2026-11-30) adds 540-day signed-in event retention and drops confirmed-unused `public.site_notices`) and `exhibit_prune_test_rows()` (`23 * * * *`).
 
 ### Layer 7 — Local Dev, Vendor Integrity, CI Supply Chain & Encrypted Backups
 - **Local server (`server.py`):** Binds `127.0.0.1` only, validates `Host` header against `127.0.0.1`/`localhost` (blocks DNS rebinding), allow-lists file extensions (refuses extensionless files like `_headers`, dotfiles, and traversal).

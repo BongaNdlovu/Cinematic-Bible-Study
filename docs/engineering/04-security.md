@@ -1,6 +1,6 @@
 # 4. Security
 
-**Last verified:** 30 November 2026 (full pass against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`, with `031` pending). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
+**Last verified:** 30 November 2026 (full pass against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, owner-reported, not re-verified in a live check). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
 
 ## The model in one paragraph
 
@@ -147,7 +147,7 @@ All **20 tables** in the `public` schema have row-level security switched on (`r
 | `exhibit_password_failures` | 0 | Functions only (`supabase_auth_admin`) |
 | `exhibit_write_slots` | 0 | Per-user write counters (`exhibit_take_slot`); functions only |
 | `exhibit_migrations` | 0 | Backfill marker; functions only |
-| `site_notices` | 4 | **Unused legacy table** (confirmed unused; pending removal via `db/migrations/031-retention-and-cleanup.sql`). |
+| `site_notices` | 4 | **Unused legacy table** (confirmed unused; dropped by `db/migrations/031-retention-and-cleanup.sql`, applied 2026-11-30, owner-reported, not re-verified in a live check). |
 
 Function permissions verified live (post-`029` & `030`): only 4 `SECURITY DEFINER` RPCs are `anon`-callable (`exhibit_public_reviews`, `exhibit_public_review_count`, key-gated `exhibit_grant_human_pass`, key-gated `exhibit_report_edge`). `verify_quiz_answer` and `is_review_moderator` are `authenticated`-only; all trigger functions have `EXECUTE` revoked from `public`, `anon`, and `authenticated`.
 
@@ -168,7 +168,7 @@ Function permissions verified live (post-`029` & `030`): only 4 `SECURITY DEFINE
 
 ## Data retention and deletion
 
-- `exhibit_prune_anon()` runs on `pg_cron`. It deletes anonymous events older than 90 days, keeps at most the newest 200,000 anonymous events, deletes `rate_limited` events older than 7 days, and deletes anonymous surveys older than 180 days. Pending migration `db/migrations/031-retention-and-cleanup.sql` preserves all of those rules, adds 540-day retention for signed-in `exhibit_events`, and drops confirmed-unused `public.site_notices`.
+- `exhibit_prune_anon()` runs on `pg_cron`. It deletes anonymous events older than 90 days, keeps at most the newest 200,000 anonymous events, deletes `rate_limited` events older than 7 days, and deletes anonymous surveys older than 180 days. Migration `db/migrations/031-retention-and-cleanup.sql` (applied 2026-11-30) preserves all of those rules, adds 540-day retention for signed-in `exhibit_events`, and drops confirmed-unused `public.site_notices`.
 - `exhibit_prune_test_rows()` (`db/migrations/025-prune-test-rows.sql`) runs on `pg_cron` every hour at minute 23. It deletes the rows the live tests leave behind, and nothing else. A row must have no account **and** both test markers: an event named `pen_probe` with an id starting `pen-` (or no id), a survey with an id starting `pen-` and kind `pen`, or rows from `tools/verify/verify_live_inserts.mjs` (id `live-insert-probe`). No client role can run it. `tools/verify/verify_insights.mjs` checks these rules.
 - Members can delete their account from the account page (`exhibit_delete_my_account()`).
 - Signing out removes the personal keys listed in `PERSONAL_KEYS` and `PERSONAL_PREFIXES` in `js/core/auth.js`. It warns first if anything is unsent. Since 19 November 2026 that includes `baRefCode`, the reader's own invite code, so the next account on the device does not reuse it.

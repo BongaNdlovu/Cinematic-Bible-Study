@@ -6,7 +6,7 @@
 >
 > **Full technical version:** [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md)
 
-**Last checked:** 2026-11-30 (checked against hardened code, 310 unit tests, and live Supabase after migrations `019`, `029`, `030`, with `031` pending).
+**Last checked:** 2026-11-30 (checked against hardened code, 310 unit tests, and live Supabase after migrations `019`, `029`, `030`; `031` was applied on 30 November 2026).
 
 ---
 
@@ -76,7 +76,7 @@ When a signed-out visitor sends a survey or consented event:
   - Quiz checks: max **60 per minute**.
   - Reader reviews: max **3 new reviews/day**, **20 edits/day**, and any edit by a normal reader automatically resets the review back to **pending moderator approval** so nobody can sneak spam past moderation by editing an approved review.
   - Help notes: max **3 per day**; certificates: max **5 per day**; guest events & surveys have both per-person and site-wide daily caps.
-- **Automatic cleanup (`pg_cron`):** Old anonymous events (over 90 days) and anonymous surveys (over 180 days) are automatically deleted every night, and leftover test rows are swept every hour. Pending migration `031-retention-and-cleanup.sql` also adds 540-day retention for signed-in events and drops the confirmed-unused `site_notices` table.
+- **Automatic cleanup (`pg_cron`):** Old anonymous events (over 90 days) and anonymous surveys (over 180 days) are automatically deleted every night, and leftover test rows are swept every hour. Migration `031-retention-and-cleanup.sql` (applied 30 November 2026) also adds 540-day retention for signed-in events and drops the confirmed-unused `site_notices` table.
 
 ### Layer 7: Safe Local Testing, Vendor Fingerprints, Locked Build Tools, and Encrypted Backups
 - **Local dev server (`server.py`):** Listens only on your own computer (`127.0.0.1`), blocks fake host headers (DNS rebinding), and refuses to serve hidden files or folders outside the project.

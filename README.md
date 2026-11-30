@@ -55,7 +55,7 @@ Start here depending on what you need:
 ├── js/          (core/, features/, content/, pages/<page>/)   ES2024 browser modules (root-path imports only)
 ├── css/         (core/, features/, pages/<page>/)             Stylesheets (study uses 24 numbered cascade parts)
 ├── assets/, bible/, models/, vendor/               Media, Bible JSON corpus, Meshopt+WebP GLBs, pinned libs
-├── db/migrations/                                  Ordered SQL migrations (001–030 applied; 031 pending)
+├── db/migrations/                                  Ordered SQL migrations (001–031 applied)
 ├── tests/unit/                                     39 fast node:test suites (310 tests via npm run test:unit)
 ├── tools/                                          Deploy, CSS merge/minify, asset hashing, verify/*, security/*
 ├── docs/                                           engineering/, audits/, simple-english/, archive/

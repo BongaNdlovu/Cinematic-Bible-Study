@@ -14,6 +14,24 @@ Entry template:
 
 ---
 
+## 2026-11-30 — Worker deployed, weekly DB drift check wired, migration 031 marked applied
+
+**Why:** activate the rate-gate changes and keep-alive cron in production, run the read-only drift check on a schedule (audit `ARCH-01` follow-up), and record that `031` has been run.
+
+**What changed:**
+
+- **Worker deploy:** ran `npx wrangler deploy` in `workers/exhibit-rate-gate/` (wrangler 4.169.1). Version `47d71914-fa64-4309-b2ea-bd6f87e62e1a` is live with the `human_pass: [15, 60000]` bucket and the `*/15 * * * *` keep-alive cron trigger.
+- **Drift check in CI:** added a "Live database RLS drift check" step to `.github/workflows/security-checks.yml` that runs `node tools/security/verify_db_drift.mjs` with `SUPABASE_DB_URL` from repository secrets. `tests/unit/worker-keepalive.test.mjs` now asserts the step is wired.
+- **Migration `031`:** marked applied (2026-11-30) in `db/migrations/README.md`, `ARCHITECTURE.md`, `SECURITY_ARCHITECTURE.md`, `README.md`, both audit reports (`docs/audits/2026-11-29-friction-and-organization-audit.md`, `docs/simple-english/2026-11-29-friction-and-organization-audit.md`) and the plain-English guides (`docs/simple-english/ARCHITECTURE.md`, `docs/simple-english/SECURITY_ARCHITECTURE.md`).
+
+**Not checked:** the `031` apply was reported by the owner; it was not re-verified against the live database in this session. Table counts ("20 `public` tables") were left as verified on 2026-11-29 and have not been re-counted after `031` drops `site_notices`. `gh secret list` showed no `SUPABASE_DB_URL` repository secret on 2026-11-30, so the new step skips cleanly (exit 0) until that secret is added. Whether `psql` is on the `ubuntu-latest` runner was not checked.
+
+**Handbook updated:** 01, 03, 04, 07, README.
+
+**Status:** Worker deployed; docs and workflow committed.
+
+---
+
 ## 2026-11-30 — Hardening pass: org hygiene, edge rate-gate, CI/security automation, gallery DAG, and UI token architecture
 
 **Why:** resolve high-priority audit items (`UI-01`, `UI-02`, `UI-04`, `ARCH-01`, `ARCH-03`, `ARCH-05`, `ARCH-06`, `ARCH-08`, and `P1` hygiene) so edge endpoints, vendor integrity, CI latency, module dependencies, and CSS/modal layering are mechanically guarded.
