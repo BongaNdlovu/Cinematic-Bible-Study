@@ -4,7 +4,7 @@
 >
 > **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PERFORMANCE.md`](PERFORMANCE.md) · [`UI.md`](UI.md) · Deep dive: [`docs/engineering/04-security.md`](docs/engineering/04-security.md)
 
-**Last verified:** 2026-11-30 (against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, owner-reported, not re-verified in a live check).
+**Last verified:** 2026-11-30 (against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked).
 
 ---
 
@@ -27,7 +27,7 @@ flowchart TB
 
     subgraph Data["Supabase (ttlrspnfadmxkoyqvofh · Postgres 17)"]
         Auth["Supabase Auth\nGoogle OAuth only + TOTP MFA (aal2)\nTurnstile enabled on Auth endpoints"]
-        RLS["Postgres RLS (20/20 public tables)\nConsolidated initplan policies\n10 zero-policy function-only tables"]
+        RLS["Postgres RLS (19/19 public tables)\nConsolidated initplan policies\n10 zero-policy function-only tables"]
         RPC["SECURITY DEFINER RPCs & Triggers\nverify_quiz_answer, is_review_moderator,\nexhibit_grant_human_pass, exhibit_report_edge,\nexhibit_require_human_pass, rate gates"]
     end
 
@@ -96,7 +96,7 @@ Applied to `/*` by Cloudflare Pages:
 - **Sign-out & account deletion:** Sign-out flushes pending syncs (up to 6 s), removes all `PERSONAL_KEYS`/`PERSONAL_PREFIXES` (including `baRefCode`), and ignores stale token refreshes via `sessionEnded` until a fresh `SIGNED_IN`. Account deletion (`public.exhibit_delete_my_account()`) sets `exhibit.account_delete = '1'` (allowed by `exhibit_help_before_delete()`), explicitly deletes personal rows across all tables, anonymizes `exhibit_events` rows (`user_id = null`, `anon_id = ''`, `session_id = ''`), refuses operator accounts that own published notices (`operator_account`), and deletes `auth.users`.
 
 ### Layer 6 — Postgres RLS, Grants, Write Caps & Data Retention
-- **100% RLS coverage:** All 20 `public` tables have `relrowsecurity = true`.
+- **100% RLS coverage:** All 19 `public` tables have `relrowsecurity = true`.
 - **10 zero-policy tables (unreachable via PostgREST, functions-only):** `exhibit_certificates`, `exhibit_edge_keys`, `exhibit_help_replies`, `exhibit_human_passes`, `exhibit_migrations`, `exhibit_moderators`, `exhibit_password_failures`, `exhibit_quiz_keys`, `exhibit_quiz_passes`, `exhibit_write_slots`.
 - **Consolidated initplan policies (post-`029`):** Every `exhibit_*` table wraps `auth.uid()` in `(select auth.uid())` and merges own-row + moderator policies into one policy per action (`read_reviews`, `update_reviews`, `read_progress`, `read_study_data`, `read_profiles`).
 - **Tightened function grants (post-`029` & `030`):**

@@ -28,6 +28,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
+      - name: Ensure the Postgres client is installed
+        run: |
+          command -v psql || { sudo apt-get update -q && sudo apt-get install -yq postgresql-client; }
+          psql --version
       - name: Security penetration audit
         run: npm run test:security
       - name: Live database RLS drift check

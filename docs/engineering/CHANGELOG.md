@@ -14,6 +14,24 @@ Entry template:
 
 ---
 
+## 2026-11-30 — Confirm 031 drop live, table count to 19, psql on the security runner
+
+**Why:** close the "not checked" items from the previous entry.
+
+**What changed:**
+
+- **031 live check:** a read-only REST probe of `public.site_notices` with the publishable key returned `404` `PGRST205` ("Could not find the table"), so the drop in `db/migrations/031-retention-and-cleanup.sql` is live. `031` creates no tables, so the `public` table count is now 19 (20 verified on 2026-11-29, minus `site_notices`). Updated in `ARCHITECTURE.md`, `SECURITY_ARCHITECTURE.md`, `README.md`, `docs/engineering/01-overview.md`, `docs/engineering/04-security.md` and both plain-English guides. The 2026-11-29 ledger line ("20/20") in `db/migrations/README.md` stays as a dated record, with a note.
+- **Notes on 031:** "owner-reported" notes now say the `site_notices` drop is confirmed live and the 540-day retention change is not checked.
+- **psql on the runner:** `.github/workflows/security-checks.yml` installs `postgresql-client` when `psql` is missing and prints `psql --version`; asserted in `tests/unit/worker-keepalive.test.mjs`.
+
+**Not checked:** a direct live count of `public` tables (the REST schema listing needs a secret key, and no `SUPABASE_DB_URL` is available locally); the 540-day retention change in `exhibit_prune_anon()`.
+
+**Handbook updated:** 01, 04, 07, README.
+
+**Status:** committed and pushed.
+
+---
+
 ## 2026-11-30 — Worker deployed, weekly DB drift check wired, migration 031 marked applied
 
 **Why:** activate the rate-gate changes and keep-alive cron in production, run the read-only drift check on a schedule (audit `ARCH-01` follow-up), and record that `031` has been run.

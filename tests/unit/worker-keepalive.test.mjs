@@ -102,4 +102,5 @@ test("security-checks.yml complies with supply-chain pinning, checkout credentia
   assert.match(text, /npm run test:security/);
   assert.match(text, /SUPABASE_DB_URL: \$\{\{ secrets\.SUPABASE_DB_URL \}\}/);
   assert.match(text, /run: node tools\/security\/verify_db_drift\.mjs/);
+  assert.match(text, /command -v psql \|\|/);
 });

@@ -69,7 +69,7 @@ When a signed-out visitor sends a survey or consented event:
 - **True account deletion:** Deleting your account (`exhibit_delete_my_account`) removes your personal rows across all tables, strips your ID from historical analytics rows so they become anonymous, and deletes your login record. (Operator accounts that own active public notices are protected from accidental self-deletion.)
 
 ### Layer 6: Database Locks, Daily Limits, and Auto-Cleanup
-- **100% locked tables:** All **20 tables** in our database have Row-Level Security (RLS) turned on.
+- **100% locked tables:** All **19 tables** in our database have Row-Level Security (RLS) turned on.
 - **10 vault-only tables:** Ten sensitive tables (quiz answers, quiz passes, certificates, moderator list, human passes, edge keys, rate-limit counters, help replies, password failures, migrations) have **zero direct browser access** — browsers can only interact with them through narrow, audited database functions.
 - **Strict size and speed limits in Postgres:** Even if someone bypasses the website UI and sends raw requests straight to Supabase, the database itself enforces strict caps — for example:
   - Progress & notes updates: max **1 update every 6 seconds** (progress ≤ 64 KB, notes ≤ 1.2 MB).

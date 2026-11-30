@@ -2,7 +2,7 @@
 
 This handbook is the authoritative deep-dive engineering reference for **The Shelf of Daniel**: system boundaries, data flows, directory conventions, security invariants, performance engineering, UI architecture, and release operations.
 
-**Last verified against code and live Supabase:** 30 November 2026 (hardened local `master`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, owner-reported, not re-verified in a live check).
+**Last verified against code and live Supabase:** 30 November 2026 (hardened local `master`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked).
 
 > **Quick-start root briefs:** For concise single-file orientation (and AI agent onboarding), start with [`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md), [`PERFORMANCE.md`](../../PERFORMANCE.md), and [`UI.md`](../../UI.md). Plain-English versions live in [`docs/simple-english/`](../simple-english/ARCHITECTURE.md).
 

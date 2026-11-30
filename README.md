@@ -3,7 +3,7 @@
 Guided 11-sitting historicist study of the Book of Daniel combining a book-turning study desk, an interactive historical chronicle map and 3D globe, a Three.js museum exhibit gallery (Daniel 2 statue and later visions), and member accounts with server-graded quizzes, cloud-synced progress/notes, and completion certificates.
 
 - **Live site:** `https://cinematic-bible-study-daniel.pages.dev` (Cloudflare Pages)
-- **Backend:** Supabase Postgres 17 (`ttlrspnfadmxkoyqvofh`, 100% RLS across 20 `public` tables, Google OAuth + moderator TOTP MFA)
+- **Backend:** Supabase Postgres 17 (`ttlrspnfadmxkoyqvofh`, 100% RLS across 19 `public` tables, Google OAuth + moderator TOTP MFA)
 - **Runtime:** Zero-bundler static HTML, vanilla ES2024 modules, plain CSS (+ precompiled Tailwind on `study.html`), Three.js `0.181.2`, Leaflet, Cloudflare Pages Functions, and an `ExhibitRateGate` Durable Object Worker.
 
 ---

@@ -27,7 +27,7 @@ There is **no traditional web server** running our own custom backend code 24/7.
 - **11 study sittings** with **55 quiz questions** total (5 questions per sitting).
 - **142 JavaScript code files** and **44 CSS design files** written directly by hand (no big JavaScript framework like React).
 - **26 compressed 3D models** (like the Daniel 2 statue and vision symbols) shown using Three.js.
-- **20 database tables** in Supabase — every single one locked down with database access rules (31 migrations, all applied; `031` was applied on 30 November 2026).
+- **19 database tables** in Supabase — every single one locked down with database access rules (31 migrations, all applied; `031` was applied on 30 November 2026).
 - **Automated safety checks:** 39 unit test suites (310 checks), 28 project checks, 37 real-browser tests (split across 3 parallel CI jobs), 23 security attack tests (weekly in CI), and 22 live-site health checks.
 
 ---

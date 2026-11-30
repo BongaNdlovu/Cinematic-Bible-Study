@@ -17,7 +17,7 @@
 | **Supabase Project** | `ttlrspnfadmxkoyqvofh` ("Cinematic Bible Study", Postgres 17, `eu-west-1`, Free Plan) |
 | **Repo Base Audited** | Local `master` (2026-11-30 hardening pass on top of `origin/master` `eca299a`, 46-item audit PRs #59–#65, and 5 monolith splits) |
 | **Primary Stack** | Vanilla ES2024 JS (142 `.js` files + 1 JSON override), plain CSS + precompiled Tailwind for study (44 files), 11 static HTML pages, Three.js `0.181.2`, Leaflet, Supabase JS, Sentry Browser & Cloudflare SDKs, Cloudflare Pages Functions + Durable Object Worker (with 15-min keep-alive cron), Python `server.py` (local dev) |
-| **Scale** | 11 HTML pages · 11 sittings (55 quiz questions) · 20 `public` Postgres tables (all RLS-enabled) · 31 SQL migrations (`001`–`031` applied; `031` owner-reported, not re-verified in a live check) · 39 unit test suites (310 tests) · 28 `npm test` checks · 37 Playwright browser checks (3-way sharded in CI) · 23 penetration tests |
+| **Scale** | 11 HTML pages · 11 sittings (55 quiz questions) · 19 `public` Postgres tables (all RLS-enabled) · 31 SQL migrations (`001`–`031` applied; `031` `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked) · 39 unit test suites (310 tests) · 28 `npm test` checks · 37 Playwright browser checks (3-way sharded in CI) · 23 penetration tests |
 | **Last Verified** | 2026-11-30 (against repository code, `npm run lint`, `npm run test:unit`, `npm test`, and live Supabase introspection) |
 
 **Mental model in one paragraph:**
@@ -95,7 +95,7 @@ flowchart LR
 
     subgraph SB["Supabase (ttlrspnfadmxkoyqvofh · Postgres 17)"]
         Auth["Supabase Auth\n(Google OAuth only + TOTP MFA aal2)"]
-        PG["Postgres + PostgREST\n20 public tables (100% RLS)\nSECURITY DEFINER RPCs & triggers"]
+        PG["Postgres + PostgREST\n19 public tables (100% RLS)\nSECURITY DEFINER RPCs & triggers"]
         Cron["pg_cron\n(exhibit-prune-anon daily,\nexhibit-prune-test-rows hourly)"]
     end
 
@@ -271,7 +271,7 @@ sequenceDiagram
 
 ## 6. Database Architecture (Supabase Postgres 17)
 
-All **20 tables** in `public` have RLS enabled (`relrowsecurity = true`). Tables with **0 policies** are unreachable from PostgREST and accessed solely through `SECURITY DEFINER` functions or the service role.
+All **19 tables** in `public` have RLS enabled (`relrowsecurity = true`). Tables with **0 policies** are unreachable from PostgREST and accessed solely through `SECURITY DEFINER` functions or the service role.
 
 ### Tables (`public` schema — verified live 2026-11-29)
 
@@ -296,7 +296,7 @@ All **20 tables** in `public` have RLS enabled (`relrowsecurity = true`). Tables
 | `exhibit_edge_keys` | 0 (functions only) | SHA-256 hash of `HUMAN_PASS_KEY` (`name = 'human_pass'`) |
 | `exhibit_password_failures` | 0 (functions only) | Backing table for `hook_password_verification_attempt` (`supabase_auth_admin` only) |
 | `exhibit_migrations` | 0 (functions only) | One-off backfill marker (`quiz_passes_backfill`) |
-| `site_notices` | 4 legacy policies | **Unused by any code in this repo** (dropped by `031-retention-and-cleanup.sql`, applied 2026-11-30; owner-reported, not re-verified in a live check) |
+| `site_notices` | 4 legacy policies | **Unused by any code in this repo** (dropped by `031-retention-and-cleanup.sql`, applied 2026-11-30; `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked) |
 
 ### Key RPCs & Scheduled Jobs
 - **`anon` + `authenticated` callable:** `exhibit_public_reviews(int)`, `exhibit_public_review_count()` (also used as 15-min keep-alive by both Cloudflare Worker `scheduled()` and `health.yml`).
@@ -312,7 +312,7 @@ Migrations are run manually in the Supabase SQL Editor (nothing applies them aut
 - `019-account-deletion.sql`: Re-applied and verified 2026-11-29 (restored `exhibit_help_before_delete()` self-deletion bypass).
 - `029-audit-fixes-2026-11.sql`: Applied and verified 2026-11-29 (all 55 `exhibit_quiz_keys` rows byte-for-byte verified, `verify_quiz_answer`, `exhibit_report_edge`, `exhibit_reviews_force_pending` `search_path`, `exhibit_notices_author_idx`, consolidated initplan RLS policies, tightened function grants).
 - `030-drop-edge-rate-limit-bypass.sql`: Applied and verified 2026-11-29 after PR #64 (`46303581706`) deployed updated `functions/_middleware.js` — removed the legacy `anon_id = 'edge-rate-limit'` bypass from `exhibit_require_human_pass()`.
-- `031-retention-and-cleanup.sql`: **Applied 2026-11-30** in the Supabase SQL Editor (owner-reported, not re-verified in a live check — preserves all `017-anon-retention.sql` rules, adds 540-day signed-in event retention, and drops confirmed-unused `public.site_notices`).
+- `031-retention-and-cleanup.sql`: **Applied 2026-11-30** in the Supabase SQL Editor (`site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked — preserves all `017-anon-retention.sql` rules, adds 540-day signed-in event retention, and drops confirmed-unused `public.site_notices`).
 
 ---
 

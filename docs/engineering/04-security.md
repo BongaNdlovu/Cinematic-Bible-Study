@@ -1,6 +1,6 @@
 # 4. Security
 
-**Last verified:** 30 November 2026 (full pass against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, owner-reported, not re-verified in a live check). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
+**Last verified:** 30 November 2026 (full pass against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
 
 ## The model in one paragraph
 
@@ -124,7 +124,7 @@ The client-side role checks (`ScrollAuth.isModerator()`, `journey.js` `isAdmin()
 
 ## Row-level security (live database, verified 29 November 2026)
 
-All **20 tables** in the `public` schema have row-level security switched on (`relrowsecurity = true`). Migration `029` consolidated own-row + moderator policies per action and wrapped `auth.uid()` in `(select auth.uid())` (initplan optimization), clearing all `exhibit_*` security and performance advisors. A table with **0 policies** cannot be reached by clients at all; only `SECURITY DEFINER` functions or the service role can access it.
+All **19 tables** in the `public` schema have row-level security switched on (`relrowsecurity = true`). Migration `029` consolidated own-row + moderator policies per action and wrapped `auth.uid()` in `(select auth.uid())` (initplan optimization), clearing all `exhibit_*` security and performance advisors. A table with **0 policies** cannot be reached by clients at all; only `SECURITY DEFINER` functions or the service role can access it.
 
 | Table | Policies (Post-`029`) | Notes |
 |---|---:|---|
@@ -147,7 +147,7 @@ All **20 tables** in the `public` schema have row-level security switched on (`r
 | `exhibit_password_failures` | 0 | Functions only (`supabase_auth_admin`) |
 | `exhibit_write_slots` | 0 | Per-user write counters (`exhibit_take_slot`); functions only |
 | `exhibit_migrations` | 0 | Backfill marker; functions only |
-| `site_notices` | 4 | **Unused legacy table** (confirmed unused; dropped by `db/migrations/031-retention-and-cleanup.sql`, applied 2026-11-30, owner-reported, not re-verified in a live check). |
+| `site_notices` | 4 | **Unused legacy table** (confirmed unused; dropped by `db/migrations/031-retention-and-cleanup.sql`, applied 2026-11-30, `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked). |
 
 Function permissions verified live (post-`029` & `030`): only 4 `SECURITY DEFINER` RPCs are `anon`-callable (`exhibit_public_reviews`, `exhibit_public_review_count`, key-gated `exhibit_grant_human_pass`, key-gated `exhibit_report_edge`). `verify_quiz_answer` and `is_review_moderator` are `authenticated`-only; all trigger functions have `EXECUTE` revoked from `public`, `anon`, and `authenticated`.
 

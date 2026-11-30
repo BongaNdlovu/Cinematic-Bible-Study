@@ -152,7 +152,7 @@ On a push to `master` only, after **test** and **test-browser** pass:
 
 ## Database changes
 
-- Migrations are SQL files in `db/migrations/`, numbered in the order to run them (since 16 November 2026). They are run **by hand** in the Supabase SQL editor. Nothing applies them automatically, though `node tools/security/verify_db_drift.mjs` (when `SUPABASE_DB_URL` is set) inspects live RLS, policies, triggers, and `search_path` for drift. `db/migrations/README.md` records the live production status for `001`–`031` (applied on `ttlrspnfadmxkoyqvofh`; `031` owner-reported, not re-verified in a live check).
+- Migrations are SQL files in `db/migrations/`, numbered in the order to run them (since 16 November 2026). They are run **by hand** in the Supabase SQL editor. Nothing applies them automatically, though `node tools/security/verify_db_drift.mjs` (when `SUPABASE_DB_URL` is set) inspects live RLS, policies, triggers, and `search_path` for drift. `db/migrations/README.md` records the live production status for `001`–`031` (applied on `ttlrspnfadmxkoyqvofh`; `031` `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked).
 - Run a migration **before** deploying the client that depends on it. For example, the answer check fails closed until `verify_quiz_answer` exists.
 - **29 November 2026 order (completed):** `029-audit-fixes-2026-11.sql` ran before deploy, and `030-drop-edge-rate-limit-bypass.sql` ran after deploy once the signed edge-report middleware was live. Do not re-run `011-pending-migrations.sql` on a live database without checking what it replaces.
 - Never rename `save_exhibit_progress(bigint, jsonb)`. A breaking change ships as a new function, together with the client that uses it.
