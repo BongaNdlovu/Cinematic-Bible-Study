@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { signedInScript, chromePath, cdpTargets } from './_server.mjs';
 import net from 'net';
+import os from 'os';
 
 fs.mkdirSync(path.join('qa', 'proofs'), { recursive: true });
 
@@ -24,6 +25,44 @@ async function getFreePort() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const CHROME_LAUNCH_ATTEMPTS = 2;
+
+function spawnChrome(port) {
+  const proc = spawn(CHROME_PATH, [
+    '--headless=new',
+    `--remote-debugging-port=${port}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--user-data-dir=' + fs.mkdtempSync(path.join(os.tmpdir(), 'cp07-chrome-')),
+    '--disable-gpu',
+    '--no-sandbox',
+    '--window-size=1440,900',
+    'about:blank'
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const log = { stderr: '', exit: null };
+  proc.stderr.on('data', (d) => { log.stderr = (log.stderr + d).slice(-2000); });
+  proc.on('exit', (code, signal) => { log.exit = signal || code; });
+  return { proc, log };
+}
+
+async function launchChrome(firstPort) {
+  let port = firstPort;
+  let lastError = null;
+  for (let attempt = 1; attempt <= CHROME_LAUNCH_ATTEMPTS; attempt++) {
+    const { proc, log } = spawnChrome(port);
+    try {
+      const targets = await cdpTargets(port);
+      return { chromeProc: proc, targets };
+    } catch (err) {
+      try { proc.kill(); } catch {}
+      lastError = new Error(err.message + ' (attempt ' + attempt + '/' + CHROME_LAUNCH_ATTEMPTS + ', chrome exit: ' + log.exit + ')\n--- chrome stderr tail ---\n' + (log.stderr.trim() || '(empty)'));
+      console.warn('  WARN: ' + lastError.message);
+      port = await getFreePort();
+    }
+  }
+  throw lastError;
+}
 
 class CDPClient {
   constructor(wsUrl) {
@@ -100,17 +139,7 @@ async function run() {
     await sleep(150);
   }
 
-  const chromeProc = spawn(CHROME_PATH, [
-    '--headless=new',
-    `--remote-debugging-port=${CHROME_PORT}`,
-    '--no-first-run',
-    '--no-default-browser-check',
-    '--user-data-dir=' + fs.mkdtempSync(path.join(process.env.TEMP || '.', 'cp07-chrome-')),
-    '--disable-gpu',
-    '--window-size=1440,900'
-  ]);
-
-  const targets = await cdpTargets(CHROME_PORT);
+  const { chromeProc, targets } = await launchChrome(CHROME_PORT);
   const page = targets.find((t) => t.type === 'page') || targets[0];
   const client = new CDPClient(page.webSocketDebuggerUrl);
   await client.send('Page.enable');

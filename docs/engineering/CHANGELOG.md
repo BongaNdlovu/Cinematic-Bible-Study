@@ -14,6 +14,22 @@ Entry template:
 
 ---
 
+## 2026-11-30 — Make CP-07's Chrome start-up retry and report why it failed
+
+**Why:** CI run `46390341135` (commit `9662329`, docs and workflow only) failed shard 1/3 because `verify_cp07.mjs` reported "Chrome did not open its debugging port 46453 within 30000 ms: fetch failed". The same check passed in run `46390148111` on the same image (Ubuntu 26.04.1), so the failure is intermittent. Chrome's error output was not captured, so the root cause is not known.
+
+**What changed:**
+
+- `tools/verify/verify_cp07.mjs`: new `spawnChrome()` and `launchChrome()`. Chrome now starts with `--no-sandbox` and `about:blank` like the other checks, with its profile in `os.tmpdir()` (it used `process.env.TEMP || '.'`, which is the repo folder on Linux). If the port does not open within 30 s, the attempt is killed and retried once on a new free port. Each failed attempt prints Chrome's exit code and the tail of its error output.
+
+**Checked:** `node tools/verify/verify_cp07.mjs` passed all checks locally (Windows). **Not checked:** the retry path itself (no failure was reproduced), and whether the next CI run passes.
+
+**Handbook updated:** 07.
+
+**Status:** committed and pushed.
+
+---
+
 ## 2026-11-30 — Confirm 031 drop live, table count to 19, psql on the security runner
 
 **Why:** close the "not checked" items from the previous entry.
