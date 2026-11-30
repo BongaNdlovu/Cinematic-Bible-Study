@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { applyChiaroscuroRig, assembledContainer, singleModelContainer, museumToast } from '/js/pages/gallery/gallery.js';
+import { applyChiaroscuroRig, assembledContainer, singleModelContainer, museumToast } from '/js/pages/gallery/gallery-state.js';
 
 // --- STUDY RENDER MODES ---
 export let activeStudyMode = 'gold';

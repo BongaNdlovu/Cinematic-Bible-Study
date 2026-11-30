@@ -1,5 +1,6 @@
 import { ASSET_REGISTRY } from '/js/pages/gallery/artifact-registry.js';
-import { AudioBus, selectAsset, activeAssetKey, TITLES_HIDE_KEY, btnTitlesToggle } from '/js/pages/gallery/gallery.js';
+import { AudioBus } from '/js/pages/gallery/gallery-audio.js';
+import { selectAsset, activeAssetKey, TITLES_HIDE_KEY, btnTitlesToggle } from '/js/pages/gallery/gallery-state.js';
 
 export function buildEraTimeline() {
   const track = document.getElementById('era-track');

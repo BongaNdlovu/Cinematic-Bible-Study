@@ -14,27 +14,17 @@ import { AudioBus } from '/js/pages/gallery/gallery-audio.js';
 import { applyChiaroscuroLighting, buildGalleryStage, createGalleryLoop, getWorldBox, mountAltarScene, normalizePart, pickAssembledPart } from '/js/pages/gallery/gallery-stage.js';
 import { createGalleryCamera } from '/js/pages/gallery/gallery-camera.js';
 import { applyJourneyUnlockDom, syncAssetChrome, wireGalleryUI } from '/js/pages/gallery/gallery-ui.js';
+import {
+  MODELS_PREFIX, reducedMotion, urlParams, lessonReturnHref,
+  texLoader, hallUniforms, singleModelContainer, assembledContainer, altarPlatformGroup,
+  activeAssetKey, loadedGLTFScenes, loadProgress, btnTitlesToggle, museumToast,
+  setRenderer, setHallMesh, setActiveAssetKey, setMountedSingleKey, registerGalleryActions
+} from '/js/pages/gallery/gallery-state.js';
 
-export { AudioBus };
-export const MODELS_PREFIX = 'models/';
-const journeyBoot = window.BAJourney ? window.BAJourney.load() : null;
-export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  || !!(journeyBoot && journeyBoot.reducedMotion);
+registerGalleryActions({ applyChiaroscuroRig, updateLoadingUI, openArtifactKeys, selectAsset });
+
 const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
 const lowPower = window.innerWidth < 768 || coarsePointer || (navigator.hardwareConcurrency || 8) <= 4;
-
-const urlParams = new URLSearchParams(window.location.search);
-const fromLesson = urlParams.get('from') === 'lesson';
-const lessonSheetRaw = urlParams.get('sheet');
-const isValidSheet = (s) => s !== null && s !== undefined && /^\d+$/.test(String(s).trim()) && Number(s) >= 0 && Number(s) <= 10;
-export const lessonSheetSafe = (fromLesson && isValidSheet(lessonSheetRaw))
-  ? (window.BAJourney && typeof window.BAJourney.clampToAccessible === 'function'
-    ? String(window.BAJourney.clampToAccessible(Number(lessonSheetRaw)))
-    : String(lessonSheetRaw).trim())
-  : null;
-export const lessonReturnHref = lessonSheetSafe
-  ? `study.html?sheet=${encodeURIComponent(lessonSheetSafe)}#sheet-article`
-  : null;
 
 const unlockAudio = () => AudioBus.unlock();
 window.addEventListener('pointerdown', unlockAudio, { once: true });
@@ -49,7 +39,7 @@ const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerH
 camera.position.set(7.2, 5.4, 21.5);
 if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname)) window.__galleryCamera = camera;
 
-export let renderer = null;
+let renderer = null;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: !lowPower, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, lowPower ? 1.25 : 2));
@@ -65,6 +55,7 @@ try {
 } catch (err) {
   renderer = null;
 }
+setRenderer(renderer);
 
 if (renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -108,23 +99,12 @@ function pauseAutoOrbit() {
 }
 if (renderer) controls.addEventListener('start', () => { cameraTween = null; pauseAutoOrbit(); });
 
-export const texLoader = new THREE.TextureLoader();
-export const hallDummy = new THREE.DataTexture(new Uint8Array([6, 4, 3, 255]), 1, 1);
-hallDummy.needsUpdate = true;
-export const hallUniforms = THREE.UniformsUtils.merge([
-  THREE.UniformsLib.fog,
-  { mapA: { value: hallDummy }, mapB: { value: hallDummy }, mixAmt: { value: 0 }, darken: { value: 0.58 }, vig: { value: 0.62 }, cool: { value: 0 } }
-]);
-export const hallTexCache = new Map();
-export const HALL_CACHE_CAP = 4;
 const TOUCH_DBLCLICK_ECHO_MS = 500;
-export const TOUR_BUSY_RETRY_MS = 300;
-export const hallPending = new Set();
 
 function isPortraitStage() { return window.innerHeight > window.innerWidth * 1.05; }
 
 const stage = buildGalleryStage({ scene, camera, renderer, lowPower, reducedMotion, texLoader, hallUniforms, isPortraitStage });
-export const hallMesh = stage.hallMesh;
+setHallMesh(stage.hallMesh);
 const {
   galleryFrameGroup, celestialHalo, hemiLight, torch1, torch2, dais, museumComposer, dustCount, dustGeo, dustPoints
 } = stage;
@@ -134,11 +114,8 @@ window.addEventListener('resize', layoutHall);
 const artifactRoot = new THREE.Group();
 artifactRoot.position.y = -0.3;
 scene.add(artifactRoot);
-export const singleModelContainer = new THREE.Group();
 artifactRoot.add(singleModelContainer);
-export const assembledContainer = new THREE.Group();
 artifactRoot.add(assembledContainer);
-export const altarPlatformGroup = new THREE.Group();
 artifactRoot.add(altarPlatformGroup);
 
 let altarModel = null;
@@ -148,17 +125,15 @@ let dustEnabled = !reducedMotion;
 const torchBase = { a: 2.4, b: 1.8 };
 let rigExposure = 1.0;
 let brightnessScale = 1.0;
-export let activeAssetKey = 'assembled';
 export let mountedSingleKey = null;
 let currentSingleModel = null;
-export const loadedGLTFScenes = {};
 let pedestalVisible = false;
 let assembledBuilt = false;
 let assembledPartBody = null;
 
 function applyExposure() { if (renderer) renderer.toneMappingExposure = rigExposure * brightnessScale; }
 
-export function applyChiaroscuroRig(on) {
+function applyChiaroscuroRig(on) {
   rigExposure = applyChiaroscuroLighting(stage, scene, torchBase, on);
   applyExposure();
 }
@@ -237,7 +212,6 @@ function bindRendererEvents() {
 }
 bindRendererEvents();
 
-export const loadProgress = { totalAssets: 2, loadedCount: 0, label: 'Initializing…', failed: false };
 let currentNodes = getNodeDataForAsset('assembled');
 let masterNodesVisible = true;
 let soloFocusNodeId = null;
@@ -290,7 +264,7 @@ function hideLoadingOverlay() {
   beginHallApproach();
 }
 
-export function updateLoadingUI() {
+function updateLoadingUI() {
   const pct = Math.min(100, Math.round((loadProgress.loadedCount / loadProgress.totalAssets) * 100));
   const fill = document.getElementById('loading-bar-fill');
   const text = document.getElementById('loading-pct');
@@ -305,15 +279,6 @@ export function updateLoadingUI() {
 }
 
 Object.keys(ASSET_REGISTRY).forEach((k) => { if (HALL_BACKDROPS[k]) ASSET_REGISTRY[k].hallImg = HALL_BACKDROPS[k]; });
-
-export function museumToast(msg) {
-  const el = document.getElementById('museum-toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(museumToast._t);
-  museumToast._t = setTimeout(() => el.classList.remove('show'), 2400);
-}
 
 const nodesContainer = document.getElementById('museum-nodes-container');
 const nodesSvg = document.getElementById('museum-nodes-svg');
@@ -373,8 +338,6 @@ if (btnNodesMaster) {
   });
 }
 
-export const TITLES_HIDE_KEY = 'gallery_hide_titles';
-export const btnTitlesToggle = document.getElementById('btn-titles-toggle');
 applyTitlesHidden(titlesHiddenStored() || document.body.classList.contains('titles-hidden'), false);
 if (btnTitlesToggle) {
   btnTitlesToggle.addEventListener('click', () => {
@@ -484,6 +447,7 @@ function clearSingleModel() {
   singleModelContainer.clear();
   currentSingleModel = null;
   mountedSingleKey = null;
+  if (typeof setMountedSingleKey === 'function') setMountedSingleKey(null);
 }
 
 function showFallbackStage(data) {
@@ -512,9 +476,9 @@ function assetOpen(key) {
   return k === 'assembled';
 }
 
-export function openArtifactKeys() { return artifactOrder.filter(assetOpen); }
+function openArtifactKeys() { return artifactOrder.filter(assetOpen); }
 
-export function selectAsset(key, opts = {}) {
+function selectAsset(key, opts = {}) {
   if (tourRunning && !opts.fromTour) stopArtifactTour(true);
   if (key === 'altar') key = 'assembled';
   if (!Object.prototype.hasOwnProperty.call(ASSET_REGISTRY, key)) return;
@@ -542,7 +506,7 @@ export function selectAsset(key, opts = {}) {
     }, fadeMs);
     return;
   }
-  activeAssetKey = key;
+  setActiveAssetKey(key);
   rememberShownKey(key);
   if (window.Insights) window.Insights.track('gallery_view', null, { asset: key });
   const data = ASSET_REGISTRY[key] || ASSET_REGISTRY.head;
@@ -600,6 +564,7 @@ export function selectAsset(key, opts = {}) {
     clearSingleModel();
     currentSingleModel = sceneObj;
     mountedSingleKey = key;
+    setMountedSingleKey(key);
     normalizePart(currentSingleModel, data.targetHeight || 2.35);
     if (data.yaw) { currentSingleModel.rotation.y = data.yaw; currentSingleModel.updateMatrixWorld(true); }
     const b = getWorldBox(currentSingleModel);

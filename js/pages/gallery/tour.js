@@ -1,4 +1,4 @@
-import { museumToast, openArtifactKeys, selectAsset, TOUR_BUSY_RETRY_MS, reducedMotion } from '/js/pages/gallery/gallery.js';
+import { museumToast, openArtifactKeys, selectAsset, TOUR_BUSY_RETRY_MS, reducedMotion } from '/js/pages/gallery/gallery-state.js';
 
 export let tourRunning = false;
 

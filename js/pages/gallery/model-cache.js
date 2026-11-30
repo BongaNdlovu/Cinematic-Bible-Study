@@ -1,4 +1,4 @@
-import { activeAssetKey, loadedGLTFScenes, mountedSingleKey } from '/js/pages/gallery/gallery.js';
+import { activeAssetKey, loadedGLTFScenes, mountedSingleKey } from '/js/pages/gallery/gallery-state.js';
 
 // Models are big (4.5-9.5 MB decoded), so only a handful stay cached.
 // The boot pair (colossus + its 'full_body' alias) is permanent; everything

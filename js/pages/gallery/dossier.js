@@ -1,5 +1,5 @@
 import { MAP_YEAR_FOR_ASSET } from '/js/pages/gallery/artifact-registry.js';
-import { lessonReturnHref, lessonSheetSafe } from '/js/pages/gallery/gallery.js';
+import { lessonReturnHref, lessonSheetSafe } from '/js/pages/gallery/gallery-state.js';
 
 export function syncDossierStudyLink(key) {
   const narStudyLink = document.getElementById('nar-study-link');
