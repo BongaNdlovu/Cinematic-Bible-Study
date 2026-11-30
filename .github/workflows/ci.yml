@@ -40,6 +40,10 @@ jobs:
   test-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -54,8 +58,8 @@ jobs:
       - run: npm ci
       - name: Install the test browser
         run: npx playwright install --with-deps chromium
-      - name: Browser regression tests
-        run: npm run test:browser
+      - name: Browser regression tests (shard ${{ matrix.shard }}/3)
+        run: node tools/verify/run_browser_checks.mjs --shard=${{ matrix.shard }}/3
 
   deploy:
     needs: [test, test-browser]

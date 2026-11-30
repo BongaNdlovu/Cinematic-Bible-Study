@@ -11,3 +11,6 @@ class_name = "ExhibitRateGate"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["ExhibitRateGate"]
+
+[triggers]
+crons = ["*/15 * * * *"]

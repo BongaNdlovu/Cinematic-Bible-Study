@@ -92,15 +92,46 @@ function parseOnly(argv) {
   return new Set(hit.slice('--only='.length).split(',').filter(Boolean));
 }
 
+export function parseShard(argv) {
+  const hit = argv.find((a) => a.startsWith('--shard='));
+  if (!hit) return null;
+  const spec = hit.slice('--shard='.length);
+  const match = /^(\d+)\/(\d+)$/.exec(spec);
+  if (!match) throw new Error('Invalid --shard value "' + spec + '": expected <i>/<n> (1-based).');
+  const index = Number(match[1]);
+  const total = Number(match[2]);
+  if (total < 1 || index < 1 || index > total) {
+    throw new Error('Invalid --shard value "' + spec + '": expected 1 <= i <= n.');
+  }
+  return { index, total };
+}
+
+export function selectShard(checks, shard) {
+  if (!shard) return checks;
+  return checks.filter((_, idx) => (idx % shard.total) === (shard.index - 1));
+}
+
 async function main() {
-  const only = parseOnly(process.argv.slice(2));
-  const jsonOut = process.argv.find((a) => a.startsWith('--json='));
+  const argv = process.argv.slice(2);
+  const only = parseOnly(argv);
+  let shard = null;
+  try {
+    shard = parseShard(argv);
+  } catch (err) {
+    console.error(err.message);
+    process.exit(2);
+  }
+  const jsonOut = argv.find((a) => a.startsWith('--json='));
   const everything = [...BROWSER_CHECKS, ...QUARANTINED];
-  const pool = process.argv.includes('--include-quarantined') ? everything : BROWSER_CHECKS;
-  const checks = only ? everything.filter((c) => only.has(c.file)) : pool;
+  const pool = argv.includes('--include-quarantined') ? everything : BROWSER_CHECKS;
+  const selected = only ? everything.filter((c) => only.has(c.file)) : pool;
+  const checks = selectShard(selected, shard);
   if (!checks.length) {
     console.error('No checks selected.');
     process.exit(2);
+  }
+  if (shard) {
+    console.log('Shard ' + shard.index + '/' + shard.total + ': running ' + checks.length + ' of ' + selected.length + ' browser checks');
   }
   const server = await ensureServer({ preferred: 8000 });
   const results = [];
