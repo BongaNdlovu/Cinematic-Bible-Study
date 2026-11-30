@@ -26,7 +26,7 @@ Verified live against `ttlrspnfadmxkoyqvofh` via read-only Postgres catalog intr
 - **`028-drop-duplicate-events-index.sql`:** Applied 2026-11-19 (`exhibit_events_user_idx` dropped; `exhibit_events_user_created_idx` retained).
 - **`029-audit-fixes-2026-11.sql`:** Applied and verified 2026-11-29 (all `exhibit_*` security & performance advisors cleared).
 - **`030-drop-edge-rate-limit-bypass.sql`:** Applied and verified 2026-11-29 after PR #64 (`46303581706`) deployed `functions/_middleware.js` (`has_edge_key_hash = 1`, `has_030_edge_report = true`, `legacy_bypass_removed = true`; live bypass probe returned `HTTP 400 human_check`; `node tools/smoke.mjs` passed 22/22).
-- *Note:* `tools/verify/verify_pending_migrations.mjs` still asserts HTTP `200` for anonymous reads on `exhibit_reviews` (stale since `015-reviews-privacy.sql` intentionally revoked `anon` `SELECT` → HTTP `401`).
+- *Note:* `tools/verify/verify_pending_migrations.mjs` expects HTTP `401` or `403` for anonymous reads on `exhibit_reviews` (matching `015-reviews-privacy.sql`, which revoked `anon` `SELECT`).
 
 | File | Former Path | First in Git | Production Status |
 |---|---|---|---|
@@ -60,3 +60,4 @@ Verified live against `ttlrspnfadmxkoyqvofh` via read-only Postgres catalog intr
 | `028-drop-duplicate-events-index.sql` | new | 2026-11-19 | Applied 2026-11-19 (verified 2026-11-29) |
 | `029-audit-fixes-2026-11.sql` | new | 2026-11-29 | Applied & verified 2026-11-29 |
 | `030-drop-edge-rate-limit-bypass.sql` | new | 2026-11-29 | Applied & verified 2026-11-29 |
+| `031-retention-and-cleanup.sql` | new | 2026-11-30 | Pending (ready to run in Supabase SQL Editor) |

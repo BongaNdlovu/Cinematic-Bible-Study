@@ -17,7 +17,7 @@ const NOT_IN_CI = {
 const problems = [];
 const scripts = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
 const scriptText = Object.values(scripts).join('\n');
-const onDisk = fs.readdirSync(here).filter((f) => /^verify_.*\.mjs$/.test(f));
+const onDisk = fs.readdirSync(here).filter((f) => /^verify[_-].*\.mjs$/.test(f));
 const diskSet = new Set(onDisk);
 const browserSet = new Set([...BROWSER_CHECKS, ...QUARANTINED].map((c) => c.file));
 
@@ -50,4 +50,4 @@ if (problems.length) {
   console.error(problems.map((p) => '[FAIL] ' + p).join('\n'));
   process.exit(1);
 }
-console.log('every tools/verify/verify_*.mjs is wired (' + onDisk.length + ' files, ' + Object.keys(NOT_IN_CI).length + ' listed as not run in CI)');
+console.log('every tools/verify/verify[_-]*.mjs is wired (' + onDisk.length + ' files, ' + Object.keys(NOT_IN_CI).length + ' listed as not run in CI)');

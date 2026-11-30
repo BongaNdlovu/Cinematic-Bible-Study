@@ -1,6 +1,6 @@
 # SDA/BRI sentence-by-sentence review — coverage index
 
-Review executed 2026-09-13 per [`../review-sda-bri.md`](../review-sda-bri.md), all 11 sittings in one
+Review executed 2026-09-13 per [`../../docs/archive/review-sda-bri.md`](../../docs/archive/review-sda-bri.md), all 11 sittings in one
 run at the owner's request. **Fix pass applied the same day**: every must-fix item in the eleven
 reports is resolved in the lesson data (`js/study/sheets-data.js`, `js/study/sheet-glossary.js`,
 `js/study/workbench.js`); `sheet-verify.js` needed no edits — every quotation in it survived
@@ -98,6 +98,6 @@ context) were fetched and checked verbatim before being confirmed or edited.
 
 ## Running another pass
 
-Paste [`../review-sda-bri.md`](../review-sda-bri.md) with a single sitting number for a full-depth
+Paste [`../../docs/archive/review-sda-bri.md`](../../docs/archive/review-sda-bri.md) with a single sitting number for a full-depth
 re-pass, or commit this review-plus-fix state as the next checkpoint. The reports now double as the
 changelog for what moved in the data files.

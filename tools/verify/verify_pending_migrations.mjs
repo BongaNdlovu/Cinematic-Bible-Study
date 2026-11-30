@@ -7,12 +7,23 @@ const HEADERS = { apikey: KEY, 'Content-Type': 'application/json' };
 async function verify() {
   console.log('--- Probing Supabase Database Status ---');
 
-  // 1. Check existing core tables
-  const coreTables = ['exhibit_progress', 'exhibit_reviews', 'exhibit_events', 'exhibit_surveys', 'exhibit_profiles'];
-  for (const t of coreTables) {
+  // 1. Check existing core tables.
+  // exhibit_reviews intentionally revoked anon SELECT in 015-reviews-privacy.sql
+  // (public reads go through exhibit_public_reviews() RPC), so expect 401 or 403.
+  const coreTables = [
+    { name: 'exhibit_progress', expected: [200] },
+    { name: 'exhibit_reviews', expected: [401, 403] },
+    { name: 'exhibit_events', expected: [200] },
+    { name: 'exhibit_surveys', expected: [200] },
+    { name: 'exhibit_profiles', expected: [200] },
+  ];
+  for (const { name: t, expected } of coreTables) {
     const res = await fetch(`${URL}/rest/v1/${t}?select=*&limit=1`, { headers: HEADERS });
     console.log(`✓ Core table ${t}: HTTP ${res.status}`);
-    assert.strictEqual(res.status, 200, `Expected ${t} to return 200`);
+    assert.ok(
+      expected.includes(res.status),
+      `Expected ${t} to return ${expected.join(' or ')}, got ${res.status}`
+    );
   }
 
   // 2. Check pending tables. exhibit_quiz_keys is revoked from anon, so a
