@@ -134,6 +134,33 @@ function extensionlessUrl(url) {
 }
 
 const CSP_REPORT_MAX = 32768;
+/* Cap CSP report DB writes per isolate so a distributed /csp-report flood
+   cannot exhaust the 60/min global edge-rate-limit DB budget and blind real
+   rate-limit alerts. Browsers still receive 204. */
+const CSP_REPORT_GAP_MS = 10000;
+let lastCspReportAt = 0;
+
+const TURNSTILE_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const PASS_ACTION = "guest-pass";
+const GUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
+const NO_STORE = { "Cache-Control": "no-store" };
+
+function mediaType(request) {
+  return (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+}
+
+function isCspReportType(request) {
+  const ct = mediaType(request);
+  return ct.includes("csp-report") || ct.includes("reports+json") || ct.includes("json");
+}
+
+function hasMatchingOrigin(request) {
+  const origin = request.headers.get("origin");
+  if (origin === null) return true;
+  let parsed = "";
+  try { parsed = new URL(origin).origin; } catch (e) { parsed = ""; }
+  return !!parsed && parsed !== "null" && parsed === new URL(request.url).origin;
+}
 
 function cleanDirective(name) {
   const directive = String(name || "unknown").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
@@ -161,16 +188,19 @@ async function takeReport(context, request) {
   const decision = await allowed(context, ipOf(request), "/csp-report");
   if (decision === "deny" || decision === "deny_first") return denied();
   if (decision !== "allow") return unavailable();
+  if (!isCspReportType(request)) {
+    return new Response("Unsupported Media Type", { status: 415, headers: NO_STORE });
+  }
+  const now = Date.now();
+  if (lastCspReportAt && now >= lastCspReportAt && now - lastCspReportAt < CSP_REPORT_GAP_MS) {
+    return new Response(null, { status: 204, headers: NO_STORE });
+  }
+  lastCspReportAt = now;
   let text = "";
   try { text = await request.text(); } catch (e) { text = ""; }
   reportEdge(context, "/csp-report", cspDirective(text));
-  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  return new Response(null, { status: 204, headers: NO_STORE });
 }
-
-const TURNSTILE_VERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-const PASS_ACTION = "guest-pass";
-const GUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
-const NO_STORE = { "Cache-Control": "no-store" };
 
 function passIds(raw) {
   const list = Array.isArray(raw) ? raw : [];
@@ -198,6 +228,12 @@ async function verifyTurnstile(secret, token, ip) {
 }
 
 async function humanPass(context, request) {
+  if (!hasMatchingOrigin(request)) {
+    return new Response("Forbidden", { status: 403, headers: NO_STORE });
+  }
+  if (mediaType(request) !== "application/json") {
+    return new Response("Unsupported Media Type", { status: 415, headers: NO_STORE });
+  }
   const env = context.env || {};
   const secret = env.TURNSTILE_SECRET;
   const key = env.HUMAN_PASS_KEY;

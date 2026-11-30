@@ -105,10 +105,10 @@ test("the rate proxy needs the exact bearer secret", async () => {
 test("csp reports are capped and keep only the directive name", async () => {
   posted.length = 0;
   const body = JSON.stringify({ "csp-report": { "effective-directive": "script-src<x>", "document-uri": "https://site.test/?email=a@b.c" } });
-  const ok = await onRequest(context("/csp-report", { method: "POST", body }));
+  const ok = await onRequest(context("/csp-report", { method: "POST", headers: { "content-type": "application/csp-report" }, body }));
   assert.equal(ok.status, 204);
   const sent = posted.find((p) => p.body && p.body.page === "/csp-report");
   assert.deepEqual(sent.body.detail, { reason: "script-srcx" });
-  const capped = await onRequest(context("/csp-report", { method: "POST", body, verdict: { ok: false, first: false } }));
+  const capped = await onRequest(context("/csp-report", { method: "POST", headers: { "content-type": "application/csp-report" }, body, verdict: { ok: false, first: false } }));
   assert.equal(capped.status, 429);
 });

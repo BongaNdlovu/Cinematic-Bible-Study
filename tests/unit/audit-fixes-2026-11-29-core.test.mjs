@@ -610,6 +610,9 @@ test('Bugs #5, #19: _middleware.js reportEdge RPC, allowed !res.ok, and cspDirec
   const { onRequest } = await import('../../functions/_middleware.js');
   const calls = [];
   const origFetch = globalThis.fetch;
+  const origNow = Date.now;
+  let fakeNow = origNow();
+  Date.now = () => fakeNow;
   globalThis.fetch = async (url, init) => {
     calls.push({ url: String(url), init });
     return new Response(null, { status: 204 });
@@ -638,7 +641,11 @@ test('Bugs #5, #19: _middleware.js reportEdge RPC, allowed !res.ok, and cspDirec
       'csp-report': { 'blocked-uri': 'https://example.com/' + 'a'.repeat(2400), 'violated-directive': 'img-src' }
     });
     const cspRes1 = await onRequest({
-      request: new Request('https://scrollsofdaniel.com/csp-report', { method: 'POST', body: bigCsp }),
+      request: new Request('https://scrollsofdaniel.com/csp-report', {
+        method: 'POST',
+        headers: { 'content-type': 'application/csp-report' },
+        body: bigCsp
+      }),
       env: { HUMAN_PASS_KEY: 'secret-edge-key', RATE_GATE: allowGate },
       waitUntil: () => {},
       next: async () => new Response('ok')
@@ -647,9 +654,14 @@ test('Bugs #5, #19: _middleware.js reportEdge RPC, allowed !res.ok, and cspDirec
     assert.equal(JSON.parse(calls[0].init.body).p_reason, 'img-src');
 
     calls.length = 0;
+    fakeNow += 15000;
     const hugeCsp = '{"csp-report":{"effective-directive":"frame-ancestors","extra":"' + 'x'.repeat(35000) + '"}}';
     const cspRes2 = await onRequest({
-      request: new Request('https://scrollsofdaniel.com/csp-report', { method: 'POST', body: hugeCsp }),
+      request: new Request('https://scrollsofdaniel.com/csp-report', {
+        method: 'POST',
+        headers: { 'content-type': 'application/csp-report' },
+        body: hugeCsp
+      }),
       env: { RATE_GATE: allowGate },
       waitUntil: () => {},
       next: async () => new Response('ok')
@@ -658,6 +670,7 @@ test('Bugs #5, #19: _middleware.js reportEdge RPC, allowed !res.ok, and cspDirec
     assert.ok(calls[0].url.endsWith('/rest/v1/exhibit_events'));
     assert.equal(JSON.parse(calls[0].init.body).detail.reason, 'frame-ancestors');
   } finally {
+    Date.now = origNow;
     globalThis.fetch = origFetch;
   }
 });

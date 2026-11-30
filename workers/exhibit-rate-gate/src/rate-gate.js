@@ -1,7 +1,8 @@
 const WINDOWS = {
   all: [240, 60000],
   account: [120, 60000],
-  report: [10, 60000]
+  report: [10, 60000],
+  human_pass: [15, 60000]
 };
 
 const STATIC_PREFIXES = [
@@ -24,6 +25,7 @@ function isStaticPath(path) {
 function bucketName(path) {
   const p = String(path || "");
   if (p === "/csp-report") return "report";
+  if (p === "/__human-pass") return "human_pass";
   if (p === "/account" || p === "/account.html") return "account";
   return "all";
 }
