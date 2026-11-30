@@ -14,6 +14,23 @@ Entry template:
 
 ---
 
+## 2026-11-30 — Manual redeploy of the Worker and the Pages site
+
+**Why:** owner asked for both Wrangler projects to be deployed from a local, browser-authenticated Wrangler session.
+
+**What changed:** no code. From commit `7c3e224`:
+
+- `workers/exhibit-rate-gate/`: `npx wrangler deploy` (wrangler 4.169.1) → version `685ee7e2-1fb7-47e0-abfd-6522623e4cd1`, cron `*/15 * * * *`.
+- Root `wrangler.toml` (Pages project `cinematic-bible-study-daniel`): `npm run deploy:pages` (`tools/deploy-cloudflare-pages.ps1`) → `https://231111bf.cinematic-bible-study-daniel.pages.dev`, 24 new files uploaded, 583 already present.
+- `node tools/smoke.mjs` against `https://cinematic-bible-study-daniel.pages.dev`: 22/22 passed.
+- The deploy script's build step rewrote `js/content/shelf-data.js` with LF line endings only (no content diff); the working-copy change was discarded.
+
+**Handbook updated:** none (no behaviour change).
+
+**Status:** deployed.
+
+---
+
 ## 2026-11-30 — Make CP-07's Chrome start-up retry and report why it failed
 
 **Why:** CI run `46390341135` (commit `9662329`, docs and workflow only) failed shard 1/3 because `verify_cp07.mjs` reported "Chrome did not open its debugging port 46453 within 30000 ms: fetch failed". The same check passed in run `46390148111` on the same image (Ubuntu 26.04.1), so the failure is intermittent. Chrome's error output was not captured, so the root cause is not known.
