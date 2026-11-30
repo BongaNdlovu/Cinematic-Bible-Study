@@ -6,7 +6,7 @@
 >
 > **Full technical version:** [`ARCHITECTURE.md`](../../ARCHITECTURE.md)
 
-**Last checked:** 2026-11-29 (checked against the live website, code, and live database).
+**Last checked:** 2026-11-30 (checked against the hardened repository, tests, and live database).
 
 ---
 
@@ -25,10 +25,10 @@ There is **no traditional web server** running our own custom backend code 24/7.
 
 - **11 web pages** (Home bookshelf, Study desk, Map of History, 3D Gallery, Account, Reader Reviews, Moderator Insights dashboard, Privacy, Terms, 404 Not Found, and a legacy Shelf redirect).
 - **11 study sittings** with **55 quiz questions** total (5 questions per sitting).
-- **129 JavaScript code files** and **44 CSS design files** written directly by hand (no big JavaScript framework like React).
+- **142 JavaScript code files** and **44 CSS design files** written directly by hand (no big JavaScript framework like React).
 - **26 compressed 3D models** (like the Daniel 2 statue and vision symbols) shown using Three.js.
-- **20 database tables** in Supabase — every single one locked down with database access rules.
-- **Automated safety checks:** 33 unit test suites (283 checks), 25 project checks, 37 real-browser tests, 23 security attack tests, and 22 live-site health checks.
+- **20 database tables** in Supabase — every single one locked down with database access rules (31 migrations: `001`–`030` applied, `031` pending).
+- **Automated safety checks:** 39 unit test suites (310 checks), 28 project checks, 37 real-browser tests (split across 3 parallel CI jobs), 23 security attack tests (weekly in CI), and 22 live-site health checks.
 
 ---
 
@@ -43,8 +43,8 @@ Before anyone (human or AI) changes a single line of code, these rules protect r
    - `features/` — shared reader features (like the Message Desk or Reviews) used by 2 or more pages.
    - `content/` — study text, map data, and shelf data (kept separate from screen code).
    - `pages/<page>/` — code that belongs to just one page. **One page may never borrow files from another page's folder.**
-4. **Always write full file paths starting with `/` when importing JavaScript.** Write `'/js/pages/study/references.js'`, never `'./references.js'`. When we publish the site, our deploy script stamps a unique fingerprint onto every file name; relative paths break that system.
-5. **Do not copy-paste shared helpers or inject CSS from JavaScript.** Use the shared helper box `SiteCore` (`js/core/core.js`), and always put styling in `.css` files — never create `<style>` tags using JavaScript.
+4. **Always write full file paths starting with `/` when importing JavaScript.** Write `'/js/pages/study/references.js'`, never `'./references.js'`. When we publish the site, our deploy script stamps a unique fingerprint onto every file name; relative paths break that system. An automated test (`import-paths.test.mjs`) now blocks any relative import automatically.
+5. **Do not copy-paste shared helpers or inject CSS from JavaScript.** Use the shared helper box `SiteCore` (`js/core/core.js`, which also provides the shared `SiteCore.layers` Escape stack), and always put styling in `.css` files — never create `<style>` tags using JavaScript.
 6. **Keep code files short and simple.** Automated code checks block files over 800 lines, functions over 100 lines, or overly tangled logic (complexity over 44). A handful of older large files are temporarily excused while we split them up.
 7. **Rebuild generated files when you edit source files.** For example, if you edit the master study text (`js/content/sheets-data.js`), run `node tools/build_study_sheets.mjs` so the 11 individual sitting files stay in sync.
 8. **Never send quiz answers or hints to the browser.** All 55 correct answers, explanations, and wrong-answer hints stay locked in the database (`exhibit_quiz_keys`) and are checked on the server one answer at a time.
@@ -102,7 +102,8 @@ Before anyone (human or AI) changes a single line of code, these rules protect r
 ## 6. How Publishing, Backups, and Costs Work
 
 - **Publishing (`tools/deploy-cloudflare-pages.ps1`):** Whenever approved code is merged into `master`, GitHub automatically runs our tests, bundles and shrinks the CSS, stamps a unique 12-character fingerprint onto every static file, strips out private project folders, uploads the clean folder to Cloudflare Pages, and runs 22 live checks on the real site.
-- **Health monitor (`.github/workflows/health.yml`):** Every 15 minutes, GitHub checks that the live site is healthy. This ping also keeps our free-tier Supabase database awake (Supabase pauses free databases after 7 days of total silence).
+- **Health monitor & Worker keep-alive (`.github/workflows/health.yml` + `workers/exhibit-rate-gate/`):** Every 15 minutes, GitHub checks that the live site is healthy, AND our Cloudflare Worker runs its own 15-minute keep-alive timer (`crons = ["*/15 * * * *"]`) so Supabase stays awake even if GitHub pauses scheduled jobs after 60 quiet days.
+- **Weekly security audit (`.github/workflows/security-checks.yml`):** Every Monday at 04:00 UTC (and on demand), GitHub runs our 23 penetration tests (`npm run test:security`).
 - **Weekly encrypted backups (`.github/workflows/db-backup.yml`):** Every Sunday at 03:00 UTC, GitHub exports the database, locks it with strong AES-256 encryption so nobody can read it even though the code repo is public, deletes the unencrypted copy, and stores the locked backup for 90 days.
 - **Cost guardrails:** The site runs on **free plans** for Supabase, Cloudflare Pages/Workers (capped at 100,000 Worker requests/day), and Sentry error tracking (no credit card on file, 10% trace sampling, session recording turned off).
 
@@ -110,8 +111,7 @@ Before anyone (human or AI) changes a single line of code, these rules protect r
 
 ## 7. Current Watch-Outs (Plain Summary)
 
-1. **Database updates are still run by hand:** SQL changes in `db/migrations/` are pasted into the Supabase website manually, which recently caused a couple of older fixes to drift out of sync until we audited and re-applied them on 2026-11-29.
-2. **GitHub pauses scheduled jobs after 60 quiet days:** If nobody commits code for 60 days, GitHub stops the 15-minute health ping and weekly backups, which could eventually let the free Supabase database fall asleep.
-3. **Slow automated browser tests:** The full Playwright browser test run takes about 40–50 minutes on GitHub's free runners because 3D graphics run on software CPUs instead of real graphics cards.
-4. **Penetration tests run manually:** Our 23 security attack checks (`npm run test:security`) are not part of automatic CI yet, so developers must remember to run them after security changes.
-5. **A few leftover old items:** One unused table (`site_notices`), one unused rate-check endpoint (`/__rate`), and one outdated check script (`verify_pending_migrations.mjs`) are still sitting around waiting for cleanup.
+1. **Database updates are still run by hand (drift detector added):** SQL changes in `db/migrations/` (including pending `031-retention-and-cleanup.sql`) are still pasted into Supabase manually, though we now have a read-only checker (`tools/security/verify_db_drift.mjs`) that flags live security/policy drift automatically.
+2. **GitHub pauses scheduled jobs after 60 quiet days (keep-alive mitigated):** Our new Cloudflare Workers 15-minute timer keeps Supabase awake independently (once deployed), though weekly GitHub backups (`db-backup.yml`) and `health.yml` still need re-enabling if the repo goes 60 days without a commit.
+3. **Browser tests are now 3× faster in CI:** `test-browser` splits the 37 Playwright checks across 3 parallel GitHub runners (`--shard=1/3..3/3`), and `security-checks.yml` now runs our 23 penetration tests weekly automatically.
+4. **Pending one-time SQL cleanup:** `db/migrations/031-retention-and-cleanup.sql` is ready to run in the Supabase SQL Editor to add 540-day signed-in event retention and drop the unused `site_notices` table (`verify_pending_migrations.mjs` is already fixed, and `/__rate` is intentionally kept for active probes).

@@ -6,7 +6,7 @@
 >
 > **Full technical version:** [`PERFORMANCE.md`](../../PERFORMANCE.md)
 
-**Last checked:** 2026-11-29 (measured directly from the codebase and assets).
+**Last checked:** 2026-11-30 (measured directly from the hardened codebase and assets).
 
 ---
 
@@ -19,13 +19,13 @@ We write plain HTML, CSS, and JavaScript without a heavy framework. Right before
 3. **Shrink CSS:** Strips spaces and comments from CSS (`tools/minify-release-css.mjs`), shrinking CSS by at least 25%.
 4. **Stamp fingerprints on every file (`tools/hash-release-assets.mjs`):** Adds a 12-character code to every JS, CSS, Bible JSON, vendor library, and 3D model filename. That lets browsers safely keep files saved on disk for **1 full year** — because whenever a file changes, its filename changes too, so browsers automatically fetch the fresh copy.
 
-*(Special trick: the 3D Gallery has 11 JavaScript files that import each other in a circle. Our fingerprinting tool hashes the whole circle together so an update to any one file updates all 11 filenames cleanly and avoids broken cached copies.)*
+*(Clean dependency order: the 3D Gallery used to have 11 JavaScript files that imported each other in a circle, but as of 2026-11-30 shared state lives in `gallery-state.js` so every import flows strictly one way with zero loops — verified by `gallery-dag.test.mjs` — while our fingerprinting tool still safely handles cycles if one ever appeared.)*
 
 ---
 
 ## 2. The 6 Speed Rules You Must Not Break
 
-1. **Always write full paths starting with `/` in JavaScript imports** (like `'/js/pages/study/references.js'`, never `'./references.js'`), or our fingerprinting tool will miss them.
+1. **Always write full paths starting with `/` in JavaScript imports** (like `'/js/pages/study/references.js'`, never `'./references.js'`), or our fingerprinting tool will miss them. Automated unit tests (`import-paths.test.mjs`) now enforce this automatically.
 2. **Never use unminified Three.js files.** Always use the shrunk `.min.js` files (`vendor/three/build/three.core.min.js` and `three.module.min.js`). Our deploy guard blocks the full-size versions.
 3. **Stay inside image size limits** (checked automatically by `verify_hero_budget.mjs`):
    - Images loaded immediately on the home page: **400 KB max**
@@ -48,13 +48,13 @@ We write plain HTML, CSS, and JavaScript without a heavy framework. Right before
 
 ---
 
-## 4. What Weighs the Most in the Project (Measured 2026-11-29)
+## 4. What Weighs the Most in the Project (Measured 2026-11-30)
 
 | Type of File | How Many | Total Size | Biggest Items |
 |---|---|---|---|
-| **JavaScript (`js/`)** | 129 files | 2.86 MB (source; the 570 KB master text file is split so readers only download 1 sitting at a time) | `shelf.js` (129 KB), `artifact-registry.js` (99 KB), `gallery.js` (85 KB), `study-app.js` (57 KB), `book-reader.js` (49 KB) |
-| **CSS design (`css/`)** | 44 files | 660 KB before shrinking (study page shrinks to ~255 KB combined) | `gallery.css` (52 KB), `map.css` (45 KB), `04-story.css` (38 KB), `shelf.css` (37 KB) |
-| **Third-party libraries (`vendor/`)** | 21 files | 1.60 MB total | Three.js core + module (718 KB combined), **Sentry bundle (285 KB)**, Supabase client (213 KB), Leaflet maps (144 KB) |
+| **JavaScript (`js/`)** | 142 files | 2.79 MB (source; the 570 KB master text file is split so readers only download 1 sitting at a time) | `artifact-registry.js` (99 KB); all 5 code monoliths (`shelf.js`, `gallery.js`, `book-reader.js`, `study-app.js`, `desk.js`) now split ≤ 800 lines |
+| **CSS design (`css/`)** | 44 files | 672 KB before shrinking (study page shrinks to ~255 KB combined) | `gallery.css` (52 KB), `map.css` (45 KB), `04-story.css` (38 KB), `shelf.css` (37 KB) |
+| **Third-party libraries (`vendor/`)** | 21 runtime files + `MANIFEST.json` | 1.60 MB total (SHA-256 verified in CI) | Three.js core + module (718 KB combined), **Sentry bundle (285 KB)**, Supabase client (213 KB), Leaflet maps (144 KB) |
 | **3D Models (`models/`)** | 26 shipped models | **56.9 MB** total (compressed with Meshopt + WebP; ~1.7 GB of raw originals never ship) | `bear.glb` (3.86 MB), `years1260.glb` (3.29 MB), `ram.glb` (2.99 MB), `leopard.glb` (2.88 MB) |
 | **Bible data (`bible/`)** | 3 JSON files | 356 KB | Strong's dictionary (179 KB, lazy), verse badges (93 KB), KJV Bible (84 KB, lazy) |
 | **Media & images (`assets/`)** | 344 files | 207 MB (audio read-alongs, infographics, hall backdrops, covers) | Loaded per sitting or only when needed |

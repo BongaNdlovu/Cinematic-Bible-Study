@@ -1,6 +1,6 @@
 # 4. Security
 
-**Last verified:** 29 November 2026 (full pass against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
+**Last verified:** 30 November 2026 (full pass against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`, with `031` pending). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
 
 ## The model in one paragraph
 
@@ -47,7 +47,7 @@ Guests write study events, error reports and survey answers straight to Supabase
 | Step | Where | What happens |
 |---|---|---|
 | 1 | `js/core/human-pass.js` | When a guest first has something to save, the page loads Cloudflare Turnstile (site key `turnstileSiteKey` in `js/core/auth-config.js`, action `guest-pass`, managed mode, shown only if a click is needed). |
-| 2 | `functions/_middleware.js` (`/__human-pass`) | Rate-limited by the edge gate. Checks the token with Cloudflare `siteverify` using `TURNSTILE_SECRET`; the action and hostname must match. Accepts at most 2 well-formed guest IDs, never `edge-rate-limit`. |
+| 2 | `functions/_middleware.js` (`/__human-pass`) | Rejects cross-origin `Origin` headers (`403`) and non-`application/json` `Content-Type` (`415`) before touching the Durable Object or Turnstile. Rate-limited by the dedicated `human_pass` bucket (`15/min` per IP). Checks the token with Cloudflare `siteverify` using `TURNSTILE_SECRET`; the action and hostname must match. Accepts at most 2 well-formed guest IDs, never `edge-rate-limit`. |
 | 3 | `exhibit_grant_human_pass()` (`db/migrations/026-human-pass.sql`) | Grants a 12-hour pass only when the caller sends `HUMAN_PASS_KEY`, whose sha256 hash is in `exhibit_edge_keys`. |
 | 4 | `exhibit_require_human_pass()` triggers (`db/migrations/027-human-pass-enforce.sql`) | Before insert on `exhibit_events` and `exhibit_surveys`: a row with no account needs a live pass, or it is refused with `human_check`. The edge's own `rate_limited` reports are the one exception (see below). |
 
@@ -83,11 +83,12 @@ on conflict (name) do update set key_hash = excluded.key_hash;
 | Bucket | Paths | Limit per IP |
 |---|---|---|
 | `report` | `/csp-report` | 10 a minute |
+| `human_pass` | `/__human-pass` | 15 a minute |
 | `account` | `/account`, `/account.html` | 120 a minute |
 | `all` | Any other non-static path | 240 a minute |
 | (none) | `/assets/`, `/js/`, `/css/`, `/vendor/`, `/models/`, `/bible/` | Not counted |
 
-**What actually uses the gate today:** `/csp-report` (`report` bucket, 10/min), `/__human-pass` (`all` bucket, 240/min), and `/__rate` (`all` bucket, 240/min). Page paths are deliberately left out of `_routes.json`, so page views never invoke Functions and never spend the Functions quota. `tools/verify/verify_pages_deny.mjs` enforces this. As a result, the `account` bucket and the middleware's page-serving branch (`servePage`) are not used for pages today. Supabase's own Auth rate limits and Turnstile protect sign-in.
+**What actually uses the gate today:** `/csp-report` (`report` bucket, 10/min, plus a CSP/JSON `Content-Type` check returning `415` otherwise and a 10 s per-isolate DB write throttle `CSP_REPORT_GAP_MS = 10000` isolated from `cap` rate-limit alerts), `/__human-pass` (`human_pass` bucket, 15/min, preceded by `Origin` `403` and `Content-Type` `415` guards), and `/__rate` (`all` bucket, 240/min, retained for active probes/tests). Page paths are deliberately left out of `_routes.json`, so page views never invoke Functions and never spend the Functions quota. `tools/verify/verify_pages_deny.mjs` enforces this. As a result, the `account` bucket and the middleware's page-serving branch (`servePage`) are not used for pages today. Supabase's own Auth rate limits and Turnstile protect sign-in.
 
 If the gate cannot be reached, a page read is still served. A non-GET request, `/csp-report` included, gets `503`. Gate outages are reported to `exhibit_events` as `limit_unavailable`, at most once a minute per isolate.
 
@@ -146,7 +147,7 @@ All **20 tables** in the `public` schema have row-level security switched on (`r
 | `exhibit_password_failures` | 0 | Functions only (`supabase_auth_admin`) |
 | `exhibit_write_slots` | 0 | Per-user write counters (`exhibit_take_slot`); functions only |
 | `exhibit_migrations` | 0 | Backfill marker; functions only |
-| `site_notices` | 4 | **Unused legacy table** (no code in this repo touches it; confirm before dropping). |
+| `site_notices` | 4 | **Unused legacy table** (confirmed unused; pending removal via `db/migrations/031-retention-and-cleanup.sql`). |
 
 Function permissions verified live (post-`029` & `030`): only 4 `SECURITY DEFINER` RPCs are `anon`-callable (`exhibit_public_reviews`, `exhibit_public_review_count`, key-gated `exhibit_grant_human_pass`, key-gated `exhibit_report_edge`). `verify_quiz_answer` and `is_review_moderator` are `authenticated`-only; all trigger functions have `EXECUTE` revoked from `public`, `anon`, and `authenticated`.
 
@@ -167,7 +168,7 @@ Function permissions verified live (post-`029` & `030`): only 4 `SECURITY DEFINE
 
 ## Data retention and deletion
 
-- `exhibit_prune_anon()` runs on `pg_cron`. It deletes anonymous events older than 90 days, keeps at most the newest 200,000 anonymous events, deletes `rate_limited` events older than 7 days, and deletes anonymous surveys older than 180 days.
+- `exhibit_prune_anon()` runs on `pg_cron`. It deletes anonymous events older than 90 days, keeps at most the newest 200,000 anonymous events, deletes `rate_limited` events older than 7 days, and deletes anonymous surveys older than 180 days. Pending migration `db/migrations/031-retention-and-cleanup.sql` preserves all of those rules, adds 540-day retention for signed-in `exhibit_events`, and drops confirmed-unused `public.site_notices`.
 - `exhibit_prune_test_rows()` (`db/migrations/025-prune-test-rows.sql`) runs on `pg_cron` every hour at minute 23. It deletes the rows the live tests leave behind, and nothing else. A row must have no account **and** both test markers: an event named `pen_probe` with an id starting `pen-` (or no id), a survey with an id starting `pen-` and kind `pen`, or rows from `tools/verify/verify_live_inserts.mjs` (id `live-insert-probe`). No client role can run it. `tools/verify/verify_insights.mjs` checks these rules.
 - Members can delete their account from the account page (`exhibit_delete_my_account()`).
 - Signing out removes the personal keys listed in `PERSONAL_KEYS` and `PERSONAL_PREFIXES` in `js/core/auth.js`. It warns first if anything is unsent. Since 19 November 2026 that includes `baRefCode`, the reader's own invite code, so the next account on the device does not reuse it.
@@ -227,14 +228,17 @@ None of the three services has a card that a flood of traffic could charge. If o
 - Every `actions/checkout` sets `persist-credentials: false`, so the token is not left in the runner's git config. No job runs git commands (OWASP GitHub Actions cheat sheet).
 - `.github/dependabot.yml` proposes weekly updates for actions and npm packages, each held back 7 days after release (`cooldown`), so a freshly compromised release is not picked up at once.
 - `.npmrc` sets `ignore-scripts=true`, so `npm ci` runs no package install scripts. On 13 November 2026 only `fsevents` (Mac-only, optional) had one, and `package.json` has no lifecycle scripts.
-- `tests/unit/supply-chain.test.mjs` checks all of the above, plus that no workflow uses `pull_request_target`, `workflow_run` or `issue_comment`.
+- `tests/unit/supply-chain.test.mjs` and `tests/unit/worker-keepalive.test.mjs` check all workflows (including `.github/workflows/security-checks.yml`) for SHA-pinned actions, `persist-credentials: false`, minimal `permissions`, and no risky triggers (`pull_request_target`, `workflow_run`, `issue_comment`).
+- `vendor/MANIFEST.json` pins package, version, and canonical LF SHA-256 digests for all **21** runtime files in `vendor/`; `tests/unit/vendor-manifest.test.mjs` verifies every file on every CI run (cross-platform LF normalization for text files, raw bytes for binary files).
 - The full OWASP review, with open gaps and their reasons, is `docs/archive/2026-11-13-SECURITY-ASSESSMENT-OWASP.md` (13 November 2026).
 
 ## Security tests
 
 | Command | What it proves |
 |---|---|
-| `npm run test:security` | 23 attack-style checks (penetration audit) against the code, mocked services and the live database. PT-19 and PT-20 prove guest writes without a human pass are refused; PT-23 proves a pass cannot be granted without the edge key. Each check loads the browser files it tests in Node, so it must also load the files they read at start-up: `js/core/core.js` (`window.SiteCore`) for PT-09, PT-10 and PT-13, and `dashboard-format.js` and `dashboard-data.js` for PT-13. Until 18 November 2026 those loads were missing, and the three checks failed before testing anything. |
-| `tests/unit/human-pass.test.mjs` | 17 tests: the edge route, the SQL rules, the browser module, and that guest writes wait for a pass |
-| `npm test` | Includes CSP hashes and policy, private-path routing, rate limiting, quiz integrity and the desk privacy checks |
-| `node tools/smoke.mjs` | The live headers, the private paths, the `/__rate` refusal, and one public database read (the keep-alive) |
+| `npm run test:security` | 23 attack-style checks (penetration audit) against the code, mocked services and the live database. Runs weekly (Monday 04:00 UTC) and on demand via `.github/workflows/security-checks.yml`; also run locally before merging security changes. PT-19 and PT-20 prove guest writes without a human pass are refused; PT-23 proves a pass cannot be granted without the edge key. |
+| `node tools/security/verify_db_drift.mjs` | Read-only live Postgres drift check (RLS, policies, triggers, `search_path`) when `SUPABASE_DB_URL` is set; exits cleanly without it (unit-tested in `tests/unit/worker-keepalive.test.mjs`). |
+| `tests/unit/edge-hardening.test.mjs` & `human-pass.test.mjs` | Dedicated `human_pass` `15/min` bucket, `Origin`/`Content-Type` guards, `/csp-report` 10 s isolate throttle, SQL rules, and guest human-pass gating. |
+| `tests/unit/vendor-manifest.test.mjs` | Canonical LF SHA-256 integrity of all 21 runtime files under `vendor/` against `vendor/MANIFEST.json`. |
+| `npm test` | Includes `tools/verify/verify-headers.mjs`, CSP hashes and policy, private-path routing, rate limiting, quiz integrity and desk privacy checks. |
+| `node tools/smoke.mjs` | The live headers, the private paths, the `/__rate` refusal, and one public database read (also backed by the Cloudflare Worker 15-min keep-alive cron). |

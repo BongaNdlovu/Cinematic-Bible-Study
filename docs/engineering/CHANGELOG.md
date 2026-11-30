@@ -14,6 +14,25 @@ Entry template:
 
 ---
 
+## 2026-11-30 — Hardening pass: org hygiene, edge rate-gate, CI/security automation, gallery DAG, and UI token architecture
+
+**Why:** resolve high-priority audit items (`UI-01`, `UI-02`, `UI-04`, `ARCH-01`, `ARCH-03`, `ARCH-05`, `ARCH-06`, `ARCH-08`, and `P1` hygiene) so edge endpoints, vendor integrity, CI latency, module dependencies, and CSS/modal layering are mechanically guarded.
+
+**What changed:**
+
+- **Organization hygiene & pending retention migration (`9586bfb`):** moved `tools/verify-headers.mjs` → `tools/verify/verify-headers.mjs` (updated `package.json` and `tools/verify/verify_wiring.mjs`), moved `tools/review-sda-bri.md` and `tools/supabase-google-setup.md` → `docs/archive/`, removed 33 dead `tools/legacy/*` Python/HTML scripts and `tools/sheet0_pdf_extract.txt`, fixed `tools/verify/verify_pending_migrations.mjs` to expect `401`/`403` on anonymous `exhibit_reviews` reads, and added pending `db/migrations/031-retention-and-cleanup.sql` (540-day signed-in `exhibit_events` retention + drop unused `public.site_notices`).
+- **Edge rate-gate & middleware hardening (`105e73a`):** added dedicated `human_pass: [15, 60000]` bucket in `workers/exhibit-rate-gate/src/rate-gate.js`; added pre-DO/Turnstile `Origin` (`403`) and `Content-Type: application/json` (`415`) guards on `/__human-pass`, plus CSP/JSON `Content-Type` (`415`) and a 10 s per-isolate DB write throttle (`CSP_REPORT_GAP_MS = 10000`, isolated from `cap` alerts) on `/csp-report` in `functions/_middleware.js`; covered by `tests/unit/edge-hardening.test.mjs`.
+- **CI sharding, security workflow, vendor manifest, import guard & worker keep-alive (`48de991`, `4b7d584`):** 3-way sharded `test-browser` in `.github/workflows/ci.yml` (`tools/verify/run_browser_checks.mjs --shard=N/3`), added weekly SHA-pinned `.github/workflows/security-checks.yml`, added 21-file canonical LF SHA-256 `vendor/MANIFEST.json` + cross-platform `tests/unit/vendor-manifest.test.mjs`, added AST root-path import guard `tests/unit/import-paths.test.mjs`, added 15-min Supabase keep-alive `scheduled()` + `crons = ["*/15 * * * *"]` in `workers/exhibit-rate-gate/`, and added read-only `tools/security/verify_db_drift.mjs` (+ `tests/unit/worker-keepalive.test.mjs`).
+- **Gallery strict DAG (`e809876`):** extracted shared state into leaf `js/pages/gallery/gallery-state.js` (`133` lines), bringing `js/pages/gallery/gallery.js` to `762` lines and breaking all circular ES module imports in `js/pages/gallery/` (0 cycles, enforced by `tests/unit/gallery-dag.test.mjs`).
+- **UI token ladder, semantic reading themes & `SiteCore.layers` (`960e7d6`):** added centralized ascending `:root --z-*` tokens in `css/core/site.css` wired across overlay stylesheets with exact fallbacks, tokenized all 4 reading themes onto 14 `--th-*` custom properties in `css/pages/study/parts/20-themes-and-projection.css` (dropping `node tools/count_important.mjs` from `313` → `276` and site-wide comment-free `!important` to `546`), and exposed frozen LIFO Escape stack `SiteCore.layers` in `js/core/core.js` (+ `tests/unit/ui-architecture.test.mjs`).
+- **Documentation sync:** updated root briefs (`ARCHITECTURE.md`, `SECURITY_ARCHITECTURE.md`, `PERFORMANCE.md`, `UI.md`, `README.md`), engineering handbook (`01`, `03`–`07`, `README.md`, `important-inventory.md`, `CHANGELOG.md`), audit reports (`docs/audits/2026-11-29-friction-and-organization-audit.md`), and all five plain-English guides (`docs/simple-english/*.md`).
+
+**Handbook updated:** 01, 03, 04, 05, 06, 07, README, important-inventory.
+
+**Status:** committed on local `master` (`031-retention-and-cleanup.sql` pending SQL Editor apply; worker keep-alive pending Worker deploy).
+
+---
+
 ## 2026-11-29 — Documentation overhaul, plain-English briefs, and 5 JS monolith splits
 
 **Why:** root and handbook docs had drifted behind the 11-page layout, live Supabase migrations (`001`–`030`), and post-audit security/performance changes; five code files still bypassed `.oxlintrc.json`'s `max-lines: 800` ceiling.

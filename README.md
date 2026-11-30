@@ -19,7 +19,7 @@ Start here depending on what you need:
 | **Release asset pipeline, caching, WebGL & budgets** | [`PERFORMANCE.md`](PERFORMANCE.md) |
 | **Pages, CSS cascade, z-index ladder & a11y rules** | [`UI.md`](UI.md) |
 | **Deep-dive engineering handbook (chapters 01–07 + changelog)** | [`docs/engineering/README.md`](docs/engineering/README.md) |
-| **Database migrations & live production ledger (`001`–`030`)** | [`db/migrations/README.md`](db/migrations/README.md) |
+| **Database migrations & live production ledger (`001`–`031`)** | [`db/migrations/README.md`](db/migrations/README.md) |
 | **UI/architecture friction & file organization audit** | [`docs/audits/2026-11-29-friction-and-organization-audit.md`](docs/audits/2026-11-29-friction-and-organization-audit.md) |
 | **Plain-English versions of all core guides** | [`docs/simple-english/ARCHITECTURE.md`](docs/simple-english/ARCHITECTURE.md) |
 
@@ -55,8 +55,8 @@ Start here depending on what you need:
 ├── js/          (core/, features/, content/, pages/<page>/)   ES2024 browser modules (root-path imports only)
 ├── css/         (core/, features/, pages/<page>/)             Stylesheets (study uses 24 numbered cascade parts)
 ├── assets/, bible/, models/, vendor/               Media, Bible JSON corpus, Meshopt+WebP GLBs, pinned libs
-├── db/migrations/                                  Ordered SQL migrations (001–030, applied in Supabase)
-├── tests/unit/                                     Fast node:test suites (npm run test:unit)
+├── db/migrations/                                  Ordered SQL migrations (001–030 applied; 031 pending)
+├── tests/unit/                                     39 fast node:test suites (310 tests via npm run test:unit)
 ├── tools/                                          Deploy, CSS merge/minify, asset hashing, verify/*, security/*
 ├── docs/                                           engineering/, audits/, simple-english/, archive/
 ├── qa-e2e/                                         Standalone Playwright walkthrough harness
@@ -88,10 +88,10 @@ Run before opening a PR (CI runs `lint`, `test:unit`, `npm test`, and `test:brow
 
 ```bash
 npm run lint           # oxlint: complexity <= 44, max-lines <= 800, max-lines-per-function <= 100, no-undef
-npm run test:unit      # 33 node:test suites (structure, storage keys, middleware, audit & state tests)
-npm test               # 25 regression, CSP, header, quiz-integrity, build --check, and wiring checks
-npm run test:browser   # 37 Playwright browser checks (supports --only=verify_x.mjs)
-npm run test:security  # 23 penetration tests (not in CI — run manually on security-sensitive changes)
+npm run test:unit      # 39 node:test suites (310 tests: structure, storage keys, import paths, gallery DAG, vendor manifest, edge/UI hardening)
+npm test               # 28 regression, header, CSP, quiz-integrity, build --check, and wiring checks
+npm run test:browser   # 37 Playwright browser checks (supports --only=verify_x.mjs and --shard=N/M; 3-way sharded in CI)
+npm run test:security  # 23 penetration tests (runs weekly in security-checks.yml; also run locally on security changes)
 npm run smoke          # 22 live-site verification checks
 ```
 

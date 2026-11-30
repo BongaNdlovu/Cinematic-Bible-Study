@@ -1,6 +1,6 @@
 # 5. Performance
 
-**Last verified:** 29 November 2026 (full pass against `origin/master` `7e7a53a`; concise reference in [`PERFORMANCE.md`](../../PERFORMANCE.md))
+**Last verified:** 30 November 2026 (full pass against hardened local `master`; concise reference in [`PERFORMANCE.md`](../../PERFORMANCE.md))
 
 This chapter covers what keeps the site fast: caching, how files load, how the 3D scenes manage memory, and the size budgets that tests enforce.
 
@@ -28,9 +28,9 @@ This chapter covers what keeps the site fast: caching, how files load, how the 3
 
 It also updates the CSP hashes of any inline script whose text changed. `tools/verify/verify_hash_release.mjs` tests it.
 
-A file is hashed only after the files it references, so its name changes when they do. Files that reference each other in a cycle (the gallery's ES modules import `gallery.js` and `gallery.js` imports them) cannot be ordered, so they are hashed together, and since 16 November 2026 each one's hash also covers the text of every file in that batch. Without that, a change to one module would leave the others' names unchanged while their contents (the new import names) changed, and a browser holding the old copy under the one-year `immutable` cache would ask for files that no longer exist. `verify_hash_release.mjs` checks that a change anywhere in a cycle renames the whole cycle.
+A file is hashed only after the files it references, so its name changes when they do. As of 30 November 2026, `js/pages/gallery/` is a **strict DAG with zero import cycles** (shared state lives in the `gallery-state.js` leaf, enforced by `tests/unit/gallery-dag.test.mjs`). `tools/hash-release-assets.mjs` still retains joint cycle-hashing defensively, and `verify_hash_release.mjs` still tests that a change anywhere in a cycle renames the whole cycle.
 
-ES module imports between site files use root paths (`'/js/pages/gallery/tour.js'`): the tool rewrites references by their full path, so it would miss `./tour.js`.
+ES module imports between site files use root paths (`'/js/pages/gallery/tour.js'`): the tool rewrites references by their full path, so it would miss `./tour.js`. `tests/unit/import-paths.test.mjs` enforces this rule via an AST check across all of `js/`.
 
 ### CSS minification at deploy
 

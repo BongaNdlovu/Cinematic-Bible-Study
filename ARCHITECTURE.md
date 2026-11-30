@@ -15,10 +15,10 @@
 | **Product** | The Shelf of Daniel — guided 11-sitting historicist study of the Book of Daniel with an interactive Map of History, 3D Three.js artifact gallery, and learner accounts |
 | **Live URL** | `https://cinematic-bible-study-daniel.pages.dev` (Cloudflare Pages project `cinematic-bible-study-daniel`) |
 | **Supabase Project** | `ttlrspnfadmxkoyqvofh` ("Cinematic Bible Study", Postgres 17, `eu-west-1`, Free Plan) |
-| **Repo Base Audited** | `origin/master` at `7e7a53a` (includes 46-item audit PRs #59–#64 and PR #65) |
-| **Primary Stack** | Vanilla ES2024 JS (129 `.js` files + 1 JSON override), plain CSS + precompiled Tailwind for study (44 files), 11 static HTML pages, Three.js `0.181.2`, Leaflet, Supabase JS, Sentry Browser & Cloudflare SDKs, Cloudflare Pages Functions + Durable Object Worker, Python `server.py` (local dev) |
-| **Scale** | 11 HTML pages · 11 sittings (55 quiz questions) · 20 `public` Postgres tables (all RLS-enabled) · 30 SQL migrations · 33 unit test files · 25 `npm test` checks · 37 Playwright browser checks · 23 penetration tests |
-| **Last Verified** | 2026-11-29 (against repository code and live Supabase introspection) |
+| **Repo Base Audited** | Local `master` (2026-11-30 hardening pass on top of `origin/master` `eca299a`, 46-item audit PRs #59–#65, and 5 monolith splits) |
+| **Primary Stack** | Vanilla ES2024 JS (142 `.js` files + 1 JSON override), plain CSS + precompiled Tailwind for study (44 files), 11 static HTML pages, Three.js `0.181.2`, Leaflet, Supabase JS, Sentry Browser & Cloudflare SDKs, Cloudflare Pages Functions + Durable Object Worker (with 15-min keep-alive cron), Python `server.py` (local dev) |
+| **Scale** | 11 HTML pages · 11 sittings (55 quiz questions) · 20 `public` Postgres tables (all RLS-enabled) · 31 SQL migrations (`001`–`030` applied; `031` pending) · 39 unit test suites (310 tests) · 28 `npm test` checks · 37 Playwright browser checks (3-way sharded in CI) · 23 penetration tests |
+| **Last Verified** | 2026-11-30 (against repository code, `npm run lint`, `npm run test:unit`, `npm test`, and live Supabase introspection) |
 
 **Mental model in one paragraph:**
 There is **no application server** and **no JS bundler**. Pages, ES modules, CSS, JSON corpora, and Meshopt-compressed `.glb` models are served as static files from Cloudflare Pages (with deploy-time CSS merging, CSS minification, and content-hash fingerprinting). The browser is treated as untrusted and communicates directly with Supabase using the **publishable** key; every authorization, rate-limit, quiz-grading, certificate, and moderation boundary is enforced inside Postgres via Row-Level Security (RLS), `SECURITY DEFINER` RPCs, and triggers. Cloudflare Pages Functions (`functions/_middleware.js`) only runs on a narrow allow-list of edge endpoints (`/csp-report`, `/__rate`, `/__human-pass`) and a 404 wall around private repo paths — normal page views never invoke Functions.
@@ -48,10 +48,10 @@ Check this list **before** making any edit. Every item below is enforced by CI, 
    - `js/content/`: lesson/map/shelf data separated from UI rendering.
    - `js/pages/<page>/`, `css/pages/<page>/`: page-private code (`insights.html` maps to `dashboard`). **No page may load a file from another page's folder.**
    - Every page with its own scripts loads **exactly one** `<script type="module" src="js/pages/<page>/main.js">`.
-4. **Root-path ES module imports only:**
-   - Import site ES modules using leading-slash root paths (`import ... from '/js/pages/study/references.js'`), **never** relative paths (`'./references.js'`). `tools/hash-release-assets.mjs` rewrites fingerprinted URLs by full site path and will miss relative imports.
+4. **Root-path ES module imports only (enforced by `tests/unit/import-paths.test.mjs`):**
+   - Import site ES modules using leading-slash root paths (`import ... from '/js/pages/study/references.js'`), **never** relative paths (`'./references.js'`). `tools/hash-release-assets.mjs` rewrites fingerprinted URLs by full site path and will miss relative imports. An AST unit test fails CI on any relative import in `js/`.
 5. **No duplicate `SiteCore` helpers & no runtime `<style>` tags** (`tests/unit/structure.test.mjs`):
-   - Always delegate `escapeHtml`, `isLocalDevHost`, `currentUser`, `signedIn`, `authClient`, `focusableIn`, and `trapFocus` to `window.SiteCore` (`js/core/core.js`).
+   - Always delegate `escapeHtml`, `isLocalDevHost`, `currentUser`, `signedIn`, `authClient`, `focusableIn`, `trapFocus`, and `layers` (LIFO Escape stack) to `window.SiteCore` (`js/core/core.js`).
    - Never call `document.createElement('style')` or inject `<style>` blocks from JS; put CSS in stylesheets and pass dynamic values via CSS custom properties.
 6. **Lint ceilings (`.oxlintrc.json`, CI-blocking):**
    - `complexity <= 44` per function (never add `eslint-disable` / `oxlint-disable` for `complexity`).
@@ -88,7 +88,7 @@ flowchart LR
     subgraph CF["Cloudflare"]
         Pages["Cloudflare Pages Static CDN\n(HTML, fingerprinted JS/CSS/GLB/JSON,\n_headers CSP & cache rules)"]
         MW["Pages Functions Middleware\nfunctions/_middleware.js\n(_routes.json: /csp-report, /__rate,\n/__human-pass, private paths → 404)"]
-        DO["exhibit-rate-gate Worker\nDurable Object: ExhibitRateGate\n(per-IP 1-min fixed windows)"]
+        DO["exhibit-rate-gate Worker\nDurable Object: ExhibitRateGate\n(per-IP 1-min fixed windows)\n+ 15-min keep-alive Cron Trigger"]
         TS["Cloudflare Turnstile\n(guest-pass & Auth bot check)"]
         CFWA["Cloudflare Web Analytics\n(consent-gated beacon)"]
     end
@@ -117,10 +117,11 @@ flowchart LR
 - **Static assets & HTML pages** (`/`, `/study.html`, `/js/*`, `/css/*`, `/models/*`, `/bible/*`, `/assets/*`, `/vendor/*`): served directly by Cloudflare Pages CDN without invoking Functions.
 - **Private-path wall** (`/docs/*`, `/tools/*`, `/db/*`, `/tests/*`, `/backups/*`, `/workers/*`, `/functions/*`, `/qa/*`, `/originals/*`, `/_factcheck/*`, `/_mig/*`, `/README.md`, `/ARCHITECTURE.md`, `/package*.json`, `/server.py`, `/wrangler.toml`, `/.*`, etc.): routed to `functions/_middleware.js` which returns `404 Not Found` (`Cache-Control: no-store`), even though `tools/deploy-cloudflare-pages.ps1` already strips them from `.pages-deploy/`.
 - **Edge endpoints handled by `functions/_middleware.js`:**
-  - `POST /csp-report`: rate-limited (`10/min` per IP via `ExhibitRateGate` `report` bucket), parses only the violated directive name (up to 32 KB input, no PII/URLs logged), and logs via `exhibit_report_edge()` using `HUMAN_PASS_KEY`.
-  - `POST /__human-pass`: verifies Cloudflare Turnstile token (`action === "guest-pass"`, hostname match) using `TURNSTILE_SECRET`, validates up to 2 guest IDs (`^[A-Za-z0-9_-]{8,64}$`, never `edge-rate-limit`), and calls `exhibit_grant_human_pass(p_anon_ids, p_key)` with `HUMAN_PASS_KEY` to issue a 12-hour pass in `exhibit_human_passes`.
-  - `POST /__rate`: secret-protected proxy (`Authorization: Bearer <RATE_GATE_SECRET>`, constant-time `safeEqual`) forwarding IP/path checks to `ExhibitRateGate`. Returns `403` without the secret.
+  - `POST /csp-report`: rate-limited (`10/min` per IP via `ExhibitRateGate` `report` bucket), enforces a CSP/JSON `Content-Type` allow-list (`415 Unsupported Media Type` otherwise), throttles DB telemetry writes per isolate (`CSP_REPORT_GAP_MS = 10000`, isolated from `cap` rate-limit alerts), parses only the violated directive name (up to 32 KB input, no PII/URLs logged), and logs via `exhibit_report_edge()` using `HUMAN_PASS_KEY`.
+  - `POST /__human-pass`: rejects cross-origin `Origin` headers (`403`) and non-`application/json` `Content-Type` (`415`) before touching the Durable Object or Turnstile; rate-limited by dedicated `human_pass` bucket (`15/min` per IP); verifies Cloudflare Turnstile token (`action === "guest-pass"`, hostname match) using `TURNSTILE_SECRET`, validates up to 2 guest IDs (`^[A-Za-z0-9_-]{8,64}$`, never `edge-rate-limit`), and calls `exhibit_grant_human_pass(p_anon_ids, p_key)` with `HUMAN_PASS_KEY` to issue a 12-hour pass in `exhibit_human_passes`.
+  - `POST /__rate`: secret-protected proxy (`Authorization: Bearer <RATE_GATE_SECRET>`, constant-time `safeEqual`) forwarding IP/path checks to `ExhibitRateGate` (`240/min` `all` bucket). Returns `403` without the secret; retained for active smoke/rate-gate/penetration probes.
   - **Fail-open vs. fail-closed on gate outage:** GET/HEAD page reads fail open; non-GET writes (`/csp-report`, `/__human-pass`, `/__rate`) return `503 Service Unavailable`. Outages report at most 1 `limit_unavailable` event per minute per isolate.
+- **Worker keep-alive cron (`workers/exhibit-rate-gate/`):** `scheduled()` runs every 15 minutes (`crons = ["*/15 * * * *"]` in `workers/exhibit-rate-gate/wrangler.toml`) and calls `exhibit_public_review_count` with the publishable key to keep Supabase Free tier awake independently of GitHub's 60-day scheduled-workflow pause.
 
 ---
 
@@ -155,7 +156,7 @@ flowchart LR
 │       ├── index/            3D bookshelf (shelf.js, shelf-helpers.js, home.js)
 │       ├── study/            study-app.js + ~28 ES modules + diagrams/ (7 renderers)
 │       ├── map/              Leaflet engine (map.js, map-render.js, map-dom.js, globe.js)
-│       ├── gallery/          Three.js gallery (gallery.js + 10 modules; intentional circular cycle)
+│       ├── gallery/          Three.js gallery (gallery.js + gallery-state.js leaf + 15 modules; strict DAG, 0 cycles)
 │       ├── account/          account.js, mfa.js
 │       ├── dashboard/        insights.html logic (dashboard.js, dashboard-data.js, sid-report.js)
 │       ├── reviews/          main.js entry
@@ -165,13 +166,13 @@ flowchart LR
 ├── assets/                   Images, shelf covers (pre-hashed), hall backdrops, audio, thumbnails
 ├── bible/                    kjv.json, strongs-daniel.json, sheet-passages.json (lazy-loaded)
 ├── models/                   Meshopt + WebP compressed .glb models (models/originals/ gitignored)
-├── vendor/                   Pinned third-party libs (three .min.js, leaflet, supabase, sentry)
-├── db/migrations/            001–030 numbered SQL scripts + README.md (never deployed)
-├── tests/unit/               33 node:test suites (npm run test:unit)
-├── tools/                    Deploy, CSS merge/minify, asset hashing, verify/*, security/*, smoke
-├── docs/                     engineering/ (7 handbook chapters + CHANGELOG) and archive/
+├── vendor/                   21 pinned third-party files + MANIFEST.json (canonical LF SHA-256 verified in CI)
+├── db/migrations/            001–031 numbered SQL scripts + README.md (001–030 applied; 031 pending; never deployed)
+├── tests/unit/               39 node:test suites (310 tests via npm run test:unit)
+├── tools/                    Deploy, CSS merge/minify, asset hashing, verify/* (incl. verify-headers.mjs), security/* (incl. verify_db_drift.mjs), smoke
+├── docs/                     engineering/ (7 handbook chapters + CHANGELOG), audits/, simple-english/, archive/
 ├── _mig/ & _factcheck/       Diagram build inputs & audit research (never deployed)
-└── .github/workflows/        ci.yml, health.yml (15-min smoke), db-backup.yml (weekly AES-256)
+└── .github/workflows/        ci.yml (3-shard test-browser), security-checks.yml (weekly), health.yml, db-backup.yml
 ```
 
 ### Never-Deployed Paths
@@ -205,14 +206,14 @@ Every page except `privacy.html`, `terms.html`, and `shelf.html` loads:
 ### Study Page Module Architecture & Z-Index Ladder
 - `js/pages/study/study-app.js` imports ~28 feature ES modules (`story.js`, `quiz.js`, `read-along.js`, `focus-timer.js`, `reading-settings.js`, `references.js`, `horizon.js`, `sitting-map.js`, `sitting-guide.js`, `lesson-connect.js`, `toc.js`, `strongs.js`, `study-guide.js`, `scroll-place.js`, `sheet-book.js`, `instruments.js`, `spine.js`, `read-meter.js`, `diagrams/*`). Feature modules must contain declarations only (no load-time reads of peer modules); shared mutable state uses explicit setters.
 - Lazy-loaded on demand: `js/content/sheets/sheet-N.js`, `certificate.js`, `mindmap.js`, `weather-scene.js` (only created when Atmosphere drawer opens, focus timer starts, or preset is picked), `bible/kjv.json`, `bible/strongs-daniel.json`, and per-sitting audio cue JSON.
-- **UI Z-Index Stack** (new overlays must fit this ladder):
-  - `72` — Survey/insight prompt cards (`body > .insight-card`)
-  - `180` — Full-screen diagrams & mind maps (`.mm.is-full`, `.chain.is-full` — use `position: fixed; inset: 0`, NOT the browser Fullscreen API, so Escape stays in app layer order)
-  - `220` — Story reader (`.story-read`)
-  - `240` — Reference panel opened from full-screen layer (`html.dfx-cite-open .sheet-verify`)
-  - `260` — Glossary/Strong's term page (`.term-page-overlay`)
+- **UI Z-Index Stack** (centralized ascending `:root --z-*` ladder in `css/core/site.css`, verified by `tests/unit/ui-architecture.test.mjs`; new overlays must use these tokens):
+  - `72` — Survey/insight prompt cards (`body > .insight-card`, above `--z-card: 70`)
+  - `180` — Full-screen diagrams & mind maps (`--z-fullscreen`; `.mm.is-full`, `.chain.is-full` — use `position: fixed; inset: 0`, NOT the browser Fullscreen API, so Escape stays in app layer order)
+  - `220` — Story reader (`--z-story`; `.story-read`)
+  - `240` — Reference panel opened from full-screen layer (`--z-verify`; `html.dfx-cite-open .sheet-verify`)
+  - `260` — Glossary/Strong's term page (`--z-term-overlay`; `.term-page-overlay`)
   - *Note:* Book reader's Full Screen button is the sole user of `document.documentElement.requestFullscreen()` (never a child element, so body-mounted dialogs remain visible).
-- **Async UI Discipline:** Guard every async callback with a generation/ticket counter so late server replies never mutate a screen the reader has left; every modal traps focus via `SiteCore.trapFocus()` and handles only top-layer `Escape`.
+- **Async UI Discipline & Layer Stack:** Guard every async callback with a generation/ticket counter so late server replies never mutate a screen the reader has left; every modal traps focus via `SiteCore.trapFocus()` and can register with the shared frozen `SiteCore.layers` LIFO Escape stack (`push`, `pop`, `top`, `has`, `handleEscape` in `js/core/core.js`).
 
 ---
 
@@ -295,22 +296,23 @@ All **20 tables** in `public` have RLS enabled (`relrowsecurity = true`). Tables
 | `exhibit_edge_keys` | 0 (functions only) | SHA-256 hash of `HUMAN_PASS_KEY` (`name = 'human_pass'`) |
 | `exhibit_password_failures` | 0 (functions only) | Backing table for `hook_password_verification_attempt` (`supabase_auth_admin` only) |
 | `exhibit_migrations` | 0 (functions only) | One-off backfill marker (`quiz_passes_backfill`) |
-| `site_notices` | 4 legacy policies | **Unused by any code in this repo** (legacy table; left untouched) |
+| `site_notices` | 4 legacy policies | **Unused by any code in this repo** (pending removal via `031-retention-and-cleanup.sql`) |
 
 ### Key RPCs & Scheduled Jobs
-- **`anon` + `authenticated` callable:** `exhibit_public_reviews(int)`, `exhibit_public_review_count()` (also used as 15-min keep-alive).
+- **`anon` + `authenticated` callable:** `exhibit_public_reviews(int)`, `exhibit_public_review_count()` (also used as 15-min keep-alive by both Cloudflare Worker `scheduled()` and `health.yml`).
 - **`anon`-only (edge-key protected):** `exhibit_grant_human_pass(text[], text)`, `exhibit_report_edge(text, text, int, text)`.
 - **`authenticated` callable:** `save_exhibit_progress(bigint, jsonb)` (`SECURITY INVOKER`), `verify_quiz_answer(int, int, int)`, `issue_exhibit_certificate(text)`, `exhibit_delete_my_account()`, `exhibit_notice_receipt_set(uuid, bool, bool)`, `exhibit_help_mine()`, `exhibit_help_thread(uuid)`, `exhibit_help_reply(uuid, text)`, `exhibit_help_seen(uuid)`, `is_review_moderator()`, `exhibit_shows_authenticator()`, plus moderator-gated `exhibit_help_inbox()`, `exhibit_graduates()`, `exhibit_participation(timestamptz, timestamptz)`.
 - **`pg_cron` jobs:**
-  - `exhibit-prune-anon` (`17 3 * * *`): deletes unsigned events > 90 days (caps total unsigned events at 200k), `rate_limited` events > 7 days, unsigned surveys > 180 days.
+  - `exhibit-prune-anon` (`17 3 * * *`): deletes unsigned events > 90 days (caps total unsigned events at 200k), `rate_limited` events > 7 days, unsigned surveys > 180 days; pending migration `031-retention-and-cleanup.sql` extends this to prune signed-in `exhibit_events` > 540 days as well.
   - `exhibit-prune-test-rows` (`23 * * * *`): removes unsigned `pen_probe` / `live_insert_probe` rows left by test harnesses.
 
-### Migrations (`db/migrations/001`–`030`)
-Migrations are run manually in the Supabase SQL Editor (nothing applies them automatically):
+### Migrations (`db/migrations/001`–`031`)
+Migrations are run manually in the Supabase SQL Editor (nothing applies them automatically; `tools/security/verify_db_drift.mjs` checks live RLS/trigger/policy drift when `SUPABASE_DB_URL` is set):
 - `001`–`028`: Applied in production (`008` is a rollback-only observation script; `011` is a legacy bundle — do not re-run).
 - `019-account-deletion.sql`: Re-applied and verified 2026-11-29 (restored `exhibit_help_before_delete()` self-deletion bypass).
 - `029-audit-fixes-2026-11.sql`: Applied and verified 2026-11-29 (all 55 `exhibit_quiz_keys` rows byte-for-byte verified, `verify_quiz_answer`, `exhibit_report_edge`, `exhibit_reviews_force_pending` `search_path`, `exhibit_notices_author_idx`, consolidated initplan RLS policies, tightened function grants).
 - `030-drop-edge-rate-limit-bypass.sql`: Applied and verified 2026-11-29 after PR #64 (`46303581706`) deployed updated `functions/_middleware.js` — removed the legacy `anon_id = 'edge-rate-limit'` bypass from `exhibit_require_human_pass()`.
+- `031-retention-and-cleanup.sql`: **Pending** (authored 2026-11-30; ready to run in Supabase SQL Editor — preserves all `017-anon-retention.sql` rules, adds 540-day signed-in event retention, and drops confirmed-unused `public.site_notices`).
 
 ---
 
@@ -325,7 +327,7 @@ Migrations are run manually in the Supabase SQL Editor (nothing applies them aut
   2. Clean copy to `.pages-deploy/` with strict exclusion assertions
   3. `tools/merge-release-css.mjs` — merges unbroken runs of local `<link rel="stylesheet">` per page into `css/bundles/<page>-<n>.css` (reduces study page from 35 stylesheet requests to 3)
   4. `tools/minify-release-css.mjs` — PostCSS minification
-  5. `tools/hash-release-assets.mjs` — 12-char content hashes for models, bible JSON, vendor libs, CSS, and JS; hashes circular-import cycles (gallery ES modules) together using combined text so cache invalidation never breaks; updates inline-script CSP hashes if changed
+  5. `tools/hash-release-assets.mjs` — 12-char content hashes for models, bible JSON, vendor libs, CSS, and JS in dependency order (`js/pages/gallery/` is now a strict DAG with zero cycles via `gallery-state.js`; joint cycle hashing remains supported defensively); updates inline-script CSP hashes if changed
   6. `npx wrangler pages deploy .pages-deploy --project-name=cinematic-bible-study-daniel --branch=main`
 - **3D & WebGL memory discipline:**
   - Models are Meshopt + WebP compressed (`npm run compress*` from gitignored `models/originals/`).
@@ -363,21 +365,25 @@ python server.py --no-browser
 
 # Fast verification (run on every change)
 npm run lint           # oxlint (complexity <= 44, max-lines <= 800, no-undef)
-npm run test:unit      # 33 node:test unit suites (structure, storage keys, middleware, audit tests)
-npm test               # 25 verify scripts (headers, CSP, syncs, quiz integrity, pages deny, wiring, build --check)
+npm run test:unit      # 39 node:test unit suites (310 tests: structure, storage keys, import paths, gallery DAG, vendor manifest, edge hardening, UI architecture, audit tests)
+npm test               # 28 regression scripts (tools/verify/verify-headers.mjs, CSP, syncs, quiz integrity, pages deny, wiring, build --check)
 
 # Full browser & security verification
-npm run test:browser   # 37 Playwright checks via tools/verify/run_browser_checks.mjs (--only=verify_x.mjs)
-npm run test:security  # 23 penetration tests (not run in CI; run on security changes)
+npm run test:browser   # 37 Playwright checks via tools/verify/run_browser_checks.mjs (--only=verify_x.mjs, --shard=N/M)
+npm run test:security  # 23 penetration tests (also runs weekly in security-checks.yml; run locally on security changes)
 npm run smoke          # 22 live-site checks against https://cinematic-bible-study-daniel.pages.dev
+
+# Optional read-only live DB schema drift check (requires SUPABASE_DB_URL)
+node tools/security/verify_db_drift.mjs
 
 # Rollback production Cloudflare Pages deployment
 npm run rollback
 ```
 
 ### GitHub Actions Workflows (all third-party Actions SHA-pinned)
-- **`.github/workflows/ci.yml`:** Runs `test` + `test-browser` on every push/PR. On `push` to `master` only: `deploy` (`windows-latest`, `production` env) → `smoke` (after 30 s edge wait) → `alert` (`tools/ci/alert.mjs` opens/closes GitHub alert issues).
-- **`.github/workflows/health.yml`:** Runs `node tools/smoke.mjs` every 15 minutes (doubles as Supabase Free-tier keep-alive via `exhibit_public_review_count`).
+- **`.github/workflows/ci.yml`:** Runs `test` + 3-way sharded `test-browser` (`matrix.shard: [1, 2, 3]` via `--shard=N/3`) on every push/PR. On `push` to `master` only: `deploy` (`windows-latest`, `production` env) → `smoke` (after 30 s edge wait) → `alert` (`tools/ci/alert.mjs` opens/closes GitHub alert issues).
+- **`.github/workflows/security-checks.yml`:** Runs `npm run test:security` every Monday at 04:00 UTC and via manual `workflow_dispatch`.
+- **`.github/workflows/health.yml`:** Runs `node tools/smoke.mjs` every 15 minutes (redundant alongside the Cloudflare Workers 15-min keep-alive cron).
 - **`.github/workflows/db-backup.yml`:** Runs every Sunday 03:00 UTC (`pg_dump` of `public` schema + `auth.users` & `auth.identities`, AES-256 GPG-encrypted, 90-day artifact retention; shreds unencrypted files on runner).
 
 ---
@@ -386,13 +392,12 @@ npm run rollback
 
 | Severity | Item | Detail & Mitigation |
 |---|---|---|
-| 🔴 High | **Manual SQL migrations cause silent drift** | `db/migrations/*.sql` are run by hand in the SQL Editor; `019` and `010` previously drifted from git. Always audit live DB objects after changes, or automate migration checks in CI using `SUPABASE_DB_URL`. |
-| 🟡 Watch | **60-day GitHub scheduled workflow pause** | Public repos with 60 days of no commits have `health.yml` and `db-backup.yml` auto-disabled by GitHub, which would let Supabase Free tier pause after 7 days of inactivity. |
-| 🟡 Watch | **`test-browser` duration & CI timing sensitivity** | Software WebGL on GitHub runners takes ~40–50 min. In new Playwright checks, wait on `domcontentloaded` + concrete DOM state rather than `load` (which waits on 7 external Google Fonts requests). |
-| 🟡 Watch | **`npm run test:security` is not in CI** | Run it manually whenever touching auth, CSP, middleware, RLS, or quiz files. |
-| 🟡 Watch | **Legacy unused objects** | `public.site_notices` (unused table with 4 legacy RLS policies in Supabase) and `/__rate` proxy (no caller in this repo) remain; confirm ownership before removing. |
-| 🟡 Watch | **Stale probe script** | `tools/verify/verify_pending_migrations.mjs` still asserts `exhibit_reviews` returns HTTP 200 to `anon`, though `015-reviews-privacy.sql` intentionally revoked `anon` `SELECT` (HTTP 401). |
-| 🟢 Healthy | **Static + RLS + SHA-pinned CI posture** | Zero secrets in client bundle, 100% RLS across all 20 tables, server-side quiz grading with scrubbed diagnostics/explanations, Turnstile human pass on guest writes, encrypted weekly backups. |
+| 🟡 Watch | **Manual SQL migrations (drift check added)** | `db/migrations/*.sql` are still applied by hand in the Supabase SQL Editor (`031-retention-and-cleanup.sql` is pending). Run `node tools/security/verify_db_drift.mjs` (with `SUPABASE_DB_URL`) to audit live RLS/policies/triggers automatically. |
+| 🟡 Watch | **60-day GitHub scheduled workflow pause (keep-alive mitigated)** | Public repos with 60 days of no commits have `health.yml`, `security-checks.yml`, and `db-backup.yml` auto-disabled by GitHub. Supabase keep-alive is now backed by the Cloudflare Workers Cron Trigger (`*/15 * * * *` in `workers/exhibit-rate-gate/wrangler.toml`, immune to GitHub's pause — deploy the worker to activate), while weekly backups still depend on GitHub Actions remaining enabled. |
+| 🟡 Watch | **`test-browser` CI timing sensitivity** | `test-browser` is now 3-way sharded in `ci.yml` (`--shard=1/3..3/3`) to cut wall-clock latency on software WebGL runners. In new Playwright checks, wait on `domcontentloaded` + concrete DOM state rather than `load` (which waits on 7 external Google Fonts requests). |
+| 🟢 Mitigated | **`npm run test:security` coverage** | Runs weekly (Monday 04:00 UTC) and on demand via `.github/workflows/security-checks.yml`; still run it locally before merging security changes. |
+| 🟢 Mitigated | **Legacy surfaces & probes** | `tools/verify/verify_pending_migrations.mjs` now expects `401`/`403` on `exhibit_reviews`; `031-retention-and-cleanup.sql` is ready to drop unused `public.site_notices`; `/__rate` is intentionally retained for active smoke/rate-gate/penetration probes. |
+| 🟢 Healthy | **Static + RLS + SHA-pinned CI + Vendor Manifest posture** | Zero secrets in client bundle, 21 runtime vendor files SHA-256 verified via `vendor/MANIFEST.json`, strict DAG in `js/pages/gallery/`, root-path import AST guard, 100% RLS across all 20 tables, server-side quiz grading with scrubbed diagnostics/explanations, Turnstile human pass (`15/min` + `Origin`/`Content-Type` guards), encrypted weekly backups. |
 
 ---
 

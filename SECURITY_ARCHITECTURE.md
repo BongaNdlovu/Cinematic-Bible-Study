@@ -4,7 +4,7 @@
 >
 > **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`PERFORMANCE.md`](PERFORMANCE.md) · [`UI.md`](UI.md) · Deep dive: [`docs/engineering/04-security.md`](docs/engineering/04-security.md)
 
-**Last verified:** 2026-11-29 (against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, and `030`).
+**Last verified:** 2026-11-30 (against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`, with `031` pending).
 
 ---
 
@@ -76,16 +76,17 @@ Applied to `/*` by Cloudflare Pages:
 ### Layer 3 — Edge Rate Limiting & Edge Reporting
 - `workers/exhibit-rate-gate/src/rate-gate.js` implements fixed 1-minute per-IP buckets in Durable Object `ExhibitRateGate`:
   - `report` (`/csp-report`): **10/min** per IP
+  - `human_pass` (`/__human-pass`): **15/min** per IP (dedicated bucket so Turnstile verification & DB grants cannot ride the general `240/min` cap)
   - `account` (`/account`, `/account.html`): **120/min** per IP *(unused for static page views while pages stay outside `_routes.json`)*
-  - `all` (other non-static paths, e.g., `/__human-pass`, `/__rate`): **240/min** per IP
-- `POST /__rate` requires `Authorization: Bearer <RATE_GATE_SECRET>` compared in constant time (`safeEqual`); returns `403` otherwise.
-- `POST /csp-report` parses only the violated directive name (capped at 32 KB, stripped to `[a-zA-Z0-9-]`, max 40 chars — no blocked URLs or query parameters stored) and reports via `public.exhibit_report_edge(p_page, p_reason, p_ms, p_key)` using `HUMAN_PASS_KEY`.
+  - `all` (other non-static paths, e.g., `/__rate`): **240/min** per IP
+- `POST /__rate` requires `Authorization: Bearer <RATE_GATE_SECRET>` compared in constant time (`safeEqual`); returns `403` otherwise. Retained intentionally for active smoke, rate-gate, and penetration probes.
+- `POST /csp-report` enforces a CSP/JSON `Content-Type` allow-list (`415 Unsupported Media Type` otherwise), throttles DB writes per isolate (`CSP_REPORT_GAP_MS = 10000`, isolated from rate-limit `cap` alerts so noisy CSP floods never silence rate-limit telemetry), parses only the violated directive name (capped at 32 KB, stripped to `[a-zA-Z0-9-]`, max 40 chars — no blocked URLs or query parameters stored), and reports via `public.exhibit_report_edge(p_page, p_reason, p_ms, p_key)` using `HUMAN_PASS_KEY`.
 - On gate outage: `GET`/`HEAD` fail open; non-`GET` writes return `503 Service Unavailable`; `limit_unavailable` reports are throttled to at most 1/min per isolate.
 
 ### Layer 4 — Guest Human Pass (Anti-Spam on Anonymous Writes)
 - Guests writing to `exhibit_events` or `exhibit_surveys` must hold an active 12-hour pass in `public.exhibit_human_passes`:
   1. `js/core/human-pass.js` runs Cloudflare Turnstile (`action: "guest-pass"`, managed mode).
-  2. `POST /__human-pass` (`functions/_middleware.js`) checks rate limit, verifies Turnstile with `TURNSTILE_SECRET` (requiring `success === true`, `action === "guest-pass"`, and exact `hostname` match), validates 1–2 guest IDs (`^[A-Za-z0-9_-]{8,64}$`, never `'edge-rate-limit'`), and calls `public.exhibit_grant_human_pass(p_anon_ids, p_key)` with `HUMAN_PASS_KEY`.
+  2. `POST /__human-pass` (`functions/_middleware.js`) validates `Origin` (rejects cross-origin `Origin` headers with `403`) and `Content-Type: application/json` (`415`) **before** touching the Durable Object or Turnstile; enforces the dedicated `human_pass` rate limit (`15/min` per IP); verifies Turnstile with `TURNSTILE_SECRET` (requiring `success === true`, `action === "guest-pass"`, and exact `hostname` match); validates 1–2 guest IDs (`^[A-Za-z0-9_-]{8,64}$`, never `'edge-rate-limit'`); and calls `public.exhibit_grant_human_pass(p_anon_ids, p_key)` with `HUMAN_PASS_KEY`.
   3. `exhibit_require_human_pass()` `BEFORE INSERT` triggers on `exhibit_events` and `exhibit_surveys` allow only: (a) authenticated rows (`new.user_id is not null`), (b) transaction-local `exhibit.edge_report = '1'` set exclusively inside `exhibit_report_edge()`, or (c) an unexpired `exhibit_human_passes` row. Everything else fails with `human_check` (`P0001`). *(Legacy unauthenticated `edge-rate-limit` bypass was removed by migration `030` on 2026-11-29.)*
 
 ### Layer 5 — Authentication, MFA & Session Hygiene
@@ -108,11 +109,12 @@ Applied to `/*` by Cloudflare Pages:
   - `exhibit_progress` & `exhibit_study_data`: `1 update / 6 s` per row; progress JSON `<= 64 KB`, cert name `<= 120`, cohort `<= 200`, notes `<= 1.2 MB`, bookmarks `<= 64 KB`.
   - `exhibit_reviews`: `3 inserts/day`, `20 edits/day` (non-mod edits forced back to `approved = false`).
   - `exhibit_profiles`: `30 writes/hr`. `verify_quiz_answer`: `60 checks/min`. `exhibit_help_notes`: `3/day`; `exhibit_help_replies`: `20/day` reader / `200/day` mod. `exhibit_certificates`: `5/day`.
-- **Automated retention (`pg_cron`):** `exhibit_prune_anon()` (`17 3 * * *`: unsigned events > 90 d or > 200k cap, `rate_limited` > 7 d, unsigned surveys > 180 d) and `exhibit_prune_test_rows()` (`23 * * * *`).
+- **Automated retention (`pg_cron`):** `exhibit_prune_anon()` (`17 3 * * *`: unsigned events > 90 d or > 200k cap, `rate_limited` > 7 d, unsigned surveys > 180 d; pending migration `031-retention-and-cleanup.sql` adds 540-day signed-in event retention and drops confirmed-unused `public.site_notices`) and `exhibit_prune_test_rows()` (`23 * * * *`).
 
-### Layer 7 — Local Dev, CI Supply Chain & Encrypted Backups
+### Layer 7 — Local Dev, Vendor Integrity, CI Supply Chain & Encrypted Backups
 - **Local server (`server.py`):** Binds `127.0.0.1` only, validates `Host` header against `127.0.0.1`/`localhost` (blocks DNS rebinding), allow-lists file extensions (refuses extensionless files like `_headers`, dotfiles, and traversal).
-- **CI & supply chain (`tests/unit/supply-chain.test.mjs`):** All GitHub Actions pinned to 40-char commit SHAs; `persist-credentials: false`; default `contents: read`; `.npmrc` sets `ignore-scripts=true`; Dependabot uses a 7-day release cooldown; production deploys require `production` environment on `master` push after `test` + `test-browser`.
+- **Vendor asset integrity (`vendor/MANIFEST.json`):** All **21** shipped runtime files under `vendor/` are pinned with package, version, and canonical LF SHA-256 digests verified on every CI run by `tests/unit/vendor-manifest.test.mjs`.
+- **CI & supply chain (`tests/unit/supply-chain.test.mjs`, `tests/unit/worker-keepalive.test.mjs`):** All GitHub Actions (including `.github/workflows/security-checks.yml`) are pinned to 40-char commit SHAs; `persist-credentials: false`; default `contents: read`; `.npmrc` sets `ignore-scripts=true`; Dependabot uses a 7-day release cooldown; production deploys require `production` environment on `master` push after `test` + 3-shard `test-browser`.
 - **Encrypted backups (`.github/workflows/db-backup.yml`):** Weekly Sunday 03:00 UTC `pg_dump` of `public` + `auth.users` + `auth.identities`, AES-256 GPG-encrypted with `BACKUP_PASSPHRASE`, plaintext shredded on runner before uploading artifact (required because this repository is public).
 
 ---
@@ -121,8 +123,9 @@ Applied to `/*` by Cloudflare Pages:
 
 | Suite / Command | Scope | In CI? |
 |---|---|---|
-| `npm run test:security` (`tools/security/run_penetration_audit.mjs`) | **23 attack checks (`PT-01`–`PT-23`)**: edge caps, spoofing, `/__rate`, hidden paths, scrubbed quiz keys, fail-closed grading, XSS/CSV export safety, dev-server traversal, live RLS & human-pass enforcement | **No** — run manually on every security change |
-| `npm test` (security subset) | `verify-headers.mjs`, `verify_csp_hashes.mjs`, `verify_csp_policy.mjs`, `verify_pages_deny.mjs`, `verify_quiz_integrity.mjs`, `verify_ratelimit.mjs`, `verify_rate_gate.mjs`, `verify_desk.mjs`, `verify_reviews.mjs`, `verify_certificates.mjs`, `verify_moderator_ui.mjs` | **Yes** |
-| `npm run test:unit` (security subset) | `middleware.test.mjs`, `human-pass.test.mjs`, `storage-keys.test.mjs`, `supply-chain.test.mjs`, `audit-fixes-2026-11-29-core.test.mjs` | **Yes** |
+| `npm run test:security` (`tools/security/run_penetration_audit.mjs`) | **23 attack checks (`PT-01`–`PT-23`)**: edge caps, spoofing, `/__rate`, hidden paths, scrubbed quiz keys, fail-closed grading, XSS/CSV export safety, dev-server traversal, live RLS & human-pass enforcement | **Yes (weekly Monday 04:00 UTC + `workflow_dispatch` via `.github/workflows/security-checks.yml`)** — also run locally on security changes |
+| `node tools/security/verify_db_drift.mjs` | Read-only live Postgres RLS, policy, trigger, and `search_path` drift detector (exits gracefully when `SUPABASE_DB_URL` is unset) | Unit-tested in CI (`worker-keepalive.test.mjs`); run with `SUPABASE_DB_URL` against live DB |
+| `npm test` (security subset) | `tools/verify/verify-headers.mjs`, `verify_csp_hashes.mjs`, `verify_csp_policy.mjs`, `verify_pages_deny.mjs`, `verify_quiz_integrity.mjs`, `verify_ratelimit.mjs`, `verify_rate_gate.mjs`, `verify_desk.mjs`, `verify_reviews.mjs`, `verify_certificates.mjs`, `verify_moderator_ui.mjs` | **Yes** |
+| `npm run test:unit` (security subset) | `middleware.test.mjs`, `edge-hardening.test.mjs`, `human-pass.test.mjs`, `storage-keys.test.mjs`, `supply-chain.test.mjs`, `vendor-manifest.test.mjs`, `import-paths.test.mjs`, `audit-fixes-2026-11-29-core.test.mjs` | **Yes** |
 | `node tools/smoke.mjs` | Live security headers, 7 private paths → `404`, `/__rate` → `403`, Auth health, DB read | **Yes** (post-deploy & every 15 min) |
 | Supabase `get_advisors(security)` | Post-`029`/`030`: `0` mutable `search_path` warnings; only the 4 intentional `anon` RPCs; `auth_leaked_password_protection` warning is moot while password auth is disabled | Manual / MCP |

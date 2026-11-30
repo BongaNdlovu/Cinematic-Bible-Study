@@ -1,6 +1,6 @@
 # 1. Overview
 
-**Last verified:** 29 November 2026 (`origin/master` at `7e7a53a` + live Supabase `ttlrspnfadmxkoyqvofh`)
+**Last verified:** 30 November 2026 (hardened local `master` + live Supabase `ttlrspnfadmxkoyqvofh`)
 
 ## What the site is for
 
@@ -46,18 +46,18 @@ The site credits Fanelesibonge Ndlovu as its creator (`index.html` footer).
 | Not found | `404.html` | Everyone |
 | Old shelf link | `shelf.html` | Redirects to `index.html` |
 
-## Current state (29 November 2026)
+## Current state (30 November 2026)
 
-- The 46-item audit fixes (PRs #59–#65) and migrations `001`–`030` (including re-applied `019`, `029`, and `030`) are live and verified against production (`origin/master` `7e7a53a`, smoke test 22/22 passing). See [`docs/audits/2026-11-29-audit-verification.md`](../audits/2026-11-29-audit-verification.md) and [`docs/audits/2026-11-29-friction-and-organization-audit.md`](../audits/2026-11-29-friction-and-organization-audit.md).
-- Verification posture: `oxlint` clean (`complexity <= 44`, `max-lines <= 800`, `max-lines-per-function <= 100`), `npm run test:unit` 283/283 passing, `npm test` 25/25 regression checks passing, `npm run test:browser` 37/37 Playwright checks in CI (0 quarantined), and `npm run test:security` 23/23 penetration checks.
+- The 46-item audit fixes (PRs #59–#65), migrations `001`–`030` (including re-applied `019`, `029`, and `030`), 5 code monolith splits, and the 30 November hardening pass (org hygiene, edge rate-gate/`__human-pass`/`/csp-report` hardening, CI 3-way browser sharding + `security-checks.yml` + `vendor/MANIFEST.json` + worker keep-alive cron, gallery DAG via `gallery-state.js`, and UI `--z-*`/`--th-*`/`SiteCore.layers`) are verified locally (`031-retention-and-cleanup.sql` pending SQL Editor apply). See [`docs/audits/2026-11-29-audit-verification.md`](../audits/2026-11-29-audit-verification.md) and [`docs/audits/2026-11-29-friction-and-organization-audit.md`](../audits/2026-11-29-friction-and-organization-audit.md).
+- Verification posture: `oxlint` clean (`complexity <= 44`, `max-lines <= 800`, `max-lines-per-function <= 100`), `npm run test:unit` 310/310 passing (39 suites), `npm test` 28/28 regression checks passing, `npm run test:browser` 37/37 Playwright checks in CI (3-way sharded, 0 quarantined), and `npm run test:security` 23/23 penetration checks (weekly in `security-checks.yml`).
 - Live database (`ttlrspnfadmxkoyqvofh`, Postgres 17): all **20 tables** in `public` have row-level security enabled (`relrowsecurity = true`); all 55 `exhibit_quiz_keys` rows verified byte-for-byte; all `exhibit_*` security and performance advisors cleared.
 
 ### Open questions
 
 | Question | Status |
 |---|---|
-| The live database has a `site_notices` table that no code in this repo uses. Where did it come from, and is it still needed? | Not checked |
-| No code in this repo calls the `/__rate` proxy. The smoke test only checks that it refuses callers without the secret. Who is meant to call it? | Not checked |
+| The live database has a `site_notices` table that no code in this repo uses. | Confirmed unused; `db/migrations/031-retention-and-cleanup.sql` is ready to drop it in the Supabase SQL Editor. |
+| Who calls the `/__rate` proxy? | Intentionally retained for active smoke, rate-gate, and penetration probes (`smoke.mjs`, `verify_rate_gate.mjs`, `run_penetration_audit.mjs`). |
 | A comment pass found that the `inert` attributes set when a diagram goes full screen (`js/pages/study/study-app.js`, `wireDiagramFullscreen`) may be redundant, because CSS already hides those elements. | Not checked |
 
 ### Known issues

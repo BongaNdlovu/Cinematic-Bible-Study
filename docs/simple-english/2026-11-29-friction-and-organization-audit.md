@@ -6,17 +6,17 @@
 >
 > **Full technical report:** [`docs/audits/2026-11-29-friction-and-organization-audit.md`](../audits/2026-11-29-friction-and-organization-audit.md)
 
-**Date:** 2026-11-29  
-**Status:** Audit complete — **all outdated docs have now been refreshed** and **all 5 giant code files have been split below 800 lines** on `docs/architecture-guide` (marked below). Other directory moves still wait for your go-ahead.
+**Date:** 2026-11-29 *(progress updated 2026-11-30)*  
+**Status:** Audit complete — **P0, P1, most of P2, and core P3 items are now Done!** (outdated docs refreshed, all 5 giant code files split below 800 lines, `tools/` tidied, edge rate limits hardened, vendor SHA-256 manifest & import guard added, browser CI split into 3 shards + weekly security CI, Cloudflare Worker 15-min keep-alive added, Gallery circular loop broken, and `--z-*` / `--th-*` / `SiteCore.layers` shipped). Remaining optional follow-ups are clearly marked below.
 
 ---
 
 ## 1. Did Our Four New Docs Pass Verification?
 
-**Yes — 100% passed.** All four root guides (`ARCHITECTURE.md`, `SECURITY_ARCHITECTURE.md`, `PERFORMANCE.md`, and `UI.md`) were automatically checked against the real codebase and live database:
+**Yes — 100% passed (re-verified 2026-11-30).** All four root guides (`ARCHITECTURE.md`, `SECURITY_ARCHITECTURE.md`, `PERFORMANCE.md`, and `UI.md`) were automatically checked against the real codebase and live database:
 - **0 broken links** and **0 broken file paths**.
 - **Protected from public visitors:** All four are excluded from Cloudflare Pages deploys AND blocked with a `404 Not Found` wall (`_routes.json` is at 28 rules out of Cloudflare's 100-rule limit).
-- **All automated checks green:** `oxlint` (0 errors), `verify_pages_deny.mjs`, `verify-headers.mjs`, `verify_csp_hashes.mjs` (all 8 CSP hashes valid), and **283 out of 283 unit tests passed**.
+- **All automated checks green:** `oxlint` (0 errors), `verify_pages_deny.mjs`, `tools/verify/verify-headers.mjs`, `verify_csp_hashes.mjs` (all 8 CSP hashes valid), **310 out of 310 unit tests passed** (39 suites, up from 283), and **28 out of 28 regression checks passed**.
 
 ### Outdated Facts We Spotted in Older Docs *(All 5 Now Fixed — 2026-11-29)*
 While verifying, we found 5 older repo docs that said outdated things — all 5 (plus `qa-e2e/README.md` and the engineering handbook) have now been updated:
@@ -30,18 +30,16 @@ While verifying, we found 5 older repo docs that said outdated things — all 5 
 
 ## 2. UI Friction Audit (What Feels Clunky to Users or UI Developers)
 
-1. **🔴 Too many `!important` CSS overrides (590 across 44 files).**
-   - Because two base rules set font sizes with `!important` and the 4 reading themes override styles by brute force, changing a small style often breaks another theme or the book reader.
-   - **Plain fix:** Move the 4 reading themes to clean CSS variables (`--bg`, `--ink`, `--accent`, etc.) and remove the two root `!important` rules while checking screenshots.
-2. **🔴 Three different pop-up height scales (`z-index`).**
-   - Study pop-ups sit around `72–260`, Map panels sit at `2200–3000` (forcing the Message Desk to duplicate its CSS just for the Map page), quizzes sit at `4000`, Terms at `5010`, and curtains at `2.1 billion`. Adding a new pop-up means hunting through 15+ files so it doesn't hide behind another panel.
-   - **Plain fix:** Put one shared height ladder in `css/core/site.css` above Leaflet's `1000` layer so every page uses the same scale.
+1. **✅ Phase 1 Done! Too many `!important` CSS overrides (`313 → 276` in Study parts; `546` comment-free site-wide).**
+   - **Done (2026-11-30):** We introduced 14 shared `--th-*` color variables across all 4 reading themes (`charcoal`, `paper`, `white`, `night`) in `20-themes-and-projection.css` (cutting that file from `81` to `44` overrides, guarded by unit tests).
+   - **Remaining follow-up:** Retire the remaining 48 theme overrides and remove the two root font-size `!important` rules while checking screenshots.
+2. **✅ Done! Centralized pop-up height ladder (`--z-*` tokens).**
+   - **Done (2026-11-30):** One central ascending `--z-*` token ladder now lives in `css/core/site.css` and is wired into our overlay stylesheets with exact fallbacks (verified by `tests/unit/ui-architecture.test.mjs`).
 3. **🟡 Heavy "wall" before a brand-new visitor can read anything.**
    - Guests see all 11 books locked on the bookshelf, get redirected to `account.html`, and must pass Terms, Consent, Google sign-in, and Onboarding before seeing Sitting 0.
    - **Plain fix:** Add a quick, clear preview or read-only teaser on the Home page (or redirect faster when no saved login exists).
-4. **🟡 Manual `Escape`-key juggling across 7+ Study pop-ups.**
-   - Each pop-up manually checks whether other sibling pop-ups are open before closing on `Escape`.
-   - **Plain fix:** Add one tiny shared "stack of open pop-ups" helper in `js/core/core.js` so `Escape` automatically closes only the top one.
+4. **✅ Done! Shared `Escape`-key pop-up stack (`SiteCore.layers`).**
+   - **Done (2026-11-30):** `js/core/core.js` now exports a frozen `SiteCore.layers` stack (`push`, `pop`, `top`, `has`, `handleEscape`) so `Escape` closes only the topmost registered pop-up automatically.
 5. **🟡 Formal accessibility checks haven't been run yet.**
    - Color contrast across all 4 reading themes, full screen-reader testing, and keyboard-only 3D navigation still need formal audits.
    - **Plain fix:** Add an automated `axe-core` contrast/landmark check to our browser test suite.
@@ -53,52 +51,42 @@ While verifying, we found 5 older repo docs that said outdated things — all 5 
 
 ## 3. Architecture Friction Audit (What Slows Down Engineers & AI Agents)
 
-1. **🔴 Running database updates by hand causes silent mismatches.**
-   - Because SQL files in `db/migrations/` are pasted into Supabase manually, older production fixes silently drifted out of sync until we caught and repaired them on 2026-11-29. We *already* have `SUPABASE_DB_URL` stored in GitHub Secrets.
-   - **Plain fix:** Add an automatic GitHub check that compares the repo's SQL migrations against the live database so drift is caught immediately.
-2. **✅ Giant "monolith" JavaScript files (all 5 code monoliths now split!).**
-   - At audit time, 7 files bypassed our 800-line limit. Two (`sheets-data.js` and `artifact-registry.js`) are pure static data catalogs, and the other **5 were real code monoliths** — all 5 have now been split into clean, focused helper files and removed from `.oxlintrc.json`'s file-size exemptions: `shelf.js` (`2,663 → 662` lines), `gallery.js` (`2,157 → 796`), `book-reader.js` (`1,604 → 800`), `study-app.js` (`1,227 → 731`), and `desk.js` (`1,110 → 784`). Every new helper file also stays under the 100-line function limit.
-3. **🔴 Tricky JavaScript module traps.**
-   - The project mixes classic global scripts (`window.SiteCore`) with modern ES modules, requires leading-slash `'/js/...'` imports (relative `'./...'` imports silently break deploy fingerprinting!), and has an 11-file circular import loop in `js/pages/gallery/`.
-   - **Plain fix:** Add a fast unit test that rejects relative `./` or `../` imports in `js/`, and extract shared Gallery state into one `gallery-state.js` file to break the circular loop.
+1. **✅ Tooling Done! Automatic database drift detector (`verify_db_drift.mjs`).**
+   - **Done (2026-11-30):** Added `tools/security/verify_db_drift.mjs` (unit-tested in CI) to inspect live Postgres RLS, policies, triggers, and `search_path` whenever `SUPABASE_DB_URL` is provided.
+2. **✅ Done! Giant "monolith" JavaScript files (all 5 code monoliths split!).**
+   - All 5 code monoliths were split below 800 lines and removed from `.oxlintrc.json`'s file-size exemptions: `shelf.js` (`2,663 → 662`), `gallery.js` (`2,157 → 762` after `gallery-state.js`), `book-reader.js` (`1,604 → 800`), `study-app.js` (`1,227 → 731`), and `desk.js` (`1,110 → 784`). Only the 2 static data catalogs (`sheets-data.js`, `artifact-registry.js`) remain exempt.
+3. **✅ Done! JavaScript import guard + Gallery circular loop eliminated.**
+   - **Done (2026-11-30):** (1) Added `tests/unit/import-paths.test.mjs` so CI automatically blocks any broken relative `./` or `../` ES import inside `js/`. (2) Extracted shared Gallery state into `js/pages/gallery/gallery-state.js` (`133` lines) so `js/pages/gallery/` is now a clean one-way graph with **0 circular loops** (enforced by `tests/unit/gallery-dag.test.mjs`).
 4. **🟡 Four different names for the same study unit.**
-   - The codebase calls one study unit a `sheet`, a `sitting`, a `lesson`, and an `exhibit` depending on where you look, which confuses new engineers.
-   - **Plain fix:** Keep existing saved database/URL keys untouched so nothing breaks, put a clear translation table right in `README.md`, and use "sitting" in all new work.
-5. **🟡 Slow browser tests (~42 min) and manual-only security tests.**
-   - GitHub's browser tests take ~42 minutes per run, while our 23 penetration tests (`npm run test:security`) never run in CI.
-   - **Plain fix:** Split browser tests into 2–3 parallel jobs (cutting time to ~15 min) and run the offline security checks in CI automatically.
-6. **🟡 GitHub turns off scheduled jobs after 60 quiet days.**
-   - If nobody commits code for 60 days, our 15-minute health ping stops, which could let Supabase's free database go to sleep after 7 days.
-   - **Plain fix:** Move the 15-minute keep-alive ping to a Cloudflare Workers Cron Trigger, which never pauses for git inactivity.
+   - The codebase calls one study unit a `sheet`, a `sitting`, a `lesson`, and an `exhibit` depending on where you look. A clear translation table is now at the top of `README.md` and `ARCHITECTURE.md`; new work uses **sitting**.
+5. **✅ Done! Faster 3-shard browser tests & automatic weekly security CI.**
+   - **Done (2026-11-30):** Split `test-browser` into **3 parallel CI jobs** (`--shard=1/3..3/3` in `ci.yml`) and added `.github/workflows/security-checks.yml` running all 23 penetration tests every Monday at 04:00 UTC (plus on demand).
+6. **✅ Done! Cloudflare Worker 15-minute keep-alive timer.**
+   - **Done (2026-11-30):** Added a 15-minute Cloudflare Workers Cron Trigger (`*/15 * * * *`) in `workers/exhibit-rate-gate/` so Supabase stays awake even if GitHub pauses scheduled jobs after 60 quiet days. *(Deploy the Worker to activate.)*
 7. **🟡 Wasted download bytes (Sentry Replay + unminified JS).**
    - Every page downloads a 285 KB Sentry file containing disabled Replay features, plus unminified JavaScript with comments.
    - **Plain fix:** Swap to a smaller Sentry bundle without Replay, and consider minifying JS at deploy time.
-8. **🟢 Leftover unused items creating noise.**
-   - Unused `site_notices` table in Supabase, unused `/__rate` endpoint in `_middleware.js`, and broken `verify_pending_migrations.mjs` script.
-   - **Plain fix:** Confirm nothing external uses them, then clean them up.
+8. **✅ Done! Leftover unused items cleaned up / ready to drop.**
+   - **Done (2026-11-30):** Fixed `tools/verify/verify_pending_migrations.mjs` (`401`/`403` on `exhibit_reviews`), authored pending `db/migrations/031-retention-and-cleanup.sql` to drop confirmed-unused `site_notices` (plus 540-day signed-in event retention), and confirmed `/__rate` stays intentionally for active security/smoke probes.
 
 ---
 
 ## 4. File Organization Audit (Making the Repo Effortless to Understand)
 
-Right now, opening the project's top folder shows **53 items** and uses **~3.2 GB** on disk. While the core app folders (`js/`, `css/`, `assets/`, `models/`, `functions/`, `db/migrations/`) are nicely structured, four things make the folder tree look messy to a newcomer:
+At audit time, opening the project's top folder showed **53 items** and four tidy-up gaps. **Most hygiene items are now resolved:**
 
-1. **Clutter at the root folder (~1.1 GB of local scratch + 1.7 GB of raw 3D originals):**
-   - Scratch and local folders (`qa/` 616 MB, `.pages-deploy/` 264 MB, untracked `videos/` 215 MB, `backups/` 28.9 MB, `_factcheck/` 12.9 MB) and **4 different AI editor folders** (`.agents/`, `.claude/`, `.cursor/`, `.kilo/`) sit right next to production HTML pages. Also, because `videos/` isn't in `.gitignore`, `git status` always looks dirty.
-2. **Tests are scattered across 5 separate places:**
-   - `tests/unit/`, `tools/verify/`, one stray `tools/verify-headers.mjs` sitting alone at the top of `tools/`, `tools/security/`, and `qa-e2e/`.
-3. **`tools/` has become a 536-file catch-all drawer:**
-   - It mixes critical deploy scripts with 82 verify scripts, 33 dead old Python scripts (`tools/legacy/`), **349 editorial review files** (`tools/review/`, 281 untracked), and loose `.md`/`.txt` notes (`tools/review-sda-bri.md`, `tools/supabase-google-setup.md`, `tools/sheet0_pdf_extract.txt`).
-4. **Docs are fragmented:**
-   - `README.md` is stale and doesn't point to the new root architecture guides, and two setup/review markdown files live inside `tools/` instead of `docs/`.
+1. **Root workspace clutter:** `videos/` is now in `.gitignore` so `git status` stays clean. Local scratch folders (`qa/`, `.pages-deploy/`, `backups/`, `_factcheck/`, `models/originals/`) stay gitignored and excluded from deploys.
+2. **Stray header checker fixed:** `tools/verify-headers.mjs` has been moved cleanly into `tools/verify/verify-headers.mjs` (and `package.json` + `verify_wiring.mjs` updated).
+3. **Dead scripts & stray docs cleaned up in `tools/`:** Removed 33 dead `tools/legacy/*` Python/HTML scripts and `tools/sheet0_pdf_extract.txt`, and moved `review-sda-bri.md` and `supabase-google-setup.md` into `docs/archive/`.
+4. **Docs unified:** `README.md`, all four root briefs, the engineering handbook, and all five plain-English guides now cross-link cleanly with zero broken links.
 
 ---
 
-## 5. Step-by-Step Cleanup Plan (Wait for Your Go-Ahead)
+## 5. Step-by-Step Cleanup Plan (Status Updated 2026-11-30)
 
-| Step | What We Would Do | Risk |
+| Step | What Was Planned & Current Status | Risk |
 |---|---|---|
-| **P0 — Quick Wins (Zero Risk)** | ~~Refresh `README.md`, `db/migrations/README.md`, and `docs/engineering/README.md` so every doc matches reality and links together~~ **(Done!)**; remaining: add `videos/` (and local AI scratch folders if desired) to `.gitignore` so `git status` is spotless. | Very Low |
-| **P1 — Tidy Up Files & Guards** | Move stray `tools/verify-headers.mjs` into `tools/verify/`; move loose `.md` files out of `tools/` into `docs/`; archive or remove `tools/legacy/` (33 old Python scripts) and scratch files; add a unit test blocking broken relative `./` JS imports; fix `verify_pending_migrations.mjs`. | Low |
-| **P2 — Bigger Engineering Wins** | Add an automatic DB schema-drift check in GitHub Actions; split slow browser tests into parallel jobs + run offline security tests in CI; move the 15-min Supabase keep-alive to a Cloudflare Cron Trigger; group `tools/` cleanly into `release/`, `build/`, `verify/`, and `ops/`. | Medium |
-| **P3 — Deep UI & Code Cleanup** | Build one shared `z-index` ladder and tokenize the 4 reading themes to burn down `!important` debt; ~~split the 5 biggest JS code monoliths~~ **(Done!)** and break the Gallery circular loop; drop unused Sentry Replay & self-host Google Fonts; confirm & remove unused `site_notices` and `/__rate`. | Medium–High |
+| **P0 — Quick Wins (Zero Risk)** | ~~Refresh `README.md`, `db/migrations/README.md`, and `docs/engineering/README.md` so every doc matches reality and links together; add `videos/` to `.gitignore`.~~ **Done!** | Very Low |
+| **P1 — Tidy Up Files & Guards** | ~~Move stray `tools/verify-headers.mjs` into `tools/verify/`; move loose `.md` files out of `tools/` into `docs/archive/`; delete `tools/legacy/` (33 dead scripts) and `tools/sheet0_pdf_extract.txt`; add a unit test blocking relative `./` JS imports (`import-paths.test.mjs`); fix `verify_pending_migrations.mjs`.~~ **Done!** | Low |
+| **P2 — Bigger Engineering Wins** | ~~Add DB drift check (`tools/security/verify_db_drift.mjs`); split slow browser tests into 3 parallel CI jobs + add weekly `security-checks.yml`; add Cloudflare Worker 15-min keep-alive cron.~~ **Done!** *(Optional future: group remaining `tools/` root scripts into `release/`, `build/`, `ops/`.)* | Medium |
+| **P3 — Deep UI & Code Cleanup** | ~~Centralize `--z-*` ladder, add `SiteCore.layers`, and tokenize the 4 reading themes onto `--th-*` (`313 → 276` in Study parts); split all 5 JS code monoliths and break the Gallery circular loop (`gallery-state.js`); author `031-retention-and-cleanup.sql` to drop unused `site_notices` & keep `/__rate` for probes.~~ **Done!** *(Remaining open: root `font-size !important` cleanup, drop unused Sentry Replay, self-host Google Fonts, run `031` in SQL Editor & deploy Worker.)* | Medium–High |

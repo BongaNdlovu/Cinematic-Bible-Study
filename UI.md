@@ -4,7 +4,7 @@
 >
 > **Companion docs:** [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`SECURITY_ARCHITECTURE.md`](SECURITY_ARCHITECTURE.md) · [`PERFORMANCE.md`](PERFORMANCE.md) · Deep dive: [`docs/engineering/06-ui.md`](docs/engineering/06-ui.md)
 
-**Last verified:** 2026-11-29 (against `origin/master` `7e7a53a`, 44 CSS files, 11 HTML pages).
+**Last verified:** 2026-11-30 (against hardened local `master`, 44 CSS files, 11 HTML pages).
 
 ---
 
@@ -33,18 +33,18 @@
 
 ## 3. CSS Architecture & Cascade Order (`css/`)
 
-**Measured totals (2026-11-29):** 44 CSS files · ~660 KB unminified · **590 `!important` declarations** (`313` in `css/pages/study/parts/*.css`, `109` in `css/pages/study/book-reader.css`, `41` in `css/core/site.css`, `31` in `css/pages/map/map.css`, `96` across remaining files) · **31 stylesheets** include `@media (prefers-reduced-motion: reduce)`.
+**Measured totals (2026-11-30):** 44 CSS files · ~672 KB unminified · **546 comment-free `!important` declarations** (`276` in `css/pages/study/parts/*.css` per `node tools/count_important.mjs`, down from `313`; `108` in `css/pages/study/book-reader.css`; `41` in `css/core/site.css`; `31` in `css/pages/map/map.css`; `90` across remaining 17 files) · **31 stylesheets** include `@media (prefers-reduced-motion: reduce)`.
 
 ### Study Page 24-Part Cascade (`css/pages/study/parts/`)
-`study.html` links all 24 parts in strict numeric order (verified by `tests/unit/study-css.test.mjs`). **File number = cascade precedence** (a higher-numbered file wins specificity ties):
+`study.html` links all 24 parts in strict numeric order (verified by `tests/unit/study-css.test.mjs`). **File number = cascade precedence** (a higher-numbered file wins specificity ties). `20-themes-and-projection.css` defines 14 semantic `--th-*` theme tokens (`--th-bg`, `--th-surface`, `--th-card-bg`, `--th-card-shadow`, `--th-ink`, `--th-strong`, `--th-muted`, `--th-accent`, `--th-border`, `--th-chrome-bg`, `--th-chrome-border`, `--th-input-bg`, `--th-input-ink`, `--th-placeholder`) across all 4 reading themes (`charcoal`, `paper`, `white`, `night`), cutting its `!important` count from `81` to `44`:
 
 | # | File | Focus | `!important` |
 |---|---|---|---:|
 | `01`–`03` | `01-article.css`, `02-citations.css`, `03-chain.css` | Base article typography *(root `.article-body p` `!important`)*, verse citations, chain diagrams | 5 |
-| `04`–`09` | `04-story.css`, `05-comparison-table.css`, `06-flow.css`, `07-mindmap.css`, `08-diagram-shell-and-print.css`, `09-diagram-fullscreen.css` | Story reader (38.3 KB), comparisons/tables, flows, mind maps (30.1 KB), print & full-screen diagram shell | 155 |
+| `04`–`09` | `04-story.css`, `05-comparison-table.css`, `06-flow.css`, `07-mindmap.css`, `08-diagram-shell-and-print.css`, `09-diagram-fullscreen.css` | Story reader (38.3 KB), comparisons/tables, flows, mind maps (30.1 KB), print & full-screen diagram shell | 150 |
 | `10`–`14` | `10-desk.css`, `11-lesson-blocks.css`, `12-bible-and-player.css`, `13-audio.css`, `14-infographics-and-glossary.css` | Desk layout *(root `.article-body h4` `!important`)*, lesson blocks, Scripture panel, audio UI, infographics/glossary | 44 |
 | `15`–`19` | `15-themes-paper-white.css`, `16-epoch.css`, `17-horizon.css`, `18-scripture-and-loading.css`, `19-sitting-page.css` | Light theme rules, epoch bar, horizon cards, loading states, sitting layout | 23 |
-| `20`–`24` | `20-themes-and-projection.css`, `21-timeline.css`, `22-celebrate.css`, `23-term-page.css`, `24-read-meter.css` | Theme/projection overrides (`81` `!important`), timeline plate, completion banner, term overlay (`z: 260`), reading-progress meter | 92 |
+| `20`–`24` | `20-themes-and-projection.css`, `21-timeline.css`, `22-celebrate.css`, `23-term-page.css`, `24-read-meter.css` | Semantic `--th-*` themes & projection (`44` `!important`, down from `81`), timeline plate, completion banner, term overlay (`var(--z-term-overlay, 260)`), reading-progress meter | 54 |
 
 ### CSS Invariants for AI Agents
 - **No runtime `<style>` tags:** Put all CSS in stylesheets; pass per-element dynamic values via CSS custom properties (enforced by `tests/unit/structure.test.mjs`).
@@ -54,28 +54,29 @@
 
 ---
 
-## 4. Complete Z-Index Stacking Map (Verified Across All CSS)
+## 4. Complete Z-Index Stacking Map (Centralized `:root --z-*` Ladder)
 
-Two distinct z-index bands exist in the codebase (study/shared overlays use `70`–`260`, while Leaflet on `map.html` uses `400`–`1000`, pushing map panels and map-page desk overrides into `2200`–`3000`, with global gates above both):
+`css/core/site.css` defines the centralized ascending `:root --z-*` token ladder (verified by `tests/unit/ui-architecture.test.mjs`), and overlay stylesheets reference these tokens with exact numeric fallbacks (study/shared overlays sit in `30`–`260`, Leaflet on `map.html` occupies `400`–`1000` so map HUD and map-page desk sit in `2200`–`3000`, and global gates/transitions sit above both):
 
-| `z-index` | Element / Layer | File |
-|---:|---|---|
-| `2147483000` | Cinema page transition curtain | `css/core/cinema.css` |
-| `2147482000` | Study book-opening transition overlay | `css/pages/study/book-open.css` |
-| `5010` / `5008` | Global terms gate modal & backdrop | `css/core/terms-gate.css` |
-| `4000` | Study step-by-step quiz/task-flow dialog | `css/pages/study/task-flow.css` |
-| `3000` | Map full-screen/top modal controls | `css/pages/map/map.css` |
-| `2400` / `2300` | Message desk open/closed **on `map.html` only** (`body.cmap-page .desk-root`) | `css/features/desk.css` |
-| `2300` / `2200` / `1000` | Map HUD panels, dossier, cartouche, hovered medals (above Leaflet's 400–800 panes) | `css/pages/map/map.css` |
-| `260` | Glossary & Strong's term page (`.term-page-overlay`, opens above all study layers) | `css/pages/study/parts/23-term-page.css` |
-| `241` | Sitting completion celebration banner (`#sitting-celebrate`) | `css/pages/study/parts/22-celebrate.css` |
-| `240` | Reference panel opened from a full-screen diagram (`html.dfx-cite-open .sheet-verify`) | `css/pages/study/parts/09-diagram-fullscreen.css` |
-| `220` | Story reader (`.story-read`) | `css/pages/study/parts/04-story.css` |
-| `180` | Full-screen mind map & diagrams (`.mm.is-full`, `.chain.is-full`) | `07-mindmap.css`, `08-diagram-shell-and-print.css` |
-| `140` | Onboarding modal | `css/features/onboard.css` |
-| `120` | Message desk open (`.desk-root.is-open`, non-map pages) | `css/features/desk.css` |
-| `100` | Gallery/shelf/infographic overlays & modals | `gallery.css`, `shelf.css`, `14-infographics-and-glossary.css` |
-| `72` | Floating survey/insight prompt cards (`body > .insight-card`) | `css/features/insight-card.css` |
+| Token (`css/core/site.css`) | `z-index` | Element / Layer | File |
+|---|---:|---|---|
+| `--z-transition-sweep` | `2147483000` | Cinema page transition curtain | `css/core/cinema.css` |
+| `--z-book-open` | `2147482000` | Study book-opening transition overlay | `css/pages/study/book-open.css` |
+| `--z-terms-gate` / `--z-sync-chip` | `5010` / `5008` | Global terms gate modal & sync/backdrop layer | `css/core/terms-gate.css`, `css/core/site.css` |
+| `--z-task-flow` | `4000` | Study step-by-step quiz/task-flow dialog | `css/pages/study/task-flow.css` |
+| *(map local)* | `3000` | Map full-screen/top modal controls | `css/pages/map/map.css` |
+| `--z-map-desk-open` / `--z-map-desk` | `2400` / `2300` | Message desk open/closed **on `map.html` only** (`body.cmap-page .desk-root`) | `css/features/desk.css` |
+| *(map local)* | `2300` / `2200` / `1000` | Map HUD panels, dossier, cartouche, hovered medals (above Leaflet's 400–800 panes) | `css/pages/map/map.css` |
+| `--z-term-overlay` | `260` | Glossary & Strong's term page (`.term-page-overlay`, opens above all study layers) | `css/pages/study/parts/23-term-page.css` |
+| *(study local)* | `241` | Sitting completion celebration banner (`#sitting-celebrate`) | `css/pages/study/parts/22-celebrate.css` |
+| `--z-verify` | `240` | Reference panel opened from a full-screen diagram (`html.dfx-cite-open .sheet-verify`) | `css/pages/study/parts/09-diagram-fullscreen.css` |
+| `--z-story` | `220` | Story reader (`.story-read`) | `css/pages/study/parts/04-story.css` |
+| `--z-fullscreen` | `180` | Full-screen mind map & diagrams (`.mm.is-full`, `.chain.is-full`) | `07-mindmap.css`, `08-diagram-shell-and-print.css` |
+| *(onboard local)* | `140` | Onboarding modal | `css/features/onboard.css` |
+| `--z-desk-open` | `120` | Message desk open (`.desk-root.is-open`, non-map pages) | `css/features/desk.css` |
+| `--z-drawer` | `100` | Gallery/shelf/infographic overlays & modals | `gallery.css`, `shelf.css`, `14-infographics-and-glossary.css` |
+| `--z-unveil` / `--z-card` | `80` / `70` (`72`) | Unveil overlay (`80`), floating survey/insight prompt cards (`72`, `body > .insight-card`) | `css/core/site.css`, `css/features/insight-card.css` |
+| `--z-desk` / `--z-nav` / `--z-grain` / `--z-vignette` | `45` / `40` / `31` / `30` | Closed desk launcher, site nav, film grain, vignette | `css/features/desk.css`, `css/core/site.css` |
 
 ---
 
@@ -84,9 +85,9 @@ Two distinct z-index bands exist in the codebase (study/shared overlays use `70`
 1. **Full-screen diagrams vs. Fullscreen API:**
    - Mind maps, chains, tables, comparisons, and timelines expand via `position: fixed; inset: 0` (NOT the browser Fullscreen API) so app-level `Escape` layering and body-mounted dialogs stay intact.
    - Only the Book Reader's Full Screen button calls the Fullscreen API, and it targets `document.documentElement` (never a child box) so `document.body`-mounted dialogs (task-flow, term pages, story reader, toasts, `#sheet-verify`) remain visible.
-2. **Focus trapping & layered `Escape`:**
+2. **Focus trapping & shared `SiteCore.layers` LIFO `Escape` stack:**
    - All modals use `SiteCore.trapFocus()` (`js/core/core.js`).
-   - One `Escape` closes **only** the topmost open layer; lower layers must check whether a higher overlay (e.g., infographic, certificate, citation panel, term overlay) is open before reacting.
+   - `js/core/core.js` exports a frozen `SiteCore.layers` stack API (`push(id, onEscape)`, `pop(id)`, `top()`, `has(id)`, `handleEscape(ev)`) that dispatches `Escape` strictly LIFO (promoting duplicate-id re-pushes to the top and ignoring already-prevented events; verified by `tests/unit/ui-architecture.test.mjs`). One `Escape` closes **only** the topmost open layer; lower layers must check whether a higher overlay is open before reacting.
    - Closing a word card or citation panel restores scroll position (`paint(keepPlace)` in `scripture.js`) and returns keyboard focus to the trigger control.
 3. **Async UI safety & lock ownership:**
    - Every async UI operation (quiz check, task-flow, report build, map flight, MFA challenge) uses a generation/ticket guard so stale replies never overwrite a view the user has left.

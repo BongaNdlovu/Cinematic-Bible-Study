@@ -1,6 +1,6 @@
 # 7. Develop, test, release
 
-**Last verified:** 29 November 2026
+**Last verified:** 30 November 2026
 
 ## Running the site locally
 
@@ -21,10 +21,10 @@ The server binds `127.0.0.1`. It starts at port 8000, or at `PORT` if that is se
 | Script | What it does |
 |---|---|
 | `npm run lint` | `oxlint` over the code. CI fails on any error. The complexity ceiling is 44 per function, set in `.oxlintrc.json` (55 until 17 November 2026, then 52, 50 and 44; plan step 6.2 lowers it a step at a time, and each step must leave lint passing). Since 17 November 2026 (plan step 6.1), a file may hold at most 800 lines (`max-lines`) and a function at most 100 (`max-lines-per-function`). Remaining exceptions in `.oxlintrc.json` `overrides`: **2** static data catalogs for `max-lines` (`js/content/sheets-data.js` and `js/pages/gallery/artifact-registry.js` — all 5 code monolith overrides were retired on 29 November 2026) and **22** files for `max-lines-per-function`; the changelog records each file as it leaves the list. Remove a file from its list when it is split; any new file or function over the limit fails lint. The unused-variable rule applies to every file. Since 16 November 2026, `no-undef` is on for `js/**` with the browser environment, so a name no file defines fails lint. The three names other scripts set on `window` and read bare are declared in `globals`: `sheetsData`, `timelineEpochs` (both from `js/content/sheets/index.js`) and Leaflet's `L`. Its override for the study files was removed on 16 November 2026 (plan step 4.5): they are ES modules now, so lint sees what each file exports and imports. `.cursor/skills/complexity-ceiling/SKILL.md` says how to change the complexity ceiling. |
-| `npm run test:unit` | `node --test "tests/unit/*.test.mjs"`: 283 fast unit tests, no browser |
-| `npm test` | The regression suite: 24 `tools/verify/verify_*.mjs` scripts plus `tools/verify/verify-headers.mjs`. Some start `server.py` and drive Chromium through Playwright. It ends with three guards: `node tools/build_study_sheets.mjs --check` and `node tools/verify/build_glossary_enrichment.mjs --check` (fail when a generated file is older than its source) and `tools/verify/verify_wiring.mjs` (fails when a `verify_*.mjs` or `verify-*.mjs` file is not run anywhere). |
-| `npm run test:browser` | `tools/verify/run_browser_checks.mjs`: starts one site server and runs all 37 browser checks (see [Browser checks](#browser-checks)). Add `--only=verify_x.mjs,verify_y.mjs` to run named ones. |
-| `npm run test:security` | 23 penetration-style checks (`tools/security/run_penetration_audit.mjs`). Since 13 November 2026 PT-19 and PT-20 prove that guest writes without a human pass are refused, so they no longer leave rows behind; `exhibit_prune_test_rows()` still clears any that appear. |
+| `npm run test:unit` | `node --test "tests/unit/*.test.mjs"`: 310 fast unit tests across 39 suites, no browser |
+| `npm test` | The regression suite: 28 scripts — 25 `tools/verify/verify_*.mjs` scripts plus `tools/verify/verify-headers.mjs` (moved from `tools/` on 30 November 2026), and two build checks. Some start `server.py` and drive Chromium through Playwright. It ends with three guards: `node tools/build_study_sheets.mjs --check` and `node tools/verify/build_glossary_enrichment.mjs --check` (fail when a generated file is older than its source) and `tools/verify/verify_wiring.mjs` (fails when a `verify[_-]*.mjs` file in `tools/verify/` is not run anywhere). |
+| `npm run test:browser` | `tools/verify/run_browser_checks.mjs`: starts one site server and runs all 37 browser checks (see [Browser checks](#browser-checks)). Supports `--only=verify_x.mjs,verify_y.mjs` and `--shard=N/M` (used by the 3-shard `test-browser` matrix in CI). |
+| `npm run test:security` | 23 penetration-style checks (`tools/security/run_penetration_audit.mjs`). Runs weekly (Monday 04:00 UTC) and on demand via `.github/workflows/security-checks.yml`; also run locally on security changes. Since 13 November 2026 PT-19 and PT-20 prove that guest writes without a human pass are refused, so they no longer leave rows behind; `exhibit_prune_test_rows()` still clears any that appear. |
 | `npm run smoke` | Smoke test of the live site (`tools/smoke.mjs`) |
 | `npm run build:tailwind` | Rebuild `css/pages/study/study-tailwind.css` |
 | `npm run compress`, `compress:beasts`, `compress:daniel8`, `compress:visions`, `compress:daniel11` | Rebuild compressed 3D models from `models/originals/` |
@@ -47,10 +47,10 @@ The server binds `127.0.0.1`. It starts at port 8000, or at `PORT` if that is se
 | Suite | Where | Runs in CI |
 |---|---|---|
 | Structure | `tests/unit/structure.test.mjs` (since 17 November 2026, plan step 6.3), part of `npm run test:unit`. It fails when: a function named like a `js/core/core.js` helper does not call `SiteCore`; a file in `js/core/`, `js/features/`, `css/core/` or `css/features/` is loaded by fewer than two pages (`auth-config.example.js` is exempt); a page loads a file from another page's folder; a page with an entry folder does not load exactly one module entry; a script creates a `<style>` element. Storage keys are checked by `tests/unit/storage-keys.test.mjs`, which fails when the code uses a key `tools/storage-keys.mjs` does not list | Yes |
-| Unit | `tests/unit/`: middleware, rate gate, Sentry config, MFA card, report pages, and the 12 November audit fixes | Yes |
-| Regression | `tools/verify/` (headers, CSP, insights, rate limits, both syncs, quiz integrity, reviews, desk, certificates, task flow, map help, moderator UI, report pages, hashing, CSS minify, page deny list, image budgets, load) | Yes |
-| Browser | `tools/verify/run_browser_checks.mjs`: mind map, story reader, book reader, flows, map, globe, horizon, theme, mobile layout, the reading-progress meter, the 19 November audit fixes and follow-ups and others (37 checks) | Yes, as its own job, `test-browser` |
-| Security | `tools/security/run_penetration_audit.mjs` | No. Run it before security-related changes. Because CI does not run it, PT-09, PT-10 and PT-13 failed unnoticed until 18 November 2026 (see the changelog). |
+| Unit | `tests/unit/` (39 suites, 310 tests): middleware, edge hardening, rate gate, Sentry config, MFA card, report pages, import-paths AST guard, gallery DAG, vendor SHA-256 manifest, worker keep-alive, UI architecture (`--z-*`, `--th-*`, `SiteCore.layers`), and audit fixes | Yes |
+| Regression | `tools/verify/` (28 scripts: `verify-headers.mjs`, CSP, insights, rate limits, both syncs, quiz integrity, reviews, desk, certificates, task flow, map help, moderator UI, report pages, hashing, CSS minify, page deny list, image budgets, load, build `--check`, wiring) | Yes |
+| Browser | `tools/verify/run_browser_checks.mjs`: mind map, story reader, book reader, flows, map, globe, horizon, theme, mobile layout, the reading-progress meter, the 19 November audit fixes and follow-ups and others (37 checks) | Yes, as a 3-way sharded matrix job (`test-browser`, `--shard=1/3..3/3`) |
+| Security | `tools/security/run_penetration_audit.mjs` (23 checks) + `tools/security/verify_db_drift.mjs` (read-only live DB drift check when `SUPABASE_DB_URL` is set) | Weekly (Monday 04:00 UTC) + `workflow_dispatch` via `.github/workflows/security-checks.yml`; also run locally on security changes |
 | Live smoke | `tools/smoke.mjs` | After every deploy, and every 15 minutes |
 | Production walkthrough | `qa-e2e/production-audit.mjs` (see the root `README.md`) | No |
 
@@ -114,20 +114,22 @@ Four files are not in CI on purpose. `verify_wiring.mjs` lists them in `NOT_IN_C
 
 On every push and pull request:
 
-1. **test** (Ubuntu, Node 22, Python 3.12): `npm ci`, lint, unit tests, installing Chromium, then `npm test`.
-2. **test-browser** (Ubuntu, Node 22, Python 3.12): `npm ci`, installing Chromium, then `npm run test:browser`. It passed on GitHub on 17 November 2026 (run 43970504324), after the timing fixes in the changelog. Since then **deploy** waits for it as well as for **test** (`needs: [test, test-browser]`), so a push to `master` deploys only when the browser checks pass.
+1. **test** (Ubuntu, Node 22, Python 3.12): `npm ci`, lint, unit tests (310 tests), installing Chromium, then `npm test` (28 scripts).
+2. **test-browser** (Ubuntu, Node 22, Python 3.12, 3-way matrix `shard: [1, 2, 3]` with `fail-fast: false`): `npm ci`, installing Chromium, then `node tools/verify/run_browser_checks.mjs --shard=${{ matrix.shard }}/3`. **deploy** waits for both `test` and all 3 `test-browser` shards (`needs: [test, test-browser]`), so a push to `master` deploys only when every browser shard passes.
 
-On a push to `master` only, after **test** passes:
+On a push to `master` only, after **test** and **test-browser** pass:
 
 3. **deploy** (Windows, `production` environment): runs `tools/deploy-cloudflare-pages.ps1` with the Cloudflare secrets.
 4. **smoke**: waits 30 s, then runs `tools/smoke.mjs` against the live site.
 5. **alert**: opens a GitHub issue ("Alert: … is failing") if any step failed, and closes it when the site recovers (`tools/ci/alert.mjs`). It waits for `test`, `test-browser`, `deploy` and `smoke`. Before 19 November 2026 it did not wait for `test-browser`, so a failed browser test skipped the deploy and the smoke test and then closed an open alert as if all were well.
 
+`.github/workflows/security-checks.yml` runs `npm run test:security` every Monday at 04:00 UTC and on manual `workflow_dispatch`.
+
 `.github/workflows/health.yml` runs the smoke test every 15 minutes, with the same alert and recovery issues.
 
-**Keep-alive.** The smoke test ends with one real database read: it calls the public function `exhibit_public_review_count` through the Supabase REST API with the publishable key, and expects a number back. Supabase pauses Free projects "after 1 week of inactivity" (`https://supabase.com/pricing`, read 12 November 2026), so a read every 15 minutes is meant to keep the project awake. Not checked: exactly which activity Supabase counts. The sign-in health URL alone may not touch the database, so it was not relied on.
+**Keep-alive (dual-backed since 30 November 2026).** Both `workers/exhibit-rate-gate/` (`scheduled()` with `crons = ["*/15 * * * *"]` in `workers/exhibit-rate-gate/wrangler.toml`) and `tools/smoke.mjs` call the public function `exhibit_public_review_count` through the Supabase REST API with the publishable key. Supabase pauses Free projects "after 1 week of inactivity", so the Cloudflare Workers Cron Trigger keeps the project awake even if GitHub auto-pauses scheduled workflows after 60 days of no commits (deploy the Worker via Wrangler to activate the cron).
 
-**Watch for:** GitHub turns off scheduled workflows in a public repository "when no repository activity has occurred in 60 days" (GitHub docs, "Disabling and enabling a workflow", read 12 November 2026). If the repo has no commits for 60 days, `health.yml` and `db-backup.yml` stop, and so does the keep-alive. Turn them back on from the Actions tab.
+**Watch for:** GitHub turns off scheduled workflows in a public repository "when no repository activity has occurred in 60 days". While the Cloudflare Worker cron keeps Supabase awake independently, `health.yml`, `security-checks.yml`, and `db-backup.yml` still need to be re-enabled from the Actions tab after 60 quiet days.
 
 `.github/workflows/db-backup.yml` backs up the database every week. See [Database backups](#database-backups).
 
@@ -150,7 +152,7 @@ On a push to `master` only, after **test** passes:
 
 ## Database changes
 
-- Migrations are SQL files in `db/migrations/`, numbered in the order to run them (since 16 November 2026). They are run **by hand** in the Supabase SQL editor. Nothing applies them automatically. `db/migrations/README.md` records the verified live production status for all migrations `001`–`030` (all applied on `ttlrspnfadmxkoyqvofh`).
+- Migrations are SQL files in `db/migrations/`, numbered in the order to run them (since 16 November 2026). They are run **by hand** in the Supabase SQL editor. Nothing applies them automatically, though `node tools/security/verify_db_drift.mjs` (when `SUPABASE_DB_URL` is set) inspects live RLS, policies, triggers, and `search_path` for drift. `db/migrations/README.md` records the verified live production status for `001`–`030` (applied on `ttlrspnfadmxkoyqvofh`) and pending `031-retention-and-cleanup.sql`.
 - Run a migration **before** deploying the client that depends on it. For example, the answer check fails closed until `verify_quiz_answer` exists.
 - **29 November 2026 order (completed):** `029-audit-fixes-2026-11.sql` ran before deploy, and `030-drop-edge-rate-limit-bypass.sql` ran after deploy once the signed edge-report middleware was live. Do not re-run `011-pending-migrations.sql` on a live database without checking what it replaces.
 - Never rename `save_exhibit_progress(bigint, jsonb)`. A breaking change ships as a new function, together with the client that uses it.

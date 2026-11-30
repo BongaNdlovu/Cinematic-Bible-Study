@@ -2,7 +2,7 @@
 
 This handbook is the authoritative deep-dive engineering reference for **The Shelf of Daniel**: system boundaries, data flows, directory conventions, security invariants, performance engineering, UI architecture, and release operations.
 
-**Last verified against code and live Supabase:** 29 November 2026 (`origin/master` at `7e7a53a`, post-migrations `019`, `029`, `030`, plus changes on `docs/architecture-guide`).
+**Last verified against code and live Supabase:** 30 November 2026 (hardened local `master`, post-migrations `019`, `029`, `030`, with `031` pending).
 
 > **Quick-start root briefs:** For concise single-file orientation (and AI agent onboarding), start with [`ARCHITECTURE.md`](../../ARCHITECTURE.md), [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md), [`PERFORMANCE.md`](../../PERFORMANCE.md), and [`UI.md`](../../UI.md). Plain-English versions live in [`docs/simple-english/`](../simple-english/ARCHITECTURE.md).
 
@@ -19,7 +19,7 @@ This handbook is the authoritative deep-dive engineering reference for **The She
 | 5 | [Performance](05-performance.md) | Release pipeline, caching, lazy loading, WebGL memory management, and budgets |
 | 6 | [User interface](06-ui.md) | Page anatomy, reading-progress meter, themes, z-index ladder, motion, and a11y |
 | 7 | [Develop, test, release](07-develop-test-release.md) | Local server, lint/unit/browser/security suites, CI/CD, backups, and migrations |
-| — | [`!important` inventory](important-inventory.md) | Breakdown of the 313 `!important` declarations in `css/pages/study/parts/` (590 site-wide) |
+| — | [`!important` inventory](important-inventory.md) | Breakdown of the 276 `!important` declarations in `css/pages/study/parts/` (546 comment-free site-wide) |
 | — | [Architecture baseline](architecture-baseline.md) | Measured baseline (16 Nov 2026) and current codebase metrics |
 | — | [Changelog](CHANGELOG.md) | Chronological record of every site change, rationale, and updated chapters |
 

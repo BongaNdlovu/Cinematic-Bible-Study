@@ -6,7 +6,7 @@
 >
 > **Full technical version:** [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md)
 
-**Last checked:** 2026-11-29 (checked against the live code and live Supabase database after migrations `019`, `029`, and `030`).
+**Last checked:** 2026-11-30 (checked against hardened code, 310 unit tests, and live Supabase after migrations `019`, `029`, `030`, with `031` pending).
 
 ---
 
@@ -50,8 +50,9 @@ Every page comes with strict instructions telling the visitor's browser what is 
 
 ### Layer 3: Speed Bumps at the Edge (Rate Limiting)
 A dedicated Cloudflare Worker (`exhibit-rate-gate`) counts requests per IP address in 1-minute windows so one person or bot cannot hammer our endpoints:
-- Security violation reports (`/csp-report`): max **10 per minute** per IP (and we strip out URLs/personal details, keeping only the short rule name).
-- Other edge endpoints (`/__human-pass`, `/__rate`): max **240 per minute** per IP.
+- Security violation reports (`/csp-report`): max **10 per minute** per IP, requires a valid CSP/JSON `Content-Type` (`415` otherwise), writes to the database at most once every **10 seconds** per edge worker (kept separate from rate-limit alerts), and strips out URLs/personal details to keep only the short rule name.
+- Guest human-pass endpoint (`/__human-pass`): dedicated **15 per minute** per IP bucket, plus cross-origin `Origin` (`403`) and `application/json` `Content-Type` (`415`) checks **before** touching the Durable Object or Turnstile.
+- Internal rate-check probe (`/__rate`): max **240 per minute** per IP (requires secret `RATE_GATE_SECRET`; kept intentionally for active smoke and security probes).
 - If the rate-limit checker ever has an outage, reading pages still works, while write endpoints safely pause with `503 Service Unavailable` instead of letting floods through.
 
 ### Layer 4: Guest Human Check (Stopping Anonymous Bot Spam)
@@ -75,11 +76,12 @@ When a signed-out visitor sends a survey or consented event:
   - Quiz checks: max **60 per minute**.
   - Reader reviews: max **3 new reviews/day**, **20 edits/day**, and any edit by a normal reader automatically resets the review back to **pending moderator approval** so nobody can sneak spam past moderation by editing an approved review.
   - Help notes: max **3 per day**; certificates: max **5 per day**; guest events & surveys have both per-person and site-wide daily caps.
-- **Automatic cleanup (`pg_cron`):** Old anonymous events (over 90 days) and anonymous surveys (over 180 days) are automatically deleted every night, and leftover test rows are swept every hour.
+- **Automatic cleanup (`pg_cron`):** Old anonymous events (over 90 days) and anonymous surveys (over 180 days) are automatically deleted every night, and leftover test rows are swept every hour. Pending migration `031-retention-and-cleanup.sql` also adds 540-day retention for signed-in events and drops the confirmed-unused `site_notices` table.
 
-### Layer 7: Safe Local Testing, Locked Build Tools, and Encrypted Backups
+### Layer 7: Safe Local Testing, Vendor Fingerprints, Locked Build Tools, and Encrypted Backups
 - **Local dev server (`server.py`):** Listens only on your own computer (`127.0.0.1`), blocks fake host headers (DNS rebinding), and refuses to serve hidden files or folders outside the project.
-- **Supply-chain locks:** All GitHub Actions are pinned to exact unchangeable commit IDs, `npm` blocks automatic install scripts (`ignore-scripts=true`), and dependency updates wait 7 days before landing so newly compromised packages get caught first.
+- **Third-party file fingerprints (`vendor/MANIFEST.json`):** Every one of our **21** vendored library files (Three.js, Leaflet, Supabase, Sentry) has its exact SHA-256 fingerprint checked on every CI run (`vendor-manifest.test.mjs`) so tampering or accidental edits are caught immediately.
+- **Supply-chain locks:** All GitHub Actions (including `.github/workflows/security-checks.yml`) are pinned to exact unchangeable commit IDs, `npm` blocks automatic install scripts (`ignore-scripts=true`), and dependency updates wait 7 days before landing so newly compromised packages get caught first.
 - **Encrypted weekly backups:** Every Sunday, the database backup is encrypted with AES-256 before being saved as a GitHub artifact, and the unencrypted file is shredded immediately.
 
 ---
@@ -88,8 +90,9 @@ When a signed-out visitor sends a survey or consented event:
 
 | Check | What It Tests | Runs Automatically in CI? |
 |---|---|---|
-| **23 Penetration Tests** (`npm run test:security`) | Simulates real attacks: rate-limit flooding, fake headers, hidden file snooping, peeking at quiz answers, cross-site scripting (XSS), and bypassing guest human checks. | **No** — must be run manually after security edits |
-| **Security & Policy Checks** (`npm test`) | Verifies `_headers`, all 8 CSP script hashes, deploy exclusions, quiz answer scrubbing, review rules, and moderator UI guards. | **Yes** |
-| **Security Unit Tests** (`npm run test:unit`) | Tests middleware logic, guest human-pass flow, storage key cleanup, and GitHub supply-chain locks. | **Yes** |
+| **23 Penetration Tests** (`npm run test:security`) | Simulates real attacks: rate-limit flooding, fake headers, hidden file snooping, peeking at quiz answers, cross-site scripting (XSS), and bypassing guest human checks. | **Yes — weekly (Monday 04:00 UTC) + manual via `security-checks.yml`** (also run locally after security edits) |
+| **Database Drift Check** (`tools/security/verify_db_drift.mjs`) | Read-only check verifying live Postgres RLS, policies, triggers, and `search_path` have not drifted. | Unit-tested in CI; run with `SUPABASE_DB_URL` against live DB |
+| **Security & Policy Checks** (`npm test`) | Verifies `tools/verify/verify-headers.mjs`, all 8 CSP script hashes, deploy exclusions, quiz answer scrubbing, review rules, and moderator UI guards. | **Yes** |
+| **Security Unit Tests** (`npm run test:unit`) | Tests middleware & edge hardening (`15/min` bucket, `Origin`/`Content-Type`, 10 s CSP throttle), guest human-pass flow, storage key cleanup, 21-file vendor SHA-256 manifest, and GitHub supply-chain locks. | **Yes** |
 | **Live Site Smoke Test** (`node tools/smoke.mjs`) | Checks the live website's security headers, confirms 7 private paths return `404`, and checks `/__rate` returns `403`. | **Yes** (after every deploy + every 15 min) |
 | **Supabase Security Advisors** | Built-in Supabase audit — confirmed clean after migrations `029` and `030`. | Manual check |
