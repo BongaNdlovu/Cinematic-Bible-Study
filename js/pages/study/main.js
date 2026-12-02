@@ -24,6 +24,7 @@ import '/js/pages/study/workbench-sittings.js';
 import '/js/pages/study/workbench.js';
 import '/js/pages/study/competency.js';
 import '/js/content/sheets/index.js';
+import '/js/content/sitting-pages.js';
 import '/js/content/sheet-map.js';
 import '/js/content/sheet-verify.js';
 import '/js/pages/study/term-overlay.js';

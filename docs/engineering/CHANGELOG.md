@@ -14,6 +14,28 @@ Entry template:
 
 ---
 
+## 2026-12-02 — Public sitting previews, sitemap and robots.txt
+
+**Why:** a guest saw eleven locked volumes that led only to the sign-in page, the study's Share button sent the home page, and the site had no sitemap or robots file. You asked for a public preview of each sitting while the study stays sign-in only.
+
+**What changed:**
+
+- New public pages built from the sitting data by `tools/build_sitting_previews.mjs`: the hub `sittings/index.html` and one page per sitting, `sittings/<slug>.html` (slugs in `js/content/sitting-pages.js`). Each shows the title, subtitle, Scripture line, class question, what-to-expect line, roadmap image, a short opening audio clip and a "Sign in to begin" link to that sitting. No lesson text, quiz question or answer option is published.
+- The builder also writes `sitemap.xml` (home, hub, previews, reviews, privacy, terms) and `robots.txt` (keeps crawlers out of study, map, gallery, account and insights).
+- New assets: `assets/sittings/audio/sitting-NN-preview.mp3` (11 clips cut from the read-along by `tools/cut_preview_audio.mjs`, 64 kb/s mono) and `assets/sittings/share/sitting-NN.jpg` (11 share images, 1200 × 630, drawn by `tools/build_share_images.mjs`).
+- Page code: `js/pages/sitting/main.js`, `js/pages/sitting/preview.js` (a signed-in member's link becomes "Open the study"), `css/pages/sitting/preview.css`.
+- `js/pages/index/shelf.js`: a guest's locked volume now links to its preview. `js/pages/index/main.js` and `js/pages/study/main.js` load `sitting-pages.js`.
+- `js/pages/study/lesson-connect.js`: Share sends the sitting's preview page and keeps the referral code from `Insights.inviteUrl`.
+- `index.html`: a Sittings tab. `package.json`: `npm test` runs `node tools/build_sitting_previews.mjs --check`.
+- Tests: new `tests/unit/sitting-previews.test.mjs` (12 tests); `tests/unit/audit-fixes-2026-11-29-gms.test.mjs` loads the real `SittingPages` and expects the preview for a guest; `tools/verify/verify_csp_policy.mjs` also loads `/sittings/index.html` and `/sittings/daniel-2.html`.
+- Unit tests: 310 pass before, 322 pass after (gated plan, `fix-plan/gate.js post`). `npm test` now has 29 steps (was 28) and all pass. The handbook counts in 01, 03 and 07 are updated.
+
+**Handbook updated:** 01, 02, 03, 04, 05, 06, 07.
+
+**Status:** committed on `feature/sitting-previews`; not yet deployed.
+
+---
+
 ## 2026-11-30 — Manual redeploy of the Worker and the Pages site
 
 **Why:** owner asked for both Wrangler projects to be deployed from a local, browser-authenticated Wrangler session.

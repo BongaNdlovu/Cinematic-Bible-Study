@@ -1,6 +1,6 @@
 # 2. How it works
 
-**Last verified:** 29 November 2026 (full pass against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`)
+**Last verified:** 2 December 2026 (sitting previews added on `feature/sitting-previews`; earlier: 29 November 2026 (full pass against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`))
 
 This chapter follows a visitor through the system: a request reaching the site, a page starting up, and the data being saved.
 
@@ -67,7 +67,8 @@ The exact list per page is in [Project structure](03-project-structure.md#pages-
 | A member is anyone signed in | `isMember()` |
 | Guests open no sitting. `study.html` sends them to `account.html?next=…` once the session is known | `gateStudyForMembers()` at the top of `js/pages/study/study-app.js` → `requireMember()` |
 | A new member starts with sitting 0 (the Prologue) | `FREE_THROUGH = 0`, `maxOpenSheet()` |
-| The home shelf shows every volume locked to a guest | `can()` in `js/pages/index/shelf.js` |
+| The home shelf shows every volume locked to a guest; a locked volume links to that sitting's public preview | `can()` and `lockTarget()` in `js/pages/index/shelf.js` |
+| Previews are public and carry no lesson text, quiz question or answer option | `tools/build_sitting_previews.mjs`; checked by `tests/unit/sitting-previews.test.mjs` |
 | A member opens the next sitting by completing the one before | `maxOpenSheet()` walks the completed set |
 | Map and gallery need a member | `requireMember()`, `canAccessMuseumNode()`, `canAccessYear()` |
 | Moderators may preview every sitting | `previewAllContent()` → `isAdmin()` |

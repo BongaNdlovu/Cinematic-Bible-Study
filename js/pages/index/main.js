@@ -18,4 +18,5 @@ import '/js/features/ui-sound.js';
 import '/js/features/ui-click-sound.js';
 import '/js/pages/index/home.js';
 import '/js/content/shelf-data.js';
+import '/js/content/sitting-pages.js';
 import '/js/pages/index/shelf.js';

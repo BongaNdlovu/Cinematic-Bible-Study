@@ -1,6 +1,6 @@
 # 3. Project structure
 
-**Last verified:** 30 November 2026
+**Last verified:** 2 December 2026 (sitting previews added on `feature/sitting-previews`; earlier: 30 November 2026)
 
 The site has no build step for its pages. The files in the repository root and in `js/`, `css/`, `assets/`, `bible/`, `models/` and `vendor/` are what browsers download. The deploy script copies them into a clean folder, merges each page's unbroken runs of stylesheet links into one file (since 19 November 2026), then minifies the CSS and fingerprints the file names (see [Develop, test, release](07-develop-test-release.md#deploying)).
 
@@ -24,7 +24,7 @@ The site has no build step for its pages. The files in the repository root and i
 ├── bible/                 KJV Daniel, Strong's subset, sitting passage highlights (JSON)
 ├── models/                3D models (.glb, Meshopt-compressed)
 ├── vendor/                21 pinned third-party files + MANIFEST.json (SHA-256 verified by vendor-manifest.test.mjs)
-├── tests/unit/            39 node:test unit suites (310 tests via npm run test:unit)
+├── tests/unit/            40 node:test unit suites (322 tests via npm run test:unit)
 ├── tools/                 Build, verify/ (incl. verify-headers.mjs), security/ (incl. verify_db_drift.mjs), deploy, audit and content scripts, plus hand-run SQL exports
 ├── db/migrations/         Database migrations, numbered in run order (001–031 applied; never deployed)
 ├── _mig/                  Diagram source: specN.json (authored specs) and sheetN.json (extracted artwork). tools/diagrams/ merges them into sheets-data.js; verify_flow.mjs reads them. Never deployed.
@@ -58,6 +58,7 @@ Every page loads `css/core/cinema.css`, `css/core/terms-gate.css` and `css/core/
 | `insights.html` | `js/pages/dashboard/` | Feature `analytics.js`; page `sid-report.js`, `dashboard-format.js`, `dashboard.js`. Styles: `css/core/site.css`, `css/pages/dashboard/dashboard.css`, `css/pages/dashboard/sid-report.css` |
 | `privacy.html`, `terms.html` | none | Sentry, `cinema.js`, `consent.js` only. Styles: `css/core/site.css`, `css/features/account.css` |
 | `404.html` | `js/pages/404/` (entry only) | The core only. Styles: `css/core/site.css` |
+| `sittings/*.html` (generated) | `js/pages/sitting/` | Content `sitting-pages.js`; feature `analytics.js`; page `preview.js`. Styles: `css/pages/sitting/preview.css`. Built by `tools/build_sitting_previews.mjs`; do not edit by hand |
 
 **Core** (every page with an entry): `js/core/journey.js`, `auth-config.js`, Supabase, `net.js`, `errors.js`, `ops.js`, `human-pass.js`, `auth.js`, `terms.js`, and the features `desk.js` and `desk-rows.js`, on top of the classic tags listed above.
 

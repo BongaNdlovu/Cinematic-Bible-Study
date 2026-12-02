@@ -93,22 +93,20 @@ import { currentSheetIndex, showToast } from '/js/pages/study/study-app.js';
     }
 
     export function enrollmentUrl() {
-      if (window.Insights && typeof window.Insights.inviteUrl === 'function') {
-        return window.Insights.inviteUrl(currentSheetIndex);
-      }
+      const pages = window.SittingPages;
+      const preview = pages ? pages.previewPath(currentSheetIndex) : 'index.html';
+      const url = new URL(preview, window.location.origin + '/');
+      if (!window.Insights || typeof window.Insights.inviteUrl !== 'function') return url.href;
       try {
-        const u = new URL('index.html', window.location.href);
-        u.searchParams.set('s', String(currentSheetIndex));
-        return u.href;
-      } catch (e) {
-        return (window.location.origin || '') + '/index.html';
-      }
+        new URL(window.Insights.inviteUrl(currentSheetIndex)).searchParams.forEach(function (value, key) { url.searchParams.set(key, value); });
+      } catch (e) {}
+      return url.href;
     }
 
     export async function shareSitting() {
       const url = enrollmentUrl();
       const title = 'The Shelf of Daniel';
-      const text = 'Join this sitting of the Shelf of Daniel. Agree to the terms and sign in to begin.';
+      const text = 'A sitting from The Shelf of Daniel, a guided study of the book of Daniel.';
       const sent = (method, message) => {
         if (window.Insights) window.Insights.track('invite_shared', currentSheetIndex, { method: method });
         showToast(message);
@@ -125,11 +123,11 @@ import { currentSheetIndex, showToast } from '/js/pages/study/study-app.js';
       if (navigator.clipboard && navigator.clipboard.writeText) {
         try {
           await navigator.clipboard.writeText(url);
-          sent('clipboard', 'Enrollment link copied. Recipients sign in on the cover.');
+          sent('clipboard', 'Link copied. It opens a preview of this sitting.');
           return;
         } catch (err) {}
       }
-      sent('fallback', 'Share the home page so they can sign in: ' + url);
+      sent('fallback', 'Share this link: ' + url);
     }
 
     export function renderLessonConnectBar(index) {

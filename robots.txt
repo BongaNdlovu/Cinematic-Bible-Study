@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /study
+Disallow: /map
+Disallow: /gallery
+Disallow: /account
+Disallow: /insights
+
+Sitemap: https://cinematic-bible-study-daniel.pages.dev/sitemap.xml

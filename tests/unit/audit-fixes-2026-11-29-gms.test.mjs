@@ -4,6 +4,12 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const read = (rel) => fs.readFileSync(new URL("../../" + rel, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+
+function loadSittingPages() {
+  const box = {};
+  vm.runInNewContext(read("js/content/sitting-pages.js"), { window: box });
+  return box.SittingPages;
+}
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 function extractBlock(source, startMarker) {
@@ -591,7 +597,7 @@ test("Bug #17 & #45 (Shelf): Enter/Space requires glCanvas focus, lockExplain on
         action: "Continue Prologue"
       })
     },
-    window: { Cinema: { reduced: true } },
+    window: { Cinema: { reduced: true }, SittingPages: loadSittingPages() },
     document: { querySelectorAll: () => [] },
     location: { set href(v) { navTo = v; } },
     setTimeout: () => 1,
@@ -619,8 +625,8 @@ test("Bug #17 & #45 (Shelf): Enter/Space requires glCanvas focus, lockExplain on
 
   signed = false;
   dApi.fillDossier(2, true);
-  assert.equal(q("#d-go").href, "account.html?next=" + encodeURIComponent("study.html?sheet=2"));
-  assert.equal(q("#d-go-text").textContent, "Sign in to unlock");
+  assert.equal(q("#d-go").href, "sittings/daniel-2.html");
+  assert.equal(q("#d-go-text").textContent, "Preview this sitting");
 });
 
 test("Bug #17 (Shelf pointers): captures on pointerdown, handles lostpointercapture & window cleanup, dragging clears only at touches.size===0", () => {

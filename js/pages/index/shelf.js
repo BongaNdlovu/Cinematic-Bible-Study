@@ -23,7 +23,6 @@ const DATA = (SHELF_SRC && SHELF_SRC.length) ? SHELF_SRC.slice() : SAMPLE;
 const N = DATA.length;
 const J = window.BAJourney || null;
 
-// Every volume needs a sign-in (15 November 2026): a guest's volumes show as locked and lead to the Account page.
 function can(i) {
   try {
     if (J && typeof J.previewAllContent === 'function' && J.previewAllContent()) return true;
@@ -110,6 +109,7 @@ function buildChrome() {
 function lockTarget(i) {
   const j = window.BAJourney || J;
   if (signedIn() && j && typeof j.lockExplain === 'function') return j.lockExplain('sheet', i);
+  if (window.SittingPages) return { title: '', body: '', href: window.SittingPages.previewPath(i), action: 'Preview this sitting' };
   return {
     title: '', body: '',
     href: 'account.html?next=' + encodeURIComponent('study.html?sheet=' + i),

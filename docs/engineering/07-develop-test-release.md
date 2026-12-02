@@ -1,6 +1,6 @@
 # 7. Develop, test, release
 
-**Last verified:** 30 November 2026
+**Last verified:** 2 December 2026 (sitting previews added on `feature/sitting-previews`; earlier: 30 November 2026)
 
 ## Running the site locally
 
@@ -21,7 +21,7 @@ The server binds `127.0.0.1`. It starts at port 8000, or at `PORT` if that is se
 | Script | What it does |
 |---|---|
 | `npm run lint` | `oxlint` over the code. CI fails on any error. The complexity ceiling is 44 per function, set in `.oxlintrc.json` (55 until 17 November 2026, then 52, 50 and 44; plan step 6.2 lowers it a step at a time, and each step must leave lint passing). Since 17 November 2026 (plan step 6.1), a file may hold at most 800 lines (`max-lines`) and a function at most 100 (`max-lines-per-function`). Remaining exceptions in `.oxlintrc.json` `overrides`: **2** static data catalogs for `max-lines` (`js/content/sheets-data.js` and `js/pages/gallery/artifact-registry.js` — all 5 code monolith overrides were retired on 29 November 2026) and **22** files for `max-lines-per-function`; the changelog records each file as it leaves the list. Remove a file from its list when it is split; any new file or function over the limit fails lint. The unused-variable rule applies to every file. Since 16 November 2026, `no-undef` is on for `js/**` with the browser environment, so a name no file defines fails lint. The three names other scripts set on `window` and read bare are declared in `globals`: `sheetsData`, `timelineEpochs` (both from `js/content/sheets/index.js`) and Leaflet's `L`. Its override for the study files was removed on 16 November 2026 (plan step 4.5): they are ES modules now, so lint sees what each file exports and imports. `.cursor/skills/complexity-ceiling/SKILL.md` says how to change the complexity ceiling. |
-| `npm run test:unit` | `node --test "tests/unit/*.test.mjs"`: 310 fast unit tests across 39 suites, no browser |
+| `npm run test:unit` | `node --test "tests/unit/*.test.mjs"`: 322 fast unit tests across 40 suites, no browser |
 | `npm test` | The regression suite: 28 scripts — 25 `tools/verify/verify_*.mjs` scripts plus `tools/verify/verify-headers.mjs` (moved from `tools/` on 30 November 2026), and two build checks. Some start `server.py` and drive Chromium through Playwright. It ends with three guards: `node tools/build_study_sheets.mjs --check` and `node tools/verify/build_glossary_enrichment.mjs --check` (fail when a generated file is older than its source) and `tools/verify/verify_wiring.mjs` (fails when a `verify[_-]*.mjs` file in `tools/verify/` is not run anywhere). |
 | `npm run test:browser` | `tools/verify/run_browser_checks.mjs`: starts one site server and runs all 37 browser checks (see [Browser checks](#browser-checks)). Supports `--only=verify_x.mjs,verify_y.mjs` and `--shard=N/M` (used by the 3-shard `test-browser` matrix in CI). |
 | `npm run test:security` | 23 penetration-style checks (`tools/security/run_penetration_audit.mjs`). Runs weekly (Monday 04:00 UTC) and on demand via `.github/workflows/security-checks.yml`; also run locally on security changes. Since 13 November 2026 PT-19 and PT-20 prove that guest writes without a human pass are refused, so they no longer leave rows behind; `exhibit_prune_test_rows()` still clears any that appear. |
@@ -39,6 +39,8 @@ The server binds `127.0.0.1`. It starts at port 8000, or at `PORT` if that is se
 | `css/pages/study/study-tailwind-src.css` or `tailwind.study.config.js` | `npm run build:tailwind` |
 | Shelf content | `node tools/build-shelf-data.mjs` (the deploy runs it too) |
 | `js/content/glossary-enrichment-overrides.json` | `node tools/verify/build_glossary_enrichment.mjs` |
+| `js/content/sheets-data.js`, `js/content/sitting-pages.js` or `tools/build_sitting_previews.mjs` | `node tools/build_sitting_previews.mjs` (writes `sittings/`, `sitemap.xml`, `robots.txt`; `npm test` runs it with `--check`) |
+| The read-along audio | `node tools/cut_preview_audio.mjs` (needs `ffmpeg`), then `node tools/build_share_images.mjs` for new share images |
 
 `npm test` checks the first and last rows with `--check`: it fails, and names the rebuild command, when `js/content/sheets/` or `js/content/glossary-enrichment.js` no longer matches its source. The glossary check ignores Windows line endings. The sheet files are always written with CRLF (`.gitattributes`), so that check compares them as they are.
 
@@ -47,7 +49,7 @@ The server binds `127.0.0.1`. It starts at port 8000, or at `PORT` if that is se
 | Suite | Where | Runs in CI |
 |---|---|---|
 | Structure | `tests/unit/structure.test.mjs` (since 17 November 2026, plan step 6.3), part of `npm run test:unit`. It fails when: a function named like a `js/core/core.js` helper does not call `SiteCore`; a file in `js/core/`, `js/features/`, `css/core/` or `css/features/` is loaded by fewer than two pages (`auth-config.example.js` is exempt); a page loads a file from another page's folder; a page with an entry folder does not load exactly one module entry; a script creates a `<style>` element. Storage keys are checked by `tests/unit/storage-keys.test.mjs`, which fails when the code uses a key `tools/storage-keys.mjs` does not list | Yes |
-| Unit | `tests/unit/` (39 suites, 310 tests): middleware, edge hardening, rate gate, Sentry config, MFA card, report pages, import-paths AST guard, gallery DAG, vendor SHA-256 manifest, worker keep-alive, UI architecture (`--z-*`, `--th-*`, `SiteCore.layers`), and audit fixes | Yes |
+| Unit | `tests/unit/` (40 suites, 322 tests): middleware, edge hardening, rate gate, Sentry config, MFA card, report pages, import-paths AST guard, gallery DAG, vendor SHA-256 manifest, worker keep-alive, UI architecture (`--z-*`, `--th-*`, `SiteCore.layers`), and audit fixes | Yes |
 | Regression | `tools/verify/` (28 scripts: `verify-headers.mjs`, CSP, insights, rate limits, both syncs, quiz integrity, reviews, desk, certificates, task flow, map help, moderator UI, report pages, hashing, CSS minify, page deny list, image budgets, load, build `--check`, wiring) | Yes |
 | Browser | `tools/verify/run_browser_checks.mjs`: mind map, story reader, book reader, flows, map, globe, horizon, theme, mobile layout, the reading-progress meter, the 19 November audit fixes and follow-ups and others (37 checks) | Yes, as a 3-way sharded matrix job (`test-browser`, `--shard=1/3..3/3`) |
 | Security | `tools/security/run_penetration_audit.mjs` (23 checks) + `tools/security/verify_db_drift.mjs` (read-only live DB drift check when `SUPABASE_DB_URL` is set) | Weekly (Monday 04:00 UTC) + `workflow_dispatch` via `.github/workflows/security-checks.yml`; also run locally on security changes |
@@ -114,7 +116,7 @@ Four files are not in CI on purpose. `verify_wiring.mjs` lists them in `NOT_IN_C
 
 On every push and pull request:
 
-1. **test** (Ubuntu, Node 22, Python 3.12): `npm ci`, lint, unit tests (310 tests), installing Chromium, then `npm test` (28 scripts).
+1. **test** (Ubuntu, Node 22, Python 3.12): `npm ci`, lint, unit tests (322 tests), installing Chromium, then `npm test` (29 scripts).
 2. **test-browser** (Ubuntu, Node 22, Python 3.12, 3-way matrix `shard: [1, 2, 3]` with `fail-fast: false`): `npm ci`, installing Chromium, then `node tools/verify/run_browser_checks.mjs --shard=${{ matrix.shard }}/3`. **deploy** waits for both `test` and all 3 `test-browser` shards (`needs: [test, test-browser]`), so a push to `master` deploys only when every browser shard passes.
 
 On a push to `master` only, after **test** and **test-browser** pass:

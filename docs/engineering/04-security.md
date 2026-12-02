@@ -1,6 +1,6 @@
 # 4. Security
 
-**Last verified:** 30 November 2026 (full pass against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).
+**Last verified:** 2 December 2026 (sitting previews added on `feature/sitting-previews`; earlier: 30 November 2026 (full pass against hardened local `master` and live Supabase `ttlrspnfadmxkoyqvofh`, post-migrations `019`, `029`, `030`; `031` applied 2026-11-30, `site_notices` drop confirmed live 2026-11-30; 540-day retention change not checked). For the concise single-page reference, see [`SECURITY_ARCHITECTURE.md`](../../SECURITY_ARCHITECTURE.md).)
 
 ## The model in one paragraph
 
@@ -175,6 +175,8 @@ Function permissions verified live (post-`029` & `030`): only 4 `SECURITY DEFINE
 - Changes put aside after an account switch (`baProgressStash:<account>`, `baStudySyncStash:<account>`) stay on the device until their owner signs in again. Deleting an account removes that account's own two stash keys from the device, through `clearSiteStorage(userId)` in `js/pages/account/account.js`; other accounts' stashes are left alone. They are listed in `privacy.html`.
 
 ## Privacy and consent
+
+The sitting previews (`sittings/`) are public on purpose. They carry only the title, subtitle, Scripture line, class question, what-to-expect line and roadmap image; `tests/unit/sitting-previews.test.mjs` fails if quiz questions, answer options or lesson text appear. `robots.txt` asks crawlers to stay out of `study`, `map`, `gallery`, `account` and `insights`; it is advice to crawlers, not access control.
 
 - Analytics events, surveys and the Cloudflare beacon run only after the visitor allows analytics (`sodConsent`). Do-Not-Track or Global Privacy Control records analytics as declined when no choice has been made yet.
 - Operational error reports (`js/core/ops.js`) and Sentry run without analytics consent, on the legal basis of **legitimate interests (keeping the site working)**, as stated in `privacy.html`. This is a deliberate decision. Without consent, ops reports use a visit-only ID that is deleted when the tab closes. Sentry stores no replays.

@@ -1,6 +1,6 @@
 # 5. Performance
 
-**Last verified:** 30 November 2026 (full pass against hardened local `master`; concise reference in [`PERFORMANCE.md`](../../PERFORMANCE.md))
+**Last verified:** 2 December 2026 (sitting previews added on `feature/sitting-previews`; earlier: 30 November 2026 (full pass against hardened local `master`; concise reference in [`PERFORMANCE.md`](../../PERFORMANCE.md)))
 
 This chapter covers what keeps the site fast: caching, how files load, how the 3D scenes manage memory, and the size budgets that tests enforce.
 
@@ -84,6 +84,10 @@ JavaScript and HTML are **not** minified. Their comments ship to readers as writ
 | Article images | Lazily (`loading="lazy"`) | `study-app.js`, `loadSheet` |
 | Gallery hall backgrounds | Prefetched, then cached | `prefetchHall` and `setHallBackdrop` in `js/pages/gallery/gallery.js` |
 | The weather scene | When the reader opens the Atmosphere drawer, starts the focus timer, or picks a preset. Nothing on boot, `resize` or `visibilitychange` starts it while the page sits idle (`weatherShouldRun()` gates the restart), and it stops when the timer pauses with the drawer closed. Fixed 19 November 2026 — the worker used to be created on page load. | `weatherShouldRun`, `startWeatherAnimation`, `pausePomodoro` in `js/pages/study/focus-timer.js`; the boot and `visibilitychange` wiring in `js/pages/study/study-app.js` |
+
+### Sitting previews
+
+Each preview loads its opening clip with `preload="none"`, so no audio downloads until the reader presses play. The 11 clips are 64 kb/s mono and total 11,487,250 bytes; the 11 share images total 874,729 bytes (measured 2 December 2026). The roadmap image loads lazily.
 
 ## 3. 3D scenes
 

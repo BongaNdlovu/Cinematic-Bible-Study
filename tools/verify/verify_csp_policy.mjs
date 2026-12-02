@@ -3,7 +3,7 @@ import assert from 'assert';
 import fs from 'fs';
 import { ensureServer } from './_server.mjs';
 
-const PAGES = ['/index.html', '/map.html', '/study.html', '/account.html', '/reviews.html', '/gallery.html', '/insights.html'];
+const PAGES = ['/index.html', '/map.html', '/study.html', '/account.html', '/reviews.html', '/gallery.html', '/insights.html', '/sittings/index.html', '/sittings/daniel-2.html'];
 
 function policy() {
   const line = fs.readFileSync('_headers', 'utf8').split(/\r?\n/).find((l) => /^\s+Content-Security-Policy:/i.test(l));
