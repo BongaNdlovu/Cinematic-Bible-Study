@@ -1,6 +1,6 @@
 # 3. Project structure
 
-**Last verified:** 2 December 2026 (sitting previews added on `feature/sitting-previews`; earlier: 30 November 2026)
+**Last verified:** 2 December 2026 (reading pace added on `feature/reading-pace`; sitting previews on `feature/sitting-previews`; earlier: 30 November 2026)
 
 The site has no build step for its pages. The files in the repository root and in `js/`, `css/`, `assets/`, `bible/`, `models/` and `vendor/` are what browsers download. The deploy script copies them into a clean folder, merges each page's unbroken runs of stylesheet links into one file (since 19 November 2026), then minifies the CSS and fingerprints the file names (see [Develop, test, release](07-develop-test-release.md#deploying)).
 
@@ -24,7 +24,7 @@ The site has no build step for its pages. The files in the repository root and i
 ├── bible/                 KJV Daniel, Strong's subset, sitting passage highlights (JSON)
 ├── models/                3D models (.glb, Meshopt-compressed)
 ├── vendor/                21 pinned third-party files + MANIFEST.json (SHA-256 verified by vendor-manifest.test.mjs)
-├── tests/unit/            40 node:test unit suites (322 tests via npm run test:unit)
+├── tests/unit/            41 node:test unit suites (328 tests via npm run test:unit)
 ├── tools/                 Build, verify/ (incl. verify-headers.mjs), security/ (incl. verify_db_drift.mjs), deploy, audit and content scripts, plus hand-run SQL exports
 ├── db/migrations/         Database migrations, numbered in run order (001–031 applied; never deployed)
 ├── _mig/                  Diagram source: specN.json (authored specs) and sheetN.json (extracted artwork). tools/diagrams/ merges them into sheets-data.js; verify_flow.mjs reads them. Never deployed.
@@ -49,11 +49,11 @@ Every page loads `css/core/cinema.css`, `css/core/terms-gate.css` and `css/core/
 
 | Page | Code folder and entry | What it loads besides the core |
 |---|---|---|
-| `index.html` | `js/pages/index/` | Content `covers.js`, `shelf-data.js`; features `reviews.js`, `progress-sync.js`, `analytics.js`, `onboard.js`, the two sound scripts; page `home.js`, `shelf.js` (with `shelf-helpers.js`, `shelf-data-defaults.js`, `shelf-textures.js`, `shelf-room.js`, `shelf-motion.js`). Styles: `css/core/site.css`, `css/pages/index/shelf.css`, `css/features/onboard.css` |
+| `index.html` | `js/pages/index/` | Content `covers.js`, `shelf-data.js`; features `reviews.js`, `progress-sync.js`, `analytics.js`, `onboard.js`, `pace.js`, the two sound scripts; page `home.js`, `welcome.js`, `shelf.js` (with `shelf-helpers.js`, `shelf-data-defaults.js`, `shelf-textures.js`, `shelf-room.js`, `shelf-motion.js`). Styles: `css/core/site.css`, `css/pages/index/shelf.css`, `css/features/onboard.css` |
 | `study.html` | `js/pages/study/` | Content `sheets/index.js`, `sheet-map.js`, `sheet-verify.js`, `glossary-enrichment.js`, `sheet-glossary.js`; features `progress-sync.js`, `study-sync.js`, `analytics.js`, `onboard.js`, sounds, `reviews.js`; page `quiz-gate.js`, `scripture.js`, `workbench.js`, `competency.js`, `term-overlay.js`, `card-min.js`, `book-reader.js` (with `book-reader-helpers.js`, `book-reader-dom.js`, `book-reader-chrome.js`), `study-app.js` (which imports the study modules, including `sheet-diagrams.js` and `study-controls.js`), `lesson-player.js`, `task-flow.js`, `audio-orb.js`, `page-actions.js`. `certificate.js`, `mindmap.js`, `weather-scene.js` and the per-sitting text load on demand. Styles: `css/pages/study/` (`study-tailwind.css`, the 24 parts in `parts/`, `book-reader.css`, `book-open.css`, `task-flow.css`, `study-audio.css`), `css/features/insight-card.css`, `css/features/onboard.css` |
 | `map.html` | `js/pages/map/` | Vendor Leaflet; content `sheet-map.js`, `map-data.js`; features `analytics.js`, sounds; page `map-math.js`, `map.js` (which loads `globe.js` on demand). Styles: `css/pages/map/map.css` |
 | `gallery.html` | `js/pages/gallery/` | Features `analytics.js`, `ui-sound.js`; `main.js` imports `js/pages/gallery/gallery.js` (three.js through an import map, plus `gallery-audio.js`, `gallery-stage.js`, `gallery-camera.js`, `gallery-ui.js`, and the gallery feature modules). Styles: `css/pages/gallery/gallery.css` |
-| `account.html` | `js/pages/account/` | Content `covers.js`; features `analytics.js`, `progress-sync.js`, `study-sync.js`, `reviews.js`; page `mfa.js`, `account.js`. Styles: `css/core/site.css`, `css/features/reviews.css`, `css/features/account.css` |
+| `account.html` | `js/pages/account/` | Content `covers.js`; features `analytics.js`, `progress-sync.js`, `study-sync.js`, `reviews.js`, `pace.js`; page `mfa.js`, `account.js`. Styles: `css/core/site.css`, `css/features/reviews.css`, `css/features/account.css` |
 | `reviews.html` | `js/pages/reviews/` (entry only) | Features `analytics.js`, `reviews.js`. Styles: `css/core/site.css`, `css/features/reviews.css` |
 | `insights.html` | `js/pages/dashboard/` | Feature `analytics.js`; page `sid-report.js`, `dashboard-format.js`, `dashboard.js`. Styles: `css/core/site.css`, `css/pages/dashboard/dashboard.css`, `css/pages/dashboard/sid-report.css` |
 | `privacy.html`, `terms.html` | none | Sentry, `cinema.js`, `consent.js` only. Styles: `css/core/site.css`, `css/features/account.css` |
