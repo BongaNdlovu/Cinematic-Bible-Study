@@ -462,8 +462,11 @@ test("account.js resets busy on pageshow, calls finishReturn in saveTerms when s
 });
 
 test("account.html Terms match terms.html", () => {
-  const acct = read("account.html").split(/\r?\n/).slice(87, 148).map((s) => s.trim());
-  const terms = read("terms.html").split(/\r?\n/).slice(49, 110).map((s) => s.trim());
+  const after = (lines) => lines.findIndex((s) => s.includes("acct-terms-scroll")) + 1;
+  const acctLines = read("account.html").split(/\r?\n/);
+  const termsLines = read("terms.html").split(/\r?\n/);
+  const acct = acctLines.slice(after(acctLines), after(acctLines) + 61).map((s) => s.trim());
+  const terms = termsLines.slice(after(termsLines), after(termsLines) + 61).map((s) => s.trim());
   assert.deepEqual(acct, terms);
   assert.ok(!acct.join("\n").includes("password"));
 });

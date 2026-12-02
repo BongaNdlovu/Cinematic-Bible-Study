@@ -14,6 +14,24 @@ Entry template:
 
 ---
 
+## 2026-12-02 — Reading pace, calendar reminder and welcome-back card
+
+**Why:** you asked for a way to help readers come back: a pace picker after first sign-in, a weekly calendar reminder with no email or push, and a "Welcome back, Sitting N is open" card. The pace never locks a sitting.
+
+**What changed:**
+
+- New `js/features/pace.js` (`window.ReadingPace`): three paces (one sitting a week, two a week, own pace) and a reading evening. The pace is saved as `pace: { id, day }` inside `baJourney`, so it syncs with the rest of the journey through `js/features/progress-sync.js` and needs no new storage key. It builds a weekly `.ics` file (19:00 local time, 45 minutes, a reminder 15 minutes before) and a Google Calendar link. It does not read or change access rules.
+- New `js/pages/index/welcome.js` and a hidden card in `index.html`: for signed-in readers it says which sitting is open (from `BAJourney.resumeSheet()`), links to it, and holds the pace picker. On screens under 700 px the picker starts closed.
+- `js/pages/account/account.js`: a Reading pace card after the progress card. `js/pages/account/main.js` and `js/pages/index/main.js` load `pace.js`; `index.html` and `account.html` load `css/features/pace.css`.
+- `tests/unit/audit-fixes-2026-11-29-add.test.mjs`: the Terms comparison finds the terms block by its `acct-terms-scroll` marker instead of fixed line numbers, because one more line in the `account.html` head moved them.
+- New `tests/unit/reading-pace.test.mjs` (6 tests). Unit tests: 322 pass before, 328 pass after (gated plan, `fix-plan/gate.js post`, 37/37). `npm test`: 29 steps, all pass.
+
+**Handbook updated:** 02, 03, 06; test counts in 01, 03 and 07.
+
+**Status:** committed on `feature/reading-pace` (stacked on `feature/sitting-previews`); not yet deployed.
+
+---
+
 ## 2026-12-02 — Public sitting previews, sitemap and robots.txt
 
 **Why:** a guest saw eleven locked volumes that led only to the sign-in page, the study's Share button sent the home page, and the site had no sitemap or robots file. You asked for a public preview of each sitting while the study stays sign-in only.

@@ -15,4 +15,5 @@ import '/js/features/progress-sync.js';
 import '/js/features/study-sync.js';
 import '/js/features/review-helpers.js';
 import '/js/features/reviews.js';
+import '/js/features/pace.js';
 import '/js/pages/account/account.js';

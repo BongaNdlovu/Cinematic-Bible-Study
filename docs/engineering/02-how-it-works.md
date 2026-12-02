@@ -1,6 +1,6 @@
 # 2. How it works
 
-**Last verified:** 2 December 2026 (sitting previews added on `feature/sitting-previews`; earlier: 29 November 2026 (full pass against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`))
+**Last verified:** 2 December 2026 (reading pace added on `feature/reading-pace`; sitting previews on `feature/sitting-previews`; earlier: 29 November 2026 (full pass against `origin/master` `7e7a53a` and live Supabase `ttlrspnfadmxkoyqvofh`))
 
 This chapter follows a visitor through the system: a request reaching the site, a page starting up, and the data being saved.
 
@@ -109,6 +109,10 @@ How syncing works:
 - **Account switch on one device**: the previous account's unsent changes are put aside under `baProgressStash:<account>` and `baStudySyncStash:<account>`, and the device is cleared for the new account. When the original owner signs in again, the put-aside changes are merged back and saved to their account (added 12 November 2026). Since 19 November 2026 the new account's map unlocks and intro flags also come from its cloud row, and writing them pushes nothing back over that row.
 - **A notes push** reads the cloud row first, then merges the device copy as it is when the read returns, so a note typed during the read is kept and uploaded. If the signed-in account changed during the read, the push stops and writes nothing (since 19 November 2026).
 - **Signing out while a pull is running**: both syncs put the unsent change in their outbox instead of dropping it, so the sign-out warning still sees it (since 19 November 2026).
+
+### Reading pace and reminders
+
+A reader may choose a pace on the home welcome card or the Account hub. `js/features/pace.js` saves it as `pace: { id, day }` inside `baJourney`, so it travels with the journey to `exhibit_progress.journey` (a `jsonb` column, `db/migrations/002-progress.sql`; the row size check in `db/migrations/018-row-size-limits.sql` allows 65,536 bytes for all four JSON columns together). The live database was not checked for this change. The reminder is a calendar file or Google Calendar link the reader adds themselves; the site sends no email and no push. The pace has no effect on which sittings are open.
 
 ## 7. Analytics, surveys and error reports
 

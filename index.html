@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/pages/index/shelf.css?v=cx1">
   <link rel="stylesheet" href="css/core/cinema.css?v=cx2">
   <link rel="stylesheet" href="css/features/onboard.css?v=cx3">
+  <link rel="stylesheet" href="css/features/pace.css">
   <link rel="stylesheet" href="css/features/desk.css">
   <script type="importmap">
   {
@@ -107,6 +108,14 @@
         <button class="sh-btn primary" id="btn-continue" type="button"><span id="continue-text">Begin with the Prologue</span><span class="arrow" aria-hidden="true">→</span></button>
         <button class="sh-btn ghost" id="btn-browse" type="button">Browse catalogue <small>C</small></button>
         <a class="sh-btn ghost sh-signin" id="shelf-signin" href="account.html?next=index.html">Sign in</a>
+      </div>
+      <div class="sh-welcome" id="shelf-welcome" hidden>
+        <p class="sh-welcome-title"></p>
+        <a class="sh-welcome-go" href="study.html"><span>Continue reading</span><span aria-hidden="true">→</span></a>
+        <details class="sh-welcome-more">
+          <summary>Reading pace and calendar reminder</summary>
+          <div class="sh-welcome-pace"></div>
+        </details>
       </div>
       <div class="gl-note">The 3D reading room needs WebGL. The full catalogue is open on the left.</div>
     </div>

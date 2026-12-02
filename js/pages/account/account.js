@@ -498,6 +498,7 @@
     const state = J.load() || {};
     const done = Array.isArray(state.completedSheets) ? state.completedSheets.length : 0;
     let cards = progressCard(J, { completed: done, completedSheets: state.completedSheets || [] });
+    if (window.ReadingPace) cards += hubCard('<div id="hub-pace" data-pace-heading="1"></div>', "hub-card-pace");
     cards += bookmarkCard();
     cards += certificateCard();
     const auth = window.ScrollAuth;
@@ -508,6 +509,7 @@
     cards += dangerCard();
     if (auth && typeof auth.isModerator === "function" && auth.isModerator()) cards += adminCard();
     host.innerHTML = cards;
+    if (window.ReadingPace) window.ReadingPace.mount(el("hub-pace"));
     host.hidden = false;
     Array.prototype.forEach.call(host.querySelectorAll(".hub-card"), function (card, i) {
       card.setAttribute("data-cx-reveal", "");
